@@ -129,6 +129,29 @@ def windows_sdk_path(arch='x64'):
     return libs[-1].parent.as_posix()
 
 
+def write_sdk_source(path, pem, sdk, *, publisher=None):
+    base = sdk['release_base']
+    source = {
+        'schema': 'crt-cli.sdk-source', 'format': 0, 'ca_file': pem.as_posix(), 'ca_sha256': sha256_file(pem),
+        'manifest': {'url': base + sdk['manifest']['name'], 'sha256': sdk['manifest']['sha256'], 'size': sdk['manifest']['size']},
+        'archive': {'name': sdk['archive'], 'url': base + sdk['archive']},
+        'contract_url': base + sdk['contract'],
+        'sdk': {'version': sdk['version'], 'content_sha256': sdk['content_sha256'], 'contract_sha256': sdk['contract_sha256']},
+        'redirect_policy': 'github-release', 'timeout_seconds': 300,
+    }
+    if publisher is not None:
+        signature = sdk.get('signature')
+        publisher_signature.check_signature_pin('SDK archive', signature)
+        if signature['name'] != sdk['archive'] + '.sig':
+            raise CiError('SDK signature name does not match the pinned archive')
+        source['publisher'] = {
+            'key_file': publisher['key_file'].resolve().as_posix(), 'key_spki_sha256': publisher['key_spki_sha256'],
+            'archive_signature': {'url': base + signature['name'], 'sha256': signature['sha256'], 'size': signature['size']},
+        }
+    path.write_text(json.dumps(source, indent=2) + '\n', encoding='utf-8')
+    return path
+
+
 class Ci:
     def __init__(self, args):
         self.args = args
@@ -240,25 +263,14 @@ class Ci:
         return pem
 
     def sdk_source(self, pem):
-        sdk, base = self.host_pins['sdk'], self.host_pins['sdk']['release_base']
-        source = {
-            'schema': 'crt-cli.sdk-source', 'format': 0, 'ca_file': pem.as_posix(), 'ca_sha256': sha256_file(pem),
-            'manifest': {'url': base + sdk['manifest']['name'], 'sha256': sdk['manifest']['sha256'], 'size': sdk['manifest']['size']},
-            'archive': {'name': sdk['archive'], 'url': base + sdk['archive']},
-            'contract_url': base + sdk['contract'],
-            'sdk': {'version': sdk['version'], 'content_sha256': sdk['content_sha256'], 'contract_sha256': sdk['contract_sha256']},
-            'redirect_policy': 'github-release', 'timeout_seconds': 300}
-        if self.host_pins['bootstrap'].get('sdk_source_publisher') is True:
-            # Only a bootstrap CLI that knows the source `publisher` field may be given it (an older one rejects unknown fields): the pin says which.
-            publisher = publisher_signature.pinned_publisher(self.pins.get('publisher'), ROOT)
-            signature = sdk.get('signature')
-            publisher_signature.check_signature_pin('SDK archive', signature)
-            source['publisher'] = {
-                'key_file': publisher['key_file'].resolve().as_posix(), 'key_spki_sha256': publisher['key_spki_sha256'],
-                'archive_signature': {'url': base + sdk['archive'] + '.sig', 'sha256': signature['sha256'], 'size': signature['size']}}
-        path = self.work / 'sdk-source.json'
-        path.write_text(json.dumps(source, indent=2) + '\n', encoding='utf-8')
-        return path
+        try:
+            # An older bootstrap CLI rejects the publisher field.
+            publisher = None
+            if self.host_pins['bootstrap'].get('sdk_source_publisher') is True:
+                publisher = publisher_signature.pinned_publisher(self.pins.get('publisher'), ROOT)
+            return write_sdk_source(self.work / 'sdk-source.json', pem, self.host_pins['sdk'], publisher=publisher)
+        except publisher_signature.SignatureError as error:
+            raise CiError(str(error)) from error
 
     # --- host tools ---------------------------------------------------------------------------------------------
     def tools(self):

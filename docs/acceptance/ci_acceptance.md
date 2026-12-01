@@ -8,6 +8,52 @@ procedure are in the [development guide](../guides/development.md#continuous-int
 See the [hosted signing gate](#hosted-sign-before-publishing-gate-2026-11-25)
 for the completed release qualification. A passing local rehearsal is not a GitHub-hosted run.
 
+## Linux/x86_64 CLI 0.5.0 production candidate (2026-12-01)
+
+This local run used Ubuntu 26.04 x86_64, glibc 2.43 and LLVM 21.1.8.
+The candidate source was CLI `94681da750a0c534ece98bb92e113b57a802eac0`
+plus the retained local C++ version, fixture and pin patch (SHA-256
+`65be692758da1c3398b3cff5e2ba5a390b5057d49194fc1748622eade88bae88`).
+The unchanged signed November 25 Preview bootstrap acquired
+[`v0.5.0+linux.x64`](https://github.com/webos21/crt/releases/tag/v0.5.0%2Blinux.x64)
+from producer `9164d0f3116d63bca99624e1ddc5e9b710ea3735` with
+`publisher_authentication=signature_verified`. The exact SDK pins come
+from the [producer handoff](https://github.com/webos21/crt/blob/9ab11eda0da0dd5bc9895fb5aa63c74af515901d/docs/acceptance/release_qualification.md#dev-sdk-050-public-releases-and-cli-handoff-2026-12-01).
+
+The native CI driver passed six suites with 1,873 checks, including
+993 native checks with the owned-process cancellation probes and 389
+Editor API checks. Both clean builds executed 22 commands. The rebuilt
+CLI's warm build executed zero and reused all 22. Both bare executables
+reported `0.5.0` and passed bootstrap Doctor.
+
+| Candidate item | Identity |
+| --- | --- |
+| Archive | `crt-cli-0.5.0-linux-x86_64.tar.xz`, 5,538,164 bytes |
+| Archive SHA-256 | `6523b2449c4971e6bab748e9e8d322b92d636084d80b05c3fcbb252754f4e8fe` |
+| Resource manifest SHA-256 | `a0b63361fa15e2698e08742993f4f48b92ac9e519cdaf65f82ddd1f70b790cc9` |
+| Executable SHA-256 | `b65d3ddf928dce5d66d6ffb4650377d8da84375e9c16e07676ec36f6d99511ef` |
+
+Packing the staged directory twice produced identical archive bytes.
+`ci_release.py verify --production --host linux-x64 --serial 1`
+extracted those bytes into a fresh workspace and verified the resource
+inventory and version. The extracted CLI authenticated the same SDK over
+HTTPS using the pinned publisher key and archive signature. Fresh C and
+C++ projects passed build, test and run. Each cold build executed three
+commands and each warm build reused all three with an unchanged lock.
+A wrong resource pin and a wrong SDK signature hash both failed. The
+signature rejection left the SDK unpublished in the fresh local store.
+
+The extracted executable also passed version and self Doctor with the
+SDK and source directories masked, a fresh HOME and networking disabled
+in Bubblewrap. Its ELF declares `/lib64/ld-linux-x86-64.so.2` and has no
+`DT_NEEDED`, `RPATH` or `RUNPATH`.
+
+Raw evidence is under `/home/syszone/GitLocal/crt-cli-050-linux-x64.xIu7BP/`, including
+`ci/artifact/ci-summary.json`, `candidate-source.patch` and
+`candidate/verify/verify.json`. This candidate is unsigned and local.
+The hosted production workflow, scheduled integration, Ubuntu 24.04,
+the other native hosts and release publication remain open.
+
 ## Current Hosted Coverage (2026-11-11)
 
 As of 2026-11-20, all five host pairs have passing pins, redirect and port jobs in the

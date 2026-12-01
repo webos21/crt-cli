@@ -138,6 +138,14 @@ to the standalone release and record the applicable
   integration. Publish through the existing signing and approval workflow
   and verify the downloaded release bytes. Retain the previous bootstrap
   pins for recovery. Keep SDK and CLI version identities independent.
+  - [x] Implement production 0.5.0 version, host tag and archive names.
+    [Release procedure](docs/guides/development.md#stage-a-cli-production-release).
+  - [x] Build and verify the first Linux/x86_64 standalone candidate
+    against the exact signed public SDK. See the
+    [packaged CLI acquisition and C/C++ replay](docs/acceptance/ci_acceptance.md#linuxx86_64-cli-050-production-candidate-2026-12-01).
+  - [ ] Run hosted CI and scheduled integration with the selected pin,
+    qualify the other release hosts and stage the final artifacts for
+    offline signing.
 
 #### D7 - Release compatibility
 

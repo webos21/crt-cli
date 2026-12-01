@@ -1,6 +1,6 @@
 name: Release
 
-# Manually started, protected packaging of a CLI Preview from a tested commit. CI success is not publication authority:
+# Manually started, protected packaging of the CLI from a tested commit. CI success is not publication authority:
 #   package  builds exactly the requested commit with the pinned published CLI and the pinned public SDK, assembles the
 #            notices and packs a deterministic archive (no write permission);
 #   verify   extracts that archive on a separate fresh runner and runs the packaged executable, including a real GitHub
@@ -21,12 +21,16 @@ on:
         description: Full 40-character commit SHA on main to build (a branch or tag is refused)
         type: string
         required: true
+      channel:
+        description: Release channel
+        type: choice
+        options: [preview, production]
+        default: preview
       date:
-        description: Preview date, for example 20261111
+        description: Preview date (leave empty for production)
         type: string
-        required: true
       serial:
-        description: Serial within that date and host, starting at 1
+        description: Serial for the host, starting at 1
         type: string
         required: true
         default: '1'
@@ -134,10 +138,12 @@ jobs:
           HOST: ${{ inputs.host }}
           COMMIT: ${{ inputs.commit }}
           DATE: ${{ inputs.date }}
+          CHANNEL: ${{ inputs.channel }}
           SERIAL: ${{ inputs.serial }}
         run: |
           set -euo pipefail
           args=(--host "$HOST" --commit "$COMMIT" --date "$DATE" --serial "$SERIAL" --work "$RUNNER_TEMP/release-work")
+          if [[ "$CHANNEL" == production ]]; then args+=(--production); fi
           if [[ "$HOST" == linux-* ]]; then args+=(--llvm-bin /usr/lib/llvm-21/bin); fi
           if [[ "$HOST" == win-* ]]; then args+=(--llvm-bin 'C:/Program Files/LLVM/bin'); fi
           python tools/ci_release.py package "${args[@]}"
@@ -145,7 +151,7 @@ jobs:
       - name: Upload the release files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-${{ inputs.host }}-${{ inputs.date }}-${{ inputs.serial }}
+          name: release-${{ inputs.host }}-${{ inputs.date || 'production' }}-${{ inputs.serial }}
           path: ${{ runner.temp }}/release-work/release/
           if-no-files-found: error
           retention-days: 14
@@ -205,7 +211,7 @@ jobs:
       - name: Download the release files from the package job
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-${{ inputs.host }}-${{ inputs.date }}-${{ inputs.serial }}
+          name: release-${{ inputs.host }}-${{ inputs.date || 'production' }}-${{ inputs.serial }}
           path: ${{ runner.temp }}/release-files
 
       - name: Extract and run the packaged executable
@@ -213,11 +219,13 @@ jobs:
         env:
           HOST: ${{ inputs.host }}
           DATE: ${{ inputs.date }}
+          CHANNEL: ${{ inputs.channel }}
           SERIAL: ${{ inputs.serial }}
         run: |
           set -euo pipefail
           args=(--host "$HOST" --date "$DATE" --serial "$SERIAL" --release-dir "$RUNNER_TEMP/release-files"
                 --work "$RUNNER_TEMP/verify-work")
+          if [[ "$CHANNEL" == production ]]; then args+=(--production); fi
           if [[ "$HOST" == linux-* ]]; then args+=(--llvm-bin /usr/lib/llvm-21/bin); fi
           if [[ "$HOST" == win-* ]]; then args+=(--llvm-bin 'C:/Program Files/LLVM/bin'); fi
           python tools/ci_release.py verify "${args[@]}"
@@ -225,7 +233,7 @@ jobs:
       - name: Upload the package verification result
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-verify-${{ inputs.host }}-${{ inputs.date }}-${{ inputs.serial }}
+          name: release-verify-${{ inputs.host }}-${{ inputs.date || 'production' }}-${{ inputs.serial }}
           path: ${{ runner.temp }}/verify-work/verify.json
           if-no-files-found: error
           retention-days: 14
@@ -257,13 +265,13 @@ jobs:
       - name: Download the verified release files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-${{ inputs.host }}-${{ inputs.date }}-${{ inputs.serial }}
+          name: release-${{ inputs.host }}-${{ inputs.date || 'production' }}-${{ inputs.serial }}
           path: ${{ runner.temp }}/release-files
 
       - name: Download the independent verification receipt
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-verify-${{ inputs.host }}-${{ inputs.date }}-${{ inputs.serial }}
+          name: release-verify-${{ inputs.host }}-${{ inputs.date || 'production' }}-${{ inputs.serial }}
           path: ${{ runner.temp }}/release-verification
 
       - name: Stage and verify a draft, never publish
@@ -272,6 +280,7 @@ jobs:
           HOST: ${{ inputs.host }}
           COMMIT: ${{ inputs.commit }}
           DATE: ${{ inputs.date }}
+          CHANNEL: ${{ inputs.channel }}
           SERIAL: ${{ inputs.serial }}
           NOTES: ${{ inputs.notes_file }}
           REPO: ${{ github.repository }}
@@ -281,6 +290,7 @@ jobs:
           args=(--host "$HOST" --commit "$COMMIT" --date "$DATE" --serial "$SERIAL" --repo "$REPO"
                 --release-dir "$RUNNER_TEMP/release-files" --notes-file "$NOTES" --work "$RUNNER_TEMP/draft-check"
                 --verification "$RUNNER_TEMP/release-verification/verify.json" --receipt "$RUNNER_TEMP/release-stage.json")
+          if [[ "$CHANNEL" == production ]]; then args+=(--production); fi
           if [ "$DRY_RUN" = true ]; then args+=(--dry-run); fi
           python tools/ci_release.py stage "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
 

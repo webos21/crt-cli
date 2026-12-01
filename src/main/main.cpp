@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
             "  Existing bindings require explicit configure to change SDK/tools."}, json);
         check_arguments(args);
         command = args.front();
-        if (args == std::vector<std::string>{"--version"}) return print_reply({0, "version", {{"version", "0.1.0-dev"}}, "crt-cli 0.1.0-dev"}, json);
+        if (args == std::vector<std::string>{"--version"}) return print_reply({0, "version", {{"version", cli_version}}, std::string("crt-cli ") + cli_version}, json);
         if (command == "capabilities" || command == "project" || command == "export") return print_reply(editor_command(args), json);
         if (command == "doctor") return print_reply(doctor(args), json);
         if (command == "shell") return print_reply(shell(args), json);

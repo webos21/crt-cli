@@ -11,6 +11,20 @@ the [request/handoff record](crt_host_tools_publication_request.md#macoswindows-
 prerequisite from consumer adoption. The per-host records below retain their exact scope: closing the request neither promotes integration
 pins nor closes hosted jobs, Windows/arm64 D1 (31/32), or private-DLL qualification. No format or runtime contract changes here.
 
+## Linux/x86_64 public Dev SDK 0.5.0 with a local CLI 0.5.0 candidate (2026-12-01)
+
+The Linux/x86_64 CI candidate consumes the published
+[`v0.5.0+linux.x64` Dev SDK](https://github.com/webos21/crt/releases/tag/v0.5.0%2Blinux.x64)
+from producer `9164d0f`. The SDK manifest SHA-256 is
+`1ba372990a668d52f51d87c06c7c01579deb55d37ac043d5f319a1ea5c43e630`
+and installed content SHA-256 is
+`5598a6a5cf6e90e679756a822dd45cc747d3c4c10cced2132a3bda9f4d17dbba`.
+The local packaged CLI 0.5.0 passed signature-checked SDK acquisition and
+C/C++ build, test, run and warm reuse with LLVM 21.1.8 on Ubuntu 26.04.
+Its [qualification record](acceptance/ci_acceptance.md#linuxx86_64-cli-050-production-candidate-2026-12-01)
+gives the exact CLI bytes, isolation evidence and limits. The previous
+signed Preview remains the bootstrap and release recovery input.
+
 ## Windows/arm64 Dev SDK 0.5.0 RC1 combination (2026-11-26)
 
 Physical Windows build 26300, LLVM 22.1.8 and Windows SDK `10.0.28000.0`.

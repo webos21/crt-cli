@@ -9,6 +9,17 @@ crosses days; include commit/reproduction references when available without
 inventing commits or test results. Older months may later be summarized under
 `docs/history/` with links to their original Git records.
 
+## 2026-12-01
+
+### Qualify the first Linux/x86_64 CLI 0.5.0 candidate (D6-04)
+
+Added the production version and per-host release names, and pinned the
+published Linux/x86_64 SDK for candidate builds. The
+[local qualification](docs/acceptance/ci_acceptance.md#linuxx86_64-cli-050-production-candidate-2026-12-01)
+records the native CI, deterministic archive and the packaged CLI's
+signature-checked acquisition and C/C++ replay. The hosted release gate
+and publication remain in the [release queue](TODO.md#d6---standalone-cli-packaging-and-promotion).
+
 ## 2026-11-26
 
 ### Stop owned processes when the CLI is canceled (D6-01, macOS)

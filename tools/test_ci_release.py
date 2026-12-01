@@ -8,7 +8,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from ci_release import (ReleaseError, command_package, command_stage, command_verify, locate_executable, locate_sdk, names, parse_sums,
-                        render_notes, require_artifact_match, require_commit, sums_line, windows_image_identity)
+                        production_sdk_publisher, render_notes, require_artifact_match, require_commit, ROOT, sums_line,
+                        windows_image_identity)
 
 
 class StageReceiptTest(unittest.TestCase):
@@ -16,20 +17,26 @@ class StageReceiptTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name).resolve()
-        name = names('linux-x64', '20261118', 1)
+        notes = root / 'notes.md'
+        notes.write_text('Release {{ARCHIVE_SHA256}}\n')
+        self.args = SimpleNamespace(host='linux-x64', date='20261118', serial=1, commit='a' * 40,
+                                    repo='owner/crt-cli', notes_file=notes, release_dir=root, work=root / 'draft',
+                                    verification=root / 'verify.json', receipt=root / 'receipt.json', dry_run=True,
+                                    production=False)
+        self.write_verified_payload()
+
+    def write_verified_payload(self):
+        root = self.args.release_dir
+        name = names(self.args.host, self.args.date, self.args.serial, production=self.args.production)
         self.archive = root / name['archive']
         self.archive.write_bytes(b'CLI package')
         self.sums = root / name['sums']
         digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
         self.sums.write_text(sums_line(self.archive.name, digest), encoding='ascii')
-        self.verification = root / 'verify.json'
-        self.verification.write_text(json.dumps({'host': 'linux-x64', 'tag': name['tag'], 'archive_sha256': digest,
-                                                 'sums_sha256': hashlib.sha256(self.sums.read_bytes()).hexdigest()}))
-        notes = root / 'notes.md'
-        notes.write_text('Preview {{ARCHIVE_SHA256}}\n')
-        self.args = SimpleNamespace(host='linux-x64', date='20261118', serial=1, commit='a' * 40,
-                                    repo='owner/crt-cli', notes_file=notes, release_dir=root, work=root / 'draft',
-                                    verification=self.verification, receipt=root / 'receipt.json', dry_run=True)
+        self.args.verification.write_text(json.dumps({'host': self.args.host, 'tag': name['tag'], 'archive_sha256': digest,
+                                                      'sums_sha256': hashlib.sha256(self.sums.read_bytes()).hexdigest(),
+                                                      'executable_version': 'crt-cli ' + name['version'],
+                                                      'sdk_acquisition': {'publisher_authentication': 'signature_verified'}}))
 
     @patch('ci_release.release_signing.stage')
     @patch('ci_release.gh', return_value=SimpleNamespace(returncode=1))
@@ -37,6 +44,30 @@ class StageReceiptTest(unittest.TestCase):
         command_stage(self.args)
         self.assertEqual(stage.call_args.args[5], [self.archive, self.sums])
         self.assertIs(stage.call_args.args[-1], True)
+        self.assertIs(stage.call_args.kwargs['prerelease'], True)
+
+    @patch('ci_release.release_signing.stage')
+    @patch('ci_release.gh', return_value=SimpleNamespace(returncode=1))
+    def test_production_stage_uses_the_verified_host_tag_and_full_release(self, _gh, stage):
+        self.args.date = None
+        self.args.production = True
+        self.write_verified_payload()
+        command_stage(self.args)
+        self.assertEqual(stage.call_args.args[1], 'v0.5.0+linux.x64')
+        self.assertEqual(stage.call_args.args[5], [self.archive, self.sums])
+        self.assertIs(stage.call_args.kwargs['prerelease'], False)
+
+    @patch('ci_release.release_signing.stage')
+    def test_production_stage_requires_sdk_publisher_authentication(self, stage):
+        self.args.date = None
+        self.args.production = True
+        self.write_verified_payload()
+        receipt = json.loads(self.args.verification.read_text())
+        receipt.pop('sdk_acquisition')
+        self.args.verification.write_text(json.dumps(receipt))
+        with self.assertRaisesRegex(ReleaseError, 'verified SDK signature'):
+            command_stage(self.args)
+        stage.assert_not_called()
 
     @patch('ci_release.release_signing.stage')
     def test_regenerated_checksum_cannot_substitute_an_unverified_archive(self, stage):
@@ -91,6 +122,18 @@ class WindowsImageIdentityTest(unittest.TestCase):
 
 
 class NamesTest(unittest.TestCase):
+    def test_production_uses_a_host_tag_and_stable_machine_archive(self):
+        linux = names('linux-x64', None, 1, production=True)
+        self.assertEqual(linux['tag'], 'v0.5.0+linux.x64')
+        self.assertEqual(linux['archive'], 'crt-cli-0.5.0-linux-x86_64.tar.xz')
+        windows = names('win-arm64', '', 2, production=True)
+        self.assertEqual(windows['tag'], 'v0.5.0+windows.arm64.2')
+        self.assertEqual(windows['archive'], 'crt-cli-0.5.0-windows-aarch64.tar.xz')
+
+    def test_production_rejects_a_preview_date(self):
+        with self.assertRaisesRegex(ReleaseError, 'do not take a Preview date'):
+            names('linux-x64', '20261111', 1, production=True)
+
     def test_reproduces_the_published_linux_aarch64_release(self):
         n = names('linux-arm64', '20261111', 1)
         self.assertEqual(n['tag'], 'v0.1.0-preview.20261111.linux-arm64.1')
@@ -126,6 +169,18 @@ class CommitTest(unittest.TestCase):
         for bad in ['main', 'v0.1.0', '6a00885', '6A008856D4A92FAFBEA1221B0F6C88A4559CCC29', '', None, '6a008856d4a92fafbea1221b0f6c88a4559ccc2']:
             with self.subTest(bad=bad), self.assertRaises(ReleaseError):
                 require_commit(bad)
+
+
+class ProductionSdkPinTest(unittest.TestCase):
+    def setUp(self):
+        self.pins = json.loads((ROOT / '.github/ci/pins.json').read_text(encoding='utf-8'))
+
+    def test_signed_native_production_pin(self):
+        self.assertTrue(production_sdk_publisher('linux-x64', self.pins['hosts']['linux-x64'], self.pins['publisher']))
+
+    def test_wrong_host_tag_is_refused(self):
+        with self.assertRaisesRegex(ReleaseError, 'signed production SDK pin'):
+            production_sdk_publisher('win-x64', self.pins['hosts']['linux-x64'], self.pins['publisher'])
 
 
 class ChecksumTest(unittest.TestCase):

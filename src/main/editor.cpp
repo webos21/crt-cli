@@ -88,7 +88,7 @@ Reply editor_command(const std::vector<std::string>& args) {
     if (options.count("--api-version") && options.at("--api-version") != "1")
         fail("unsupported_api_version", "editor API version is unsupported; discover capabilities and select version 1", 2);
     if (capabilities) {
-        Json data{{"schema", "crt-cli.capabilities"}, {"format", 1}, {"api_versions", {1}}, {"version", "0.1.0-dev"},
+        Json data{{"schema", "crt-cli.capabilities"}, {"format", 1}, {"api_versions", {1}}, {"version", cli_version},
             {"result", {{"schema", "crt-cli.bootstrap-result"}, {"format", 1}, {"stdout", "single-final-object"},
                         {"child_output", "stderr"}, {"job_events", false}}},
             {"commands", {
