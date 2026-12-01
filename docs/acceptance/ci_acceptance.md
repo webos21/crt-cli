@@ -2320,3 +2320,20 @@ PE distinction described above. CI-01 is complete. Subsequent candidates
 must follow the existing promotion policy with their own evidence.
 
 Final `.github/ci/pins.json` SHA-256: `28e6f7a9296ff9b081f77321b9bf9e55c6c09d823014420e741548593d0e348b`.
+
+## SDK v0.5.0 pins for the other four hosts (2026-12-01)
+
+The `linux-arm64`, `macos-arm64`, `win-x64` and `win-arm64` SDK pins move to the published production Dev SDK `v0.5.0` (host tags `v0.5.0+linux.arm64`, `+macos.arm64`, `+windows.x64`, `+windows.arm64`; producer
+`9164d0f3116d63bca99624e1ddc5e9b710ea3735`), following the `linux-x64` move in the [first 0.5.0 candidate](#linuxx86_64-cli-050-production-candidate-2026-12-01). The release record is the
+[CRT Dev SDK 0.5.0 handoff](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#dev-sdk-050-public-releases-and-cli-handoff-2026-12-01). Each downloaded manifest's digest, its contract digest
+and installed-content digest were compared with that host's producer qualification before the pin was written. Bootstrap CLI pins, integration pins and product source are unchanged.
+
+| Host | Manifest SHA-256 | Content SHA-256 |
+| --- | --- | --- |
+| linux-arm64 | `91b6b84e...c517` | `4d8ec731...0c15` |
+| macos-arm64 | `1222ae97...0304` | `5c46d256...14ef` |
+| win-x64 | `d9c038ce...6ca7` | `e7c941e9...c774` |
+| win-arm64 | `9c7a6b57...0535` | `cf220f9b...b558` |
+
+`python3 tools/check_ci_pins.py` against the published bytes reported `OK` for `linux-arm64`, `linux-x64`, `macos-arm64`, `win-arm64` and `win-x64`. The tool suites `test_ci_bootstrap`, `test_ci_release`, `test_ci_integration`,
+`test_check_ci_pins`, `test_release_signing` and `test_publisher_signature` pass locally. Native results on the four hosts come only from the hosted `CI gate`, integration and release runs; this section claims none.
