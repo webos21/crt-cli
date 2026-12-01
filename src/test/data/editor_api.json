@@ -113,7 +113,7 @@
             "stdout": "single-final-object"
           },
           "schema": "crt-cli.capabilities",
-          "version": "0.1.0-dev"
+          "version": "0.5.0"
         },
         "format": 1,
         "ok": true,

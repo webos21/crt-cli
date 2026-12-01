@@ -683,7 +683,12 @@ Reply workflow(const std::vector<std::string>& args) {
             !fs::is_symlink(build / "generated/bootstrap_config.h") && !fs::is_symlink(build / "last-build.json"), "build outputs must not be symlinks");
     fs::create_directories(build / "generated");
     auto selection = toolchain.selection;
-    write_text(build / "generated/bootstrap_config.h", "#pragma once\n#define CRT_CLI_VERSION \"0.1.0-dev\"\n#define CRT_CLI_TARGET_OS " + selection.at("target").at("os").dump() + "\n#define CRT_CLI_TARGET_ARCH " + selection.at("target").at("arch").dump() + "\n#define CRT_CLI_SDK_VERSION " + selection.at("version").dump() + "\n#define CRT_CLI_SDK_COMMIT " + selection.at("producer_source_commit").dump() + "\n#define CRT_CLI_SDK_CONTENT " + selection.at("sdk_content_sha256").dump() + "\n");
+    write_text(build / "generated/bootstrap_config.h", "#pragma once\n#define CRT_CLI_VERSION " + Json(cli_version).dump() +
+               "\n#define CRT_CLI_TARGET_OS " + selection.at("target").at("os").dump() +
+               "\n#define CRT_CLI_TARGET_ARCH " + selection.at("target").at("arch").dump() +
+               "\n#define CRT_CLI_SDK_VERSION " + selection.at("version").dump() +
+               "\n#define CRT_CLI_SDK_COMMIT " + selection.at("producer_source_commit").dump() +
+               "\n#define CRT_CLI_SDK_CONTENT " + selection.at("sdk_content_sha256").dump() + "\n");
     auto list = manifest.contains("targets") ? manifest.at("targets") : Json::array({manifest.at("application")});
     std::string primary;
     for (const auto& target : list) if (kind(target) == "executable" && primary.empty()) primary = target.at("name");

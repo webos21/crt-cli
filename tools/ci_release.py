@@ -21,7 +21,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from ci_bootstrap import CiError, WINDOWS_IMPORT_ARCH, host_key, macos_tool_paths, windows_sdk_path, write_system_roots  # noqa: E402
+from ci_bootstrap import (CiError, WINDOWS_IMPORT_ARCH, host_key, macos_tool_paths, windows_sdk_path,
+                          write_sdk_source, write_system_roots)  # noqa: E402
+import publisher_signature  # noqa: E402
 import release_signing  # noqa: E402
 
 
@@ -42,29 +44,60 @@ WINDOWS_MACHINES = {
     'win-x64': ('IMAGE_FILE_MACHINE_AMD64 (0x8664)', '0x8664', 'x64'),
     'win-arm64': ('IMAGE_FILE_MACHINE_ARM64 (0xAA64)', '0xAA64', 'ARM64'),
 }
-PRODUCT_VERSION = '0.1.0-dev'
+PREVIEW_VERSION = '0.1.0-dev'
+PRODUCTION_VERSION = '0.5.0'
+HOST_NAMES = {'linux-x64': 'Linux x86_64', 'linux-arm64': 'Linux aarch64',
+              'macos-arm64': 'macOS arm64', 'win-x64': 'Windows x86_64', 'win-arm64': 'Windows aarch64'}
 DATE = re.compile(r'^20\d{6}$')
 SHA40 = re.compile(r'^[0-9a-f]{40}$')
 
 
-def names(host, date, serial):
-    """Tag, archive and checksum-file names for one release, e.g. v0.1.0-preview.20261111.linux-arm64.1."""
+def host_label(host):
+    os_name, arch = host.split('-')
+    return '%s.%s' % ('windows' if os_name == 'win' else os_name, arch)
+
+
+def names(host, date, serial, *, production=False):
+    """Return the artifact names and version of a Preview or production release."""
     if host not in HOSTS:
         raise ReleaseError('unsupported release host: %s' % host)
-    if not DATE.match(str(date)):
-        raise ReleaseError('date must look like 20261111')
     if type(serial) is not int or serial < 1:
         raise ReleaseError('serial must be a positive integer')
     tag_arch, machine, sums = HOSTS[host]
+    if production:
+        if date:
+            raise ReleaseError('production releases do not take a Preview date')
+        tag = 'v%s+%s' % (PRODUCTION_VERSION, host_label(host))
+        if serial != 1:
+            tag += '.%d' % serial
+        return {
+            'tag': tag, 'archive': 'crt-cli-%s-%s.tar.xz' % (PRODUCTION_VERSION, machine),
+            'sums': 'SHA256SUMS-%s' % sums,
+            'title': 'crt-cli %s (%s)' % (PRODUCTION_VERSION, HOST_NAMES[host]),
+            'version': PRODUCTION_VERSION,
+        }
+    if not DATE.fullmatch(str(date)):
+        raise ReleaseError('date must look like 20261111')
     base = '0.1.0-preview.%s' % date
     return {
         'tag': 'v%s.%s.%d' % (base, tag_arch, serial),
-        'archive': 'crt-cli-%s-%s-preview.%s.%d.tar.xz' % (PRODUCT_VERSION, machine, date, serial),
+        'archive': 'crt-cli-%s-%s-preview.%s.%d.tar.xz' % (PREVIEW_VERSION, machine, date, serial),
         'sums': 'SHA256SUMS-%s' % sums,
-        'title': 'crt-cli Preview %s (%s)' % (date, {'linux-x64': 'Linux x86_64', 'linux-arm64': 'Linux aarch64',
-                                                      'macos-arm64': 'macOS arm64', 'win-x64': 'Windows x86_64',
-                                                      'win-arm64': 'Windows aarch64'}[host]),
+        'title': 'crt-cli Preview %s (%s)' % (date, HOST_NAMES[host]),
+        'version': PREVIEW_VERSION,
     }
+
+
+def production_sdk_publisher(host, host_pins, publisher_pin):
+    sdk = host_pins['sdk']
+    version = sdk['version']
+    if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', version):
+        raise ReleaseError('%s requires a signed production SDK pin' % host)
+    base = rf'https://github\.com/webos21/crt/releases/download/{re.escape(version)}(?:%2[Bb]|\+){re.escape(host_label(host))}(?:\.[1-9][0-9]*)?/'
+    if not re.fullmatch(base, sdk['release_base']) or host_pins['bootstrap'].get('sdk_source_publisher') is not True:
+        raise ReleaseError('%s requires a signed production SDK pin and a publisher-aware bootstrap' % host)
+    publisher_signature.check_signature_pin('SDK archive', sdk.get('signature'))
+    return publisher_signature.pinned_publisher(publisher_pin, ROOT)
 
 
 def sums_line(archive_name, digest):
@@ -184,7 +217,13 @@ def command_package(args):
         raise ReleaseError('checked-out commit %s is not the requested %s' % (head, commit))
     if subprocess.run(['git', '-C', str(ROOT), 'status', '--porcelain'], capture_output=True, text=True).stdout.strip():
         raise ReleaseError('the working tree is not clean; a release is built from a committed tree only')
-    n = names(args.host, args.date, args.serial)
+    n = names(args.host, args.date, args.serial, production=args.production)
+    source_version = json.loads((ROOT / 'crt.json').read_text(encoding='utf-8'))['package']['version']
+    if source_version != n['version']:
+        raise ReleaseError('CLI source version %s does not match release version %s' % (source_version, n['version']))
+    if args.production:
+        pins = json.loads((ROOT / '.github/ci/pins.json').read_text(encoding='utf-8'))
+        production_sdk_publisher(args.host, pins['hosts'][args.host], pins.get('publisher'))
     work = Path(args.work).resolve()
     work.mkdir(parents=True, exist_ok=False)
     ci_work = work / 'ci'
@@ -195,6 +234,8 @@ def command_package(args):
     summary = json.loads((ci_work / 'artifact/ci-summary.json').read_text(encoding='utf-8'))
     if summary.get('result') != 'pass' or summary.get('source_commit') != commit:
         raise ReleaseError('the CI driver did not pass for the requested commit')
+    if args.production and summary['sdk'].get('publisher_authentication') != 'signature_verified':
+        raise ReleaseError('the bootstrap did not authenticate the pinned production SDK')
     exe = locate_executable(ci_work / 'artifact', summary['stage2']['sha256'])
     sdk_root = locate_sdk(ci_work / 'home' / '.crt' / 'sdks', summary['sdk'])
     package = work / 'package' / 'crt-cli'
@@ -219,7 +260,7 @@ def command_package(args):
 def command_verify(args):
     """Independent check of the packed archive on a fresh runner: only the archive, its sums file and the pinned SDK source."""
     require_native_host(args.host)
-    n = names(args.host, args.date, args.serial)
+    n = names(args.host, args.date, args.serial, production=args.production)
     release = Path(args.release_dir).resolve()
     archive = release / n['archive']
     sums = release / n['sums']
@@ -238,11 +279,13 @@ def command_verify(args):
     if info['executable'] != expected_exe:
         raise ReleaseError('expected package executable %s, found %s' % (expected_exe, info['executable']))
     exe = root / expected_exe
-    all_pins = json.loads((ROOT / '.github/ci/pins.json').read_text(encoding='utf-8'))['hosts']
+    ci_pins = json.loads((ROOT / '.github/ci/pins.json').read_text(encoding='utf-8'))
+    all_pins = ci_pins['hosts']
     if args.host not in all_pins:
         raise ReleaseError('no CI pins for host %s: publish and pin its Dev SDK and bootstrap Preview first '
                            '(docs/guides/development.md#ci-pin-promotion, item 7)' % args.host)
     host_pins = all_pins[args.host]
+    publisher = production_sdk_publisher(args.host, host_pins, ci_pins.get('publisher')) if args.production else None
     binary = {}
     child_options = {}
     if args.host == 'macos-arm64':
@@ -281,7 +324,7 @@ def command_verify(args):
             raise ReleaseError('%s: unexpected exit %d: %s' % (label, done.returncode, (done.stdout + done.stderr)[-300:]))
         return done
     version = cli('version', '--version').stdout
-    if PRODUCT_VERSION not in version:
+    if version.strip() != 'crt-cli ' + n['version']:
         raise ReleaseError('the packaged executable reports an unexpected version: %s' % version.strip())
     pin = info['manifest_sha256']
     doctor = json.loads(cli('self-doctor', '--json', 'doctor', '--scope', 'self', '--resources', root, '--resources-sha256', pin).stdout)
@@ -291,16 +334,12 @@ def command_verify(args):
     # Real network: the packaged executable acquires the pinned public SDK through the github-release redirect policy.
     pins = host_pins['sdk']
     roots = write_system_roots(work / 'roots.pem')
-    base = pins['release_base']
-    source = {'schema': 'crt-cli.sdk-source', 'format': 0, 'ca_file': roots.as_posix(), 'ca_sha256': hashlib.sha256(roots.read_bytes()).hexdigest(),
-              'manifest': {'url': base + pins['manifest']['name'], 'sha256': pins['manifest']['sha256'], 'size': pins['manifest']['size']},
-              'archive': {'name': pins['archive'], 'url': base + pins['archive']}, 'contract_url': base + pins['contract'],
-              'sdk': {'version': pins['version'], 'content_sha256': pins['content_sha256'], 'contract_sha256': pins['contract_sha256']},
-              'redirect_policy': 'github-release', 'timeout_seconds': 300}
-    (work / 'sdk-source.json').write_text(json.dumps(source, indent=2) + '\n', encoding='utf-8')
-    acquired = json.loads(cli('sdk-acquire', '--json', 'sdk', 'acquire', '--source', work / 'sdk-source.json').stdout)
-    if acquired['data']['identity']['content_sha256'] != pins['content_sha256']:
+    source = write_sdk_source(work / 'sdk-source.json', roots, pins, publisher=publisher)
+    acquired = json.loads(cli('sdk-acquire', '--json', 'sdk', 'acquire', '--source', source).stdout)['data']
+    if acquired['identity']['content_sha256'] != pins['content_sha256']:
         raise ReleaseError('the acquired SDK identity differs from the pin')
+    if args.production and acquired.get('acquisition', {}).get('publisher_authentication') != 'signature_verified':
+        raise ReleaseError('the packaged CLI did not authenticate the pinned production SDK')
     projects = {}
     for language in ('c', 'cxx'):
         project = work / 'projects' / ('app_' + language)
@@ -316,15 +355,17 @@ def command_verify(args):
         if 'Hello from CRT' not in (ran.stdout + ran.stderr):
             raise ReleaseError('%s: the built program did not print its greeting' % language)
         warm = json.loads(cli(language + '-warm', '--json', 'build', '--project', project).stdout)['data']
-        if warm['cache']['executed'] != 0 or warm['commands'] or (project / 'crt.lock').read_bytes() != lock:
+        if (warm['cache']['executed'] != 0 or warm['cache']['reused'] != cold['cache']['executed']
+                or warm['commands'] or (project / 'crt.lock').read_bytes() != lock):
             raise ReleaseError('%s: warm build did not fully reuse the project lock and outputs' % language)
         projects[language] = {'cold_commands': cold['cache']['executed'], 'warm_commands': warm['cache']['executed'],
-                              'lock_sha256': hashlib.sha256(lock).hexdigest()}
+                              'warm_reused': warm['cache']['reused'], 'lock_sha256': hashlib.sha256(lock).hexdigest()}
     log('archive %s verified: sha256=%s manifest=%s' % (n['archive'], digest, pin))
     (work / 'verify.json').write_text(json.dumps({'host': args.host, 'tag': n['tag'], 'archive_sha256': digest,
                                                   'sums_sha256': release_signing.sha256(sums),
                                                   'manifest_sha256': pin, 'files': info['files'],
-                                                  'executable_version': version.strip(), 'sdk': acquired['data']['identity'],
+                                                  'executable_version': version.strip(), 'sdk': acquired['identity'],
+                                                  'sdk_acquisition': acquired.get('acquisition', {}),
                                                   'tools': {flag: str(path) for flag, path in tools.items()},
                                                   'projects': projects, **({'binary': binary} if windows else {})},
                                                  indent=2) + '\n', encoding='utf-8')
@@ -340,7 +381,7 @@ def gh(*argv, check=True):
 def command_stage(args):
     """Create a draft from the independently verified bytes without publishing."""
     commit = require_commit(args.commit)
-    n = names(args.host, args.date, args.serial)
+    n = names(args.host, args.date, args.serial, production=args.production)
     release = Path(args.release_dir).resolve()
     archive, sums = release / n['archive'], release / n['sums']
     digest = require_artifact_match(archive, sums.read_text(encoding='ascii'), n['archive'])
@@ -348,6 +389,9 @@ def command_stage(args):
     if (verified.get('host'), verified.get('tag'), verified.get('archive_sha256'), verified.get('sums_sha256')) != (
             args.host, n['tag'], digest, release_signing.sha256(sums)):
         raise ReleaseError('the files do not match the independent verification receipt')
+    if args.production and (verified.get('executable_version') != 'crt-cli ' + n['version'] or
+                            verified.get('sdk_acquisition', {}).get('publisher_authentication') != 'signature_verified'):
+        raise ReleaseError('the verification receipt lacks the production CLI version or the verified SDK signature')
     repo = args.repo
     if gh('release', 'view', n['tag'], '--repo', repo, check=False).returncode == 0:
         raise ReleaseError('a release for %s already exists; releases are never overwritten' % n['tag'])
@@ -359,7 +403,7 @@ def command_stage(args):
     notes = work.parent / (work.name + '-notes.md')
     notes.write_text(rendered, encoding='utf-8')
     release_signing.stage(repo, n['tag'], commit, n['title'], notes, [archive, sums],
-                          work, Path(args.receipt), args.dry_run)
+                          work, Path(args.receipt), args.dry_run, prerelease=not args.production)
 
 
 def main():
@@ -368,7 +412,8 @@ def main():
     for name in ('package', 'verify'):
         p = sub.add_parser(name)
         p.add_argument('--host', choices=sorted(HOSTS), required=True)
-        p.add_argument('--date', required=True)
+        p.add_argument('--date', help='date of a Preview release')
+        p.add_argument('--production', action='store_true')
         p.add_argument('--serial', type=int, required=True)
         p.add_argument('--work', required=True)
         if name == 'package':
@@ -380,7 +425,8 @@ def main():
     p = sub.add_parser('stage')
     p.add_argument('--host', choices=sorted(HOSTS), required=True)
     p.add_argument('--commit', required=True)
-    p.add_argument('--date', required=True)
+    p.add_argument('--date', help='date of a Preview release')
+    p.add_argument('--production', action='store_true')
     p.add_argument('--serial', type=int, required=True)
     p.add_argument('--release-dir', required=True)
     p.add_argument('--notes-file', required=True)
@@ -397,7 +443,8 @@ def main():
             command_verify(args)
         elif args.command == 'stage':
             command_stage(args)
-    except (ReleaseError, CiError, release_signing.SigningError, OSError, ValueError, KeyError, TypeError) as error:
+    except (ReleaseError, CiError, release_signing.SigningError, publisher_signature.SignatureError,
+            OSError, ValueError, KeyError, TypeError) as error:
         log('RELEASE FAIL: %s' % error)
         return 1
     return 0

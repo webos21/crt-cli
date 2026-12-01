@@ -385,9 +385,26 @@ The original `.3` failure remains historical evidence; the producer's TLSDESC
 fix is shipped in `.4`. [CI acceptance](../acceptance/ci_acceptance.md#windowsarm64-hosted-integration-expansion-2026-11-20)
 records five-host integration. [CI monitoring and pin promotion](../../HISTORY.md#close-ci-monitoring-and-pin-promotion) records the completed November 25 follow-ups. Future candidates follow the [pin policy](#ci-pin-promotion).
 
+### Stage a CLI production release
+
+Dispatch `release.yml` from `main` with the full tested CLI commit,
+`channel: production`, the native `host`, a serial and
+`.github/release/production-notes.md`. Leave the Preview date empty.
+The executable reports `0.5.0`. The first tag uses
+`v0.5.0+<os>.<architecture>` in the CLI repository, for example
+`v0.5.0+linux.x64`. Later serials append `.2`, `.3` and so on.
+The archive uses `crt-cli-0.5.0-<os>-<machine>.tar.xz`.
+
+Production packaging requires an exact signed public SDK pin for the
+selected host and a signature-aware bootstrap. The verification job
+authenticates that SDK again with the packaged CLI before building, testing
+and running C and C++ projects. Use `dry_run: true` to rehearse and
+`dry_run: false` to stage a finalizable draft. The same offline signing
+and finalizer procedure below applies to both channels.
+
 ### Publish a CLI Preview
 
-Dispatch `release.yml` from `main` with `host` (`linux-x64`, `linux-arm64`,
+Dispatch `release.yml` from `main` with `channel: preview` and `host` (`linux-x64`, `linux-arm64`,
 `macos-arm64`, `win-x64` or `win-arm64`), the full commit SHA on `main`, a date, a serial and the
 reviewed notes path (`.github/release/preview-notes.md`). The commit must have
 a successful `CI gate` and contain the draft staging driver. Use
@@ -420,7 +437,7 @@ draft, get the stage receipt from the successful run and follow the
 Sign both the CLI archive and its `SHA256SUMS-*` file; attach only their
 `.sig` files. Dispatch `finalize-release.yml` on `main` with the staging
 run ID and approve the separate `release` deployment. The finalizer checks
-both signatures and the exact staged bytes before setting the prerelease
+both signatures and the exact staged bytes before making the release
 public, then re-downloads the published assets. The archive signature format
 and name are unchanged. The private key remains offline.
 
