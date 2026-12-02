@@ -11,6 +11,16 @@ inventing commits or test results. Older months may later be summarized under
 
 ## 2026-12-02
 
+### Verify the public Linux/aarch64 0.5.0 archive (D6-01, D6-02, D6-03)
+
+The exact signed public CLI and Dev SDK were downloaded, checked against the ledger and `pins.json` and verified under the pinned publisher key (all six signatures). Cancellation, failed-build and
+interrupted-install probes pass 80/80, with Ctrl-C typed on a pseudo-terminal for `run` and a blocked first build (3/3); every probe first proves the process it expects to stop was alive. The same CLI against the
+RC1 SDK, which lacks the [signal and `fork()` corrections](https://github.com/webos21/crt/pull/38), gives the same outcomes on the 65 cases both runs have, and the CLI does not use the corrected
+`raise()`/`kill()` of the calling process; the native suites pass 993/221/114/147 with both SDKs. A separate Bubblewrap job runs the package with the SDK, sources, LLVM and network hidden (20/20, one
+executable run). Missing-input diagnostics pass 25 of 26 checks: a relative `cc` in `.sdk.json` is named but its correction is not. Harness errors found on the way are listed in the record; none was in the product.
+The probe scripts are not in the repository.
+[Native replay](docs/acceptance/lifecycle_acceptance.md#linuxaarch64-public-050-archive-replay-2026-12-02).
+
 ### Verify the public macOS 0.5.0 archive and installed VSIX candidate
 
 The exact signed public CLI acquired the signed public SDK and passed the

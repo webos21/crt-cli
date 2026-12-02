@@ -114,10 +114,12 @@ to the standalone release and record the applicable
     the exact macOS/arm64 release archive, including terminal Ctrl-C and
     real zlib configure/make cancellation.
     [Public archive replay](docs/acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
-  - [ ] Repeat the interactive cancellation probes on Linux/aarch64.
-    Replay the native suites with the SDK that contains the
-    [signal delivery and `fork()` corrections](https://github.com/webos21/crt/pull/38)
-    and say whether the Linux results depend on them.
+  - [x] Repeat the cancellation, failure and interrupted-install probes on Linux/aarch64 with the exact public archive and SDK (80/80; Ctrl-C typed
+    on a pseudo-terminal for `run` and for a blocked first build), replay the native suites with the SDK that contains the
+    [signal delivery and `fork()` corrections](https://github.com/webos21/crt/pull/38) (993/221/114/147) and compare with the RC1 SDK: the same
+    outcomes, and the CLI's cancellation path does not use the corrected `raise()`/`kill()` of the calling process. The Linux behaviour of those
+    calls themselves was not exercised.
+    [Record](docs/acceptance/lifecycle_acceptance.md#linuxaarch64-public-050-archive-replay-2026-12-02).
 - [ ] **D6-02** (R05-03) Verify that the standalone release archive contains
   the intended executable and notices, and that the executable runs on clean
   hosts without development SDK, build or store roots.
@@ -127,6 +129,8 @@ to the standalone release and record the applicable
   - [x] Verify the exact public macOS/arm64 archive in Seatbelt with the SDK,
     store, sources and developer tools hidden.
     [Public archive replay](docs/acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
+  - [x] Verify the exact Linux/aarch64 archive in Bubblewrap with the SDK, sources and LLVM hidden and no network: 30 files, one executable, no `DT_NEEDED`; only the
+    packaged executable was executed. [Record](docs/acceptance/lifecycle_acceptance.md#linuxaarch64-public-050-archive-replay-2026-12-02).
   - [ ] Verify the Linux/x86_64 archive and replay packaging and isolated
     execution for the exact standalone artifacts selected for release.
 - [ ] **D6-03** (R05-03) Verify the candidate's `--version` and self Doctor on
@@ -145,8 +149,11 @@ to the standalone release and record the applicable
   - [x] Repeat SDK-free self Doctor and the missing SDK, LLVM and OS SDK
     diagnostics with the exact public macOS/arm64 archive.
     [Public archive replay](docs/acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
+  - [x] Verify the exact Linux/aarch64 archive's SDK-free checks with the SDK, sources and LLVM hidden (20/20), and its missing-input diagnostics (25/26: a relative
+    `cc` in `.sdk.json` says what is wrong but not how to correct it).
+    [Record](docs/acceptance/lifecycle_acceptance.md#linuxaarch64-public-050-archive-replay-2026-12-02).
   - [ ] Verify the exact archives' SDK-free checks and remaining missing-input
-    diagnostics on the other shipped hosts.
+    diagnostics on the other shipped hosts (Linux/x86_64, Windows/x64 and Windows/arm64; macOS and Linux/aarch64 are done).
 - [x] **D6-04** (R05-04) Define the 0.5.0 version, tag and archive rules.
   Review the candidates, then adopt the exact pins from the verified signed
   Dev SDK in the

@@ -315,3 +315,88 @@ Raw receipts, probe scripts and the retained VSIX are in
 `out/acceptance-050-macos-20261202/`. Linux/aarch64 cancellation, the exact
 Linux/x86_64 isolated package and the other native diagnostic host rows
 have their own release gates.
+
+## Linux/aarch64 public 0.5.0 archive replay (2026-12-02)
+
+Native Linux/aarch64 (Ubuntu 26.04.1, kernel 7.0.0-44, glibc 2.43, LLVM 21.1.8 from `/usr/lib/llvm-21/bin`, Python 3.14.4 and Bubblewrap/strace as test-host tools).
+Inputs are the **published** `v0.5.0+linux.arm64` CLI (archive SHA-256 `789a20e1aa46a50ea3ce0e7037a1eb613f4f45b04d89cf412361d224266956dc`, 5,329,284 bytes; executable SHA-256 `35491c3c8fa3896ed722546dc18841f2942572564e01b40738971f7175df8362`) and the published Dev SDK
+`v0.5.0+linux.arm64` (producer `9164d0f`, manifest `91b6b84e…c517`, content `4d8ec73145428ba04cc295b4985129ef3141cd9f0bff7bfed287c1c85e760c15`). All six signatures (CLI archive and sums;
+SDK manifest, contract, archive and sums) verify against the pinned publisher key (SPKI `59218576…3fa2`) with `tools/publisher_signature.py`; the archive digest equals the
+[compatibility ledger](../compatibility.md#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02); the SDK manifest, archive and contract equal `pins.json`; the SDK was installed with
+`sdk install --publisher-key --signature` and reported `signature_verified` with the pinned content. Every case ran with a cleared environment, an empty `PATH`, a private home and a work
+path containing a space and Hangul. The probe scripts are test-host tools kept outside the checkout (see Limits).
+
+Producer `9164d0f` contains the signal and `fork()` corrections ([crt#38](https://github.com/webos21/crt/pull/38), merge `9dbabc72`). The CLI `v0.5.0` source is `1c94fe3`, the
+cancellation correction `e1fec68` precedes it, and the working tree's product source equals `1c94fe3`.
+
+### Cancellation, failure and interrupted-install replay (D6-01)
+
+`probe_cancel.py` (SHA-256 `94029177…4ea0`), run once from a clean state: **80/80** (result file SHA-256 `0aa8960b…de6c`).
+
+- `run` of a program that never ends: SIGINT sent to the CLI's whole process group (what a terminal's Ctrl-C does), and SIGTERM and SIGHUP sent to the CLI alone, give exit 130, 143 and 129, and the program (pid recorded and alive beforehand)
+  is gone afterwards. SIGKILL ends the CLI (`-9`) and the program **keeps running**, the documented limit; the probe stopped it.
+- Four builds blocked at the compiler by `slowcc` (a native stand-in for clang that waits while a flag file exists, because the CLI refuses a shell-script compiler (`script/interpreter or non-native tool is unsupported`, reproduced here with a `#!/bin/sh` wrapper); SHA-256 `41f64ef3…155e`): a first C build
+  canceled by SIGINT, a first C++ build by SIGTERM, a first C build by SIGHUP and a bound C rebuild by SIGINT exit 130, 143, 129 and 130. Before each signal the wrapper had started and its pid was
+  alive; afterwards no recorded process or descendant was alive, no object file existed after the first builds, and `crt.lock` and `.crt/local.json` were byte-identical. The next build succeeded each time.
+- A C and a C++ compile error fail the build, preserve the lock and binding, project Doctor passes afterwards and the restored source builds (8 checks).
+- `sdk install` interrupted after something appeared in `.staging` by SIGINT, SIGTERM and SIGKILL: the CLI ends with `-2`, `-15` and `-9`, `sdk list` (JSON, `ok` required) is empty, a rerun against the **same** home
+  installs (`already_installed: false`, path under that home), exactly one SDK is installed and `.staging` has no entry. (Whether a stale staging directory is removed by the rerun or earlier was not separated.)
+- `port build zlib` with the Host Tools `v0.1.0-hosttools.20261116.linux-aarch64.1` (archive digest, `.sig` verified with the pinned key, manifest `2ea7bff5…b3c2`) and the pinned zlib source: canceled during
+  configure (SIGINT, `mksh` observed), during make (SIGTERM, SIGHUP, SIGINT, `make` or `clang,make,sh` observed) and during compile (SIGINT, SIGTERM, SIGHUP, `clang` observed) exits 130, 143 or 129 as expected,
+  every observed descendant is gone, `port list` (JSON, `ok` required) is empty, the binding is unchanged, the rerun publishes into the same store, the store lists exactly that item and `port verify` passes (42 checks).
+
+- **Ctrl-C typed on a pseudo-terminal** (`probe_pty.py`, SHA-256 `fc7a9c64…d3dc`, **3/3**, result `0e02e4c1…b644`): the CLI runs on a controlling terminal and the harness writes the byte `0x03` to the terminal
+  master, so the terminal's line discipline delivers SIGINT to the foreground group (the terminal echoed `^C` in both cases). `crt-cli run` of a program that never ends exits 130 and the program, alive before the
+  keystroke, is gone; a first build blocked at the compiler by `slowcc` exits 130, the compiler (alive before) is gone and `crt.lock` and `.crt/local.json` are unchanged; the next build succeeds. A first run of this
+  probe reported two failures because the harness treated the terminal's EIO as a timeout (wait status 33280 is a normal exit with code 130); it was fixed and the earlier result is kept as `out-pty-r1-eio-treated-as-timeout`.
+
+### Does the Linux result depend on crt#38? (D6-01)
+
+The same CLI executable and the same probes were run against the **RC1** SDK (`v0.5.0-rc.1`, producer `dc092e49`, which does not contain the correction; content
+`bb013e9de95fece2a4b36a7994c25fb40338d99a1f1417e55fcd2cb974a01ae9`, installed from the local candidate by hash pin because it carries no signature). The run/build/diagnostic/port groups pass **65/65**
+(the install group needs a signed release and was not run); of the 65 cases that both runs have, none differs in outcome and every exit code is equal. One case differs in the set of descendants
+observed at signal time (SIGHUP during make: `clang,make,sh` against `make,sh`), a timing difference with the same outcome. The result file SHA-256 is `db9cbb3f…a24e`.
+
+`src/main/process.cpp` explains why: the CLI does not raise the signal again (comment at line 19) but ends with `_exit(128 + number)` and delivers signals to children with `kill(-pid, number)`; the
+correction concerns `raise()`/`kill()` of the **calling** process. The measured equality and that source fact support "this CLI's cancellation does not depend on crt#38 on Linux/aarch64". They do **not** show
+what `raise()`, `abort()` or `fork()` do on Linux with and without the correction, which this replay never exercised.
+
+### Native suites with the corrected SDK (D6-01)
+
+A clean `git archive` of `1c94fe3` bound with `configure --sdk-root … --sdk-contract …` (contract digest `07b8e397…3380` equals the pin) built with 22 commands (62 s) and passed `crt-cli test` for
+**native-test 993** (261 s), **archive-test 221**, **sdk-store-test 114** and **port-recipe-test 147**. The RC1 SDK passed the same four with the same counts (993, 221, 114, 147). A first attempt bound
+the project with `--sdk <id>` and `native-test` stopped in `projects/cxx` with `key 'sdk_root' not found`: that suite reads `sdk_root` and `sdk_contract` from the project binding, which an
+installed-store selection does not write. That is a test-setup requirement, not a product defect (CI binds the same way); the result is kept as `suites-r1-sdk-id-binding`. The executable built here
+differs in bytes from the published one; the cause was not isolated.
+
+### Missing-input diagnostics and SDK-free execution (D6-03)
+
+`probe_diag.py` (SHA-256 `ef54f8e1…8154`): **25/26** (result `1add676d…25d5`). Each case snapshots every file of the project (size and SHA-256) before and after, so "writes nothing" is measured.
+Project Doctor with an installed SDK and valid tools reports `first_build_inputs: pass`, `manifest_sdk_tool_binding: not_bound`, `compile_link_run: not_run` and a `next_step`. With `sdk_source` and **no
+network** (a network namespace in which a direct connection was shown to fail) it does not acquire, names both `crt-cli build` and `crt-cli sdk acquire`, and writes nothing. Missing tool declarations, a relative,
+a missing and a directory `cc`, several installed SDKs without a selection (candidates listed), and a named SDK that is not installed are refused by Doctor and `build` and write nothing. A failed first
+build leaves no `.crt` binding and an `unresolved` lock. **One case fails and is kept as a finding:** a relative `cc` in `.sdk.json` gives `SDK config cc must be an absolute path` from both Doctor and `build`,
+which names the input and the problem but not how to correct it (every other input error says to correct, install or specify). Also observed, not asserted: a missing tool path message carries the library text
+`filesystem error: in canonical: No such file or directory`, and a file that is not a compiler (`/usr/bin/true`) gives `compiler did not produce output`, which names no input.
+
+`isolated_run.py` (SHA-256 `f0680ade…936e`) ran the extracted archive (30 files, one executable, no `DT_NEEDED`/`RPATH`/`RUNPATH`, interpreter `/lib/ld-linux-aarch64.so.1`, package manifest
+`8066ff9db852ced8461738090e1fc5fe43462263364f7981127ca7eb12e7149f`) in Bubblewrap with `crt-cli`, `crt`, `crt-vscode`, the RC1 evidence tree, `/usr/lib/llvm-21`, the SDK, inputs, sources and installed-SDK store replaced by empty directories, no
+network, a cleared environment and an empty `PATH`. Controls first prove each hidden path is empty and that a direct connection is blocked. Then `--version` (`crt-cli 0.5.0`), `--help`, self Doctor
+(C++ runtime, allocation owner, TLS linkage and zlib `pass`, integrity `not_verified`, HTTPS `not_run`), self Doctor with the manifest pin (`pinned-file-match`), a wrong pin refused, and a first build with no
+declared tools refused with an actionable message: **20/20** (result `a7bac43d…7ad9`). The `execve` audit lists the packaged executable only. A first run of this audit failed because `strace` writes the
+Hangul in the path as octal escapes; the comparison was corrected and the earlier result is kept as `log-r1-strace-octal-escape-mismatch`.
+
+### Harness errors found on the way (all in the probes, none in the product)
+
+The C++ cancellation case ran with the wrapper on the C compiler, so no compiler was running when the signal was sent; the pre-signal check refused it. The install rerun used a different home from the
+interrupted install, so it reported `already_installed` and left the interrupted home with a stale staging entry and an empty list; fixed and the earlier result kept. `port build` reuse was
+judged by a `store` key the output does not have, which made the check vacuously true; it now compares the `item` path. A `pgrep -f` count of one was this shell's own command line. A shell-quoting mistake
+in a comparison produced `unsupported option` errors for both commands; they were not evidence and were redone.
+
+### Limits
+
+Linux/aarch64 on Ubuntu 26.04 (glibc 2.43) only. Ctrl-C was typed on a pseudo-terminal for `run` and for a blocked first build only; the other cases send the signals directly (SIGINT to the group, SIGTERM, SIGHUP, SIGKILL), and `port build`, `sdk install`
+and a terminal close were not driven through a terminal. The VS Code task terminate action was not exercised. Windows is not covered (no process signals from the CRT PAL). The probe scripts, `slowcc` and the retained
+receipts are test-host tools under `/home/cmjo/GitLocal/crt-cli-d6-linux-arm64-20261202/` and are **not** in this repository; they hard-code this host's paths. The RC1 comparison is two SDK builds,
+not an isolated bisection of the correction. The Linux/x86_64 archive, the other hosts' missing-input diagnostics and the VSIX rows are not part of this record.
+
