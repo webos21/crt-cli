@@ -38,9 +38,10 @@ Windows SDK `10.0.26100.0` on Windows). The hosted versions recovered from
 job logs and CI receipts are recorded below. Linux/x86_64 additionally passed the cancellation, failure and interrupted-install replay
 (31/31) and the `port build zlib` cancellation replay (12/12) with these exact bytes, LLVM 21.1.8 on Ubuntu 26.04.
 
-The [macOS installed VSIX candidate row](#macos-arm64-installed-vsix-050-candidate-2026-12-02)
-exercises the macOS CLI and SDK artifacts above. Linux/x86_64 and Windows/x64
-still need installed VSIX evidence in extension V4-02. The earlier source-checkout
+The [macOS](#macos-arm64-installed-vsix-050-candidate-2026-12-02) and
+[Linux/x86_64](#linuxx86_64-installed-vsix-050-candidate-2026-12-02) installed VSIX candidate rows
+exercise those hosts' CLI and SDK artifacts above. Windows/x64
+still needs installed VSIX evidence in extension V4-02. The earlier source-checkout
 editor replays used RC1 candidates. Host and mode
 limits are the ones in the [production release notes](../.github/release/production-notes.md#verified-scope-and-limits):
 no Windows cancellation, Linux/aarch64 evidence only on Ubuntu 26.04 (glibc 2.43), no platform code signing or notarization.
@@ -79,6 +80,35 @@ completion, definitions and diagnostics. The driver installs the signed SDK
 explicitly in the private home. The editor does not acquire it. The VSIX
 is retained for the remaining host replays. [V4-02 queue](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension) ·
 [Public CLI/SDK replay](acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
+
+### Linux/x86_64 installed VSIX 0.5.0 candidate (2026-12-02)
+
+| Boundary | Exercised identity |
+| --- | --- |
+| VSIX candidate | The same file as the macOS row: `webos21.crt-vscode` 0.5.0, 18,037 bytes, SHA-256 `5eeaeab448fd305e1d4279a392726635dd4bafaac14055c6737017e91c971fea` (supplied by the owner from the macOS run; digest checked before every run) |
+| CLI | Published `v0.5.0+linux.x64`, executable SHA-256 `93493e892c70262810f6d6e5ddb3c3e99f9fadff49a96273f38d9610e3b05179`, Editor API 1; reached through a recording shim that runs the unmodified executable |
+| SDK | Published `v0.5.0+linux.x64`, content SHA-256 `5598a6a5cf6e90e679756a822dd45cc747d3c4c10cced2132a3bda9f4d17dbba`, installed by the driver with `sdk install --publisher-key --signature` (`signature_verified`) |
+| Editor and tools | Ubuntu 26.04.1 x86_64, VS Code 1.148.0 (`661626d0e72f97806550790a98fb87116c9db825`), LLVM clangd extension 0.6.0 (VSIX SHA-256 `7137240a84b7948b07f58cd99b3d1961f5e6223e92641521ce422588f422c42a`), Ubuntu clangd and clang 21.1.8 (`6ubuntu1`) |
+
+A private HOME, user-data directory and extensions directory were created empty. `code --install-extension` installed the VSIX file and the clangd
+VSIX; the nine payload files equal the archive (`package.json` after removing the installer's `__metadata` object; the installer adds `.vsixmanifest`), and the extension
+host reports the active extension at the installed directory, not in development mode. Three editor stages passed with 5, 20 and 15 recorded entries, in
+workspaces whose path has a space and Hangul:
+
+- **Restricted Mode, empty SDK store** (C++ project): the workspace `crt.cliPath` is not applied, no tasks are listed, all seven commands and the internal build approval start no CLI
+  (0 invocations); granting trust through the editor applies the setting and still starts no CLI; canceling the Build dialog runs only the read-only version probe and no build; CLI Info and Project Info on the unresolved project run
+  only version, capabilities, project info and project doctor, and no `sdk`, `build` or `fetch` command is dispatched.
+- **C++ and C projects** (SDK installed by the driver, outside the editor): Doctor passes before the first Build; the first Build, after the approval dialog, binds the exact SDK and contract with 3 executed commands;
+  Test and Run pass and Run prints the program greeting; the provider Doctor task passes; the warm Build executes 0, reuses 3 and leaves `crt.lock` byte-identical; the exported compilation database
+  (4 entries) equals the executed compiler argv after removing dependency-file options.
+- **clangd** (`--log=verbose`, `--query-driver` unset, the root database): the C++ project parses with `-nostdinc`, `-nostdinc++`, the SDK libc++ and C headers and the LLVM resource headers;
+  Go to Definition resolves `greeting()`, completion offers `std::vector::size`, and an undeclared identifier is reported by clangd and by the compiler at the same line and column (8:12) while the failed build preserves the lock; restoring the source clears both.
+  clangd accepts the C project's three sources: each has one AST build, and the log has no severity 1 or 2 diagnostic. Across both projects the CLI log holds no `sdk` command.
+
+**Limits.** Packaging, typecheck and protocol tests in hosted CI (V4-02) are not part of this row. The driver and helper are test-host tools under
+`/home/syszone/GitLocal/crt-cli-050-linux-x64-vsix-20261202/` (outside the checkouts, with the result files and logs); they drive the editor through the extension API and a
+Chromium debugging connection for dialog clicks, and call commands through the API rather than the Command Palette. The editor never downloaded or installed an SDK: the first-build download inside the editor was not exercised. The clangd extension VSIX is a retained local file whose digest is recorded, not a fresh Marketplace download. Windows/x64, Cursor and VSCodium
+are not covered. This is a native replay of the candidate; it does not authorize publishing the VSIX. [V4-02 queue](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension).
 
 ## Linux/x86_64 public Dev SDK 0.5.0 with a local CLI 0.5.0 candidate (2026-12-01)
 

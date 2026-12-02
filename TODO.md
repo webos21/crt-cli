@@ -114,13 +114,16 @@ to the standalone release and record the applicable
     the exact macOS/arm64 release archive, including terminal Ctrl-C and
     real zlib configure/make cancellation.
     [Public archive replay](docs/acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
+  - [x] Run the repository's Linux published-archive replays on the exact Linux/x86_64 archive: cancellation, failure, interrupted install and
+    `port build zlib` cancellation 80/80, and Ctrl-C typed on a pseudo-terminal 3/3.
+    [Record](docs/acceptance/lifecycle_acceptance.md#linuxx86_64-public-050-archive-replay-2026-12-02).
   - [x] Repeat the cancellation, failure and interrupted-install probes on Linux/aarch64 with the exact public archive and SDK (80/80; Ctrl-C typed
     on a pseudo-terminal for `run` and for a blocked first build), replay the native suites with the SDK that contains the
     [signal delivery and `fork()` corrections](https://github.com/webos21/crt/pull/38) (993/221/114/147) and compare with the RC1 SDK: the same
     outcomes, and the CLI's cancellation path does not use the corrected `raise()`/`kill()` of the calling process. The Linux behaviour of those
     calls themselves was not exercised.
     [Record](docs/acceptance/lifecycle_acceptance.md#linuxaarch64-public-050-archive-replay-2026-12-02).
-- [ ] **D6-02** (R05-03) Verify that the standalone release archive contains
+- [x] **D6-02** (R05-03) Verify that the standalone release archive contains
   the intended executable and notices, and that the executable runs on clean
   hosts without development SDK, build or store roots.
   - [x] Verify local RC1-built archives and SDK-free execution on Linux/aarch64,
@@ -131,8 +134,9 @@ to the standalone release and record the applicable
     [Public archive replay](docs/acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
   - [x] Verify the exact Linux/aarch64 archive in Bubblewrap with the SDK, sources and LLVM hidden and no network: 30 files, one executable, no `DT_NEEDED`; only the
     packaged executable was executed. [Record](docs/acceptance/lifecycle_acceptance.md#linuxaarch64-public-050-archive-replay-2026-12-02).
-  - [ ] Verify the Linux/x86_64 archive and replay packaging and isolated
-    execution for the exact standalone artifacts selected for release.
+  - [x] Verify the exact Linux/x86_64 archive in Bubblewrap with the SDK, sources and LLVM hidden and no network: 30 files, one executable, notices present, no
+    `DT_NEEDED`, 18/18 with only the packaged executable run.
+    [Record](docs/acceptance/lifecycle_acceptance.md#linuxx86_64-public-050-archive-replay-2026-12-02).
 - [ ] **D6-03** (R05-03) Verify the candidate's `--version` and self Doctor on
   each qualified host before SDK setup. Check actionable diagnostics when a
   required input is missing.
@@ -152,8 +156,11 @@ to the standalone release and record the applicable
   - [x] Verify the exact Linux/aarch64 archive's SDK-free checks with the SDK, sources and LLVM hidden (20/20), and its missing-input diagnostics (25/26: a relative
     `cc` in `.sdk.json` said what is wrong but not how to correct it; the message now names the file, key and value and says how to correct it, replayed 24/24 with 1 skipped).
     [Record](docs/acceptance/lifecycle_acceptance.md#linuxaarch64-public-050-archive-replay-2026-12-02).
+  - [x] Verify the exact Linux/x86_64 archive's SDK-free checks (18/18) and its missing-input diagnostics (26/27 with two installed SDKs; the same relative-`cc`
+    wording gap as on Linux/aarch64: the published archives keep it, the correction is in the next release).
+    [Record](docs/acceptance/lifecycle_acceptance.md#linuxx86_64-public-050-archive-replay-2026-12-02).
   - [ ] Verify the exact archives' SDK-free checks and remaining missing-input
-    diagnostics on the other shipped hosts (Linux/x86_64, Windows/x64 and Windows/arm64; macOS and Linux/aarch64 are done).
+    diagnostics on Windows/x64 and Windows/arm64 (macOS, Linux/aarch64 and Linux/x86_64 are done).
 - [x] **D6-04** (R05-04) Define the 0.5.0 version, tag and archive rules.
   Review the candidates, then adopt the exact pins from the verified signed
   Dev SDK in the
@@ -192,9 +199,11 @@ to the standalone release and record the applicable
     [macOS/arm64 editor row](docs/compatibility.md#macos-arm64-installed-vsix-050-candidate-2026-12-02).
   - [x] Record the [hosted compiler versions](docs/compatibility.md#hosted-compiler-and-linker-evidence-2026-12-02)
     from the release logs and pre-staging CI receipts.
-  - [ ] Complete Linux/x86_64 and Windows/x64 installed VSIX rows after the
-    extension's [V4-02](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)
-    replays on the same candidate digest.
+  - [x] Record the [Linux/x86_64 installed VSIX row](docs/compatibility.md#linuxx86_64-installed-vsix-050-candidate-2026-12-02)
+    on the same candidate digest.
+  - [ ] Complete the Windows/x64 installed VSIX row after the extension's
+    [V4-02](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)
+    replay on the same candidate digest.
 
 The [extension release queue](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)
 consumes the approved SDK/CLI tuple for each editor host.

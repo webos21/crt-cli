@@ -652,8 +652,9 @@ were moved into the repository, cancellation and terminal Ctrl-C are identical; 
 cases against 20 because the set of hidden folders differs (the first run hid two temporary source exports that do not exist in a fresh tree, and the moved tool also hides the extracted
 CLI folder), and every product case is the same.
 Each tool judges a case only after proving what the case relies on (the process it must stop was alive, the path it must not reach is empty, the network
-is blocked). The tools were not run on Linux/x86_64; their names for that host's assets were compared with the published asset list only.
-[Record](../acceptance/lifecycle_acceptance.md#linuxaarch64-public-050-archive-replay-2026-12-02).
+is blocked). On Linux/x86_64 (published 0.5.0 pair, Ubuntu 26.04) the same tools give cancellation **80/80**, terminal Ctrl-C **3/3**, diagnostics **23/24 with 1 skipped** (**26/27** with `--extra-home`; the same relative-`cc` case fails, because the published archives
+predate its correction) and SDK-free execution **18/18**.
+[aarch64 record](../acceptance/lifecycle_acceptance.md#linuxaarch64-public-050-archive-replay-2026-12-02), [x86_64 record](../acceptance/lifecycle_acceptance.md#linuxx86_64-public-050-archive-replay-2026-12-02).
 
 ## Replay the Local SDK Installer (D2)
 

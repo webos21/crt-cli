@@ -11,6 +11,21 @@ inventing commits or test results. Older months may later be summarized under
 
 ## 2026-12-02
 
+### Verify the installed 0.5.0 VSIX on Linux/x86_64 (D7-02)
+
+The owner's `crt-vscode-0.5.0.vsix` (the macOS candidate, SHA-256 `5eeaeab4…1fea`) was installed with `code --install-extension` into an empty private profile on Ubuntu 26.04
+with VS Code 1.148.0, the clangd extension 0.6.0 and clangd 21.1.8, next to the published Linux/x86_64 CLI and signed Dev SDK. Restricted Mode with an empty SDK store, trust and Build cancellation start no
+build; the C++ and C projects pass Doctor, first Build, Test, Run, warm reuse and the compilation database; clangd completes, navigates and reports the compiler's error position. The editor dispatches no
+`sdk` command. The row is in the [ledger](docs/compatibility.md#linuxx86_64-installed-vsix-050-candidate-2026-12-02); the Windows/x64 VSIX row and the extension's hosted CI gate stay open in V4-02.
+
+### Verify the public Linux/x86_64 0.5.0 archive (D6-01, D6-02, D6-03)
+
+Ran the repository's four Linux published-archive replays for the first time on Linux/x86_64 with the exact signed public CLI and Dev SDK, prepared from the pins and signatures.
+Cancellation, failure, interrupted install and `port build zlib` cancellation pass 80/80 and Ctrl-C typed on a pseudo-terminal 3/3. The archive runs in Bubblewrap without the SDK, sources, LLVM and network (18/18, one
+executable run, no `DT_NEEDED`). Missing-input diagnostics pass 26/27 with two installed SDKs; the failure is the relative-`cc` wording that the published archives still carry (corrected on `main` by #67).
+The Windows exact-archive diagnostics and the Linux/x86_64 and Windows/x64 installed VSIX rows stay open; this host has no VS Code.
+[Native replay](docs/acceptance/lifecycle_acceptance.md#linuxx86_64-public-050-archive-replay-2026-12-02).
+
 ### Say how to correct a relative tool path in `.sdk.json`
 
 A relative `cc`, `cxx`, `linker`, `ar` (or `sdk_root`, `sdk_source`, `os_sdk`, `sdk_contract`) in an SDK config now fails with the file, the key and the value read, and the correction: `SDK config cc must be an absolute path, but <file> has "clang"; correct cc in that file to an absolute path`. Doctor, build and configure share the check. The native test covers all eight keys (993 to 1041 checks; red with the old source, green with the new one), and the diagnostics replay with the new build passes 24/24 with 1 skipped. The dated Linux/aarch64 record keeps its 25/26 result. D6-01 parent item checked.

@@ -316,6 +316,54 @@ Raw receipts, probe scripts and the retained VSIX are in
 Linux/x86_64 isolated package and the other native diagnostic host rows
 have their own release gates.
 
+## Linux/x86_64 public 0.5.0 archive replay (2026-12-02)
+
+Native Linux/x86_64 (Ubuntu 26.04.1, kernel 7.0.0-44-generic, glibc 2.43, LLVM 21.1.8 from `/usr/lib/llvm-21/bin`, Python 3.14.4, Bubblewrap 0.11.1 and strace as test-host tools).
+Inputs are the **published** `v0.5.0+linux.x64` CLI (archive SHA-256 `ebcc180b9eee9bcbf48734574df1995d2a4fdcc27754a37187c63d5ba4ccbf9f`, 5,537,768 bytes; executable SHA-256
+`93493e892c70262810f6d6e5ddb3c3e99f9fadff49a96273f38d9610e3b05179`; package manifest `ae0fe87b…a2f8`) and the published `v0.5.0+linux.x64` Dev SDK (content
+`5598a6a5cf6e90e679756a822dd45cc747d3c4c10cced2132a3bda9f4d17dbba`). The tools are the ones now in the repository at `0bd5b74`
+(`replay_cancellation_linux.py` `6e54ebc0…`, `replay_terminal_cancel_linux.py` `5003659d…`, `replay_diagnostics_linux.py` `829ccd90…`, `replay_sdk_free_linux.py` `b38a77f9…`), run for the first time on this
+host from a freshly prepared work tree. `prepare` downloaded the CLI archive, its `SHA256SUMS` and the SDK, Host Tools and zlib inputs from the public releases and failed closed on any mismatch: the checksum file
+was accepted only after its detached signature verified under the pinned publisher key, the archive digest read from it equals the
+[compatibility ledger](../compatibility.md#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02), the SDK manifest, archive and contract equal `pins.json`, and `sdk install` with the publisher
+key and signature reported `signature_verified` with the pinned content. Every case ran with a cleared environment, an empty `PATH`, a private home and a work path with a space and Hangul. The result files and logs are
+under `/home/syszone/GitLocal/crt-cli-050-linux-x64-public-replay-20261202/` outside the checkouts. This supplements the earlier ad hoc replay of the same bytes
+([31/31 and 12/12](ci_acceptance.md#cli-050-production-staging-and-linuxx86_64-cancellation-replay-2026-12-02)), which had no terminal Ctrl-C and no diagnostics or isolation run.
+
+### Cancellation, failure, interrupted install and port build (D6-01)
+
+`replay_cancellation_linux.py run`, all groups: **80/80** (`results.json` `2b7510a1…`), the same number of cases as on Linux/aarch64. It covers `run` canceled by SIGINT to the group, SIGINT, SIGTERM and SIGHUP
+(exit 130/130/143/129, program gone) and SIGKILL (the documented limit), first and bound builds blocked at a native compiler stand-in and canceled by SIGINT, SIGTERM and SIGHUP (no recorded process alive, no object file, lock
+and binding unchanged, next build succeeds), compile errors in C and C++, `sdk install` interrupted by SIGINT, SIGTERM and SIGKILL, and `port build zlib` canceled during configure, make and compile with every
+observed descendant gone, an empty port store, an unchanged binding, a rerun that publishes into the same store, one listed item and a passing `port verify`. Every case first proves that the process it expects to stop was alive.
+Ctrl-C typed on a pseudo-terminal (`replay_terminal_cancel_linux.py`): **3/3** (`85b22a4a…`): `run` exits 130 with the program gone, a first build blocked at the compiler exits 130 with the compiler gone and lock and binding
+unchanged, and the next build succeeds.
+
+### Missing-input diagnostics (D6-03)
+
+`replay_diagnostics_linux.py` without `--extra-home`: **23/24 with 1 skipped** (`344f3d45…`); with `--extra-home` holding two SDKs: **26/27** (`c5307494…`), the same count as the aarch64 run with an extra home. The two SDKs
+in that home are the published one and a **local, unpublished** candidate build (content `13ddf5aeb309…`, installed by archive-digest pin because it carries no signature); it only supplies the second installed SDK for the
+several-SDKs cases and is no release evidence. Project Doctor without a selection lists the installed candidates, a named SDK that is not installed says how to install or list, missing and relative tool declarations are refused
+by Doctor and `build` (a missing or directory `cc` also says how to correct it), and with `sdk_source` and no network (a namespace in which a direct connection fails) Doctor does not acquire and names both explicit commands. Every case snapshots the project before and after and writes nothing.
+**One case fails, as it did on Linux/aarch64:** a relative `cc` in `.sdk.json` says `SDK config cc must be an absolute path` without saying how to correct it. The correction (`0bd5b74`, #67) is on `main` but **not in
+the published 0.5.0 archive**, so the published Linux/x86_64 and Linux/aarch64 CLIs keep this wording. It ships with the next CLI release and has no replay on a published archive yet.
+
+### Isolated execution of the archive (D6-02, D6-03)
+
+The extracted archive has 30 files and one executable: ELF64 x86-64, `ET_DYN`, interpreter `/lib64/ld-linux-x86-64.so.2`, no `DT_NEEDED`, `RPATH` or `RUNPATH`; it carries `LICENSE.md`, the `share/licenses` notices for the CRT libc, LLVM
+runtimes, curl, mbedTLS, nlohmann-json, xz and zlib, and the dependency recipes and provenance records. `replay_sdk_free_linux.py` ran it in Bubblewrap with `crt-cli`, `crt`, `crt-vscode`, `/usr/lib/llvm-21`, the SDK, inputs, downloads,
+the installed-SDK store and the first extraction replaced by empty directories, no network, a cleared environment and an empty `PATH`: **18/18** (`0bca8dcf…`). Controls first prove each hidden path is empty and that the network
+is blocked. Then `--version` (`crt-cli 0.5.0`), `--help`, self Doctor without an SDK (C++ runtime, allocation owner, TLS linkage and zlib `pass`, integrity `not_verified`, HTTPS `not_run`), self Doctor with the manifest pin
+(`pinned-file-match`), a wrong pin refused, and a first build with no declared tools and no SDK refused with an actionable message. The `execve` audit lists the packaged executable only. aarch64 reports 19 or 20 cases
+because the set of hidden folders differs; every product case is present here.
+
+### Limits
+
+Linux/x86_64 on Ubuntu 26.04 (glibc 2.43) only; the Windows exact archives and an older glibc or Raspberry Pi-class host are not covered here. Ctrl-C was typed on a terminal for `run` and for a blocked first build only;
+`port build`, `sdk install` and a terminal close were driven with signals. The VS Code task terminate action was not exercised and this host has no VS Code, Node or clangd, so the Linux/x86_64 installed-VSIX row stays
+open. The native suites with the SDK that contains the [crt#38](https://github.com/webos21/crt/pull/38) corrections, and the RC1 comparison, were run on Linux/aarch64 only; this replay does not show whether the
+Linux/x86_64 result depends on them. The relative-`cc` wording is a known gap of the published archives (above).
+
 ## Linux/aarch64 public 0.5.0 archive replay (2026-12-02)
 
 Native Linux/aarch64 (Ubuntu 26.04.1, kernel 7.0.0-44, glibc 2.43, LLVM 21.1.8 from `/usr/lib/llvm-21/bin`, Python 3.14.4 and Bubblewrap/strace as test-host tools).
