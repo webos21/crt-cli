@@ -11,6 +11,22 @@ inventing commits or test results. Older months may later be summarized under
 
 ## 2026-12-02
 
+### Verify the public macOS 0.5.0 archive and installed VSIX candidate
+
+The exact signed public CLI acquired the signed public SDK and passed the
+C/C++ workflow. Terminal Ctrl-C, direct signals, blocked builds, interrupted
+SDK installation and real zlib cancellation stop the owned work and allow
+recovery. A separate Seatbelt job runs the package without the SDK, store,
+sources or developer tools. Missing SDK, LLVM and macOS SDK diagnostics
+preserve project state. [Native replay](docs/acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
+
+The same CLI/SDK pair passes 43 checks with the installed VSIX candidate
+on macOS/arm64. The ledger records its retained archive digest and keeps the
+Linux/x86_64 and Windows/x64 VSIX rows open. The production job logs and
+pre-staging native receipts also supply the hosted compiler identities.
+[Installed VSIX](docs/compatibility.md#macos-arm64-installed-vsix-050-candidate-2026-12-02) ·
+[Hosted tools](docs/compatibility.md#hosted-compiler-and-linker-evidence-2026-12-02).
+
 ### Publish CLI 0.5.0 on five hosts (D6-04, D6-01, D7-02)
 
 Staged five production drafts from `1c94fe3` after a hosted Integration run, five

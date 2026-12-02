@@ -34,18 +34,51 @@ Exercised on every row: `--version` is `crt-cli 0.5.0`; the archive holds 30 fil
 executed commands, run, test, and rebuild warm with 0 executed and 3 reused. Windows executables are PE `0x8664` and
 `0xAA64` importing only `kernel32.dll` and `api-ms-win-core-synch-l1-2-0.dll`. The external LLVM and OS SDK identities are the
 paths the verify record stores (`/usr/lib/llvm-21/bin` on Linux, the Xcode 16.4 toolchain on macOS, `C:\Program Files\LLVM\bin` and
-Windows SDK `10.0.26100.0` on Windows). The tool **versions** were not recorded by that verification, so this ledger makes no
-version claim for the hosted runners. Linux/x86_64 additionally passed the cancellation, failure and interrupted-install replay
+Windows SDK `10.0.26100.0` on Windows). The hosted versions recovered from
+job logs and CI receipts are recorded below. Linux/x86_64 additionally passed the cancellation, failure and interrupted-install replay
 (31/31) and the `port build zlib` cancellation replay (12/12) with these exact bytes, LLVM 21.1.8 on Ubuntu 26.04.
 
-Not recorded here: the **VSIX**. The extension's installed-VSIX replays on Linux/x86_64, macOS/arm64 and Windows/x64
-([crt-vscode V4-02](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)) are not done, so no
-editor host is advertised and no VSIX digest is bound to these rows. The earlier source-checkout editor replays
-(macOS/arm64 54/54, Windows/x64 47/47, Windows/arm64 Development Host) used RC1 candidates, not these artifacts. Host and mode
+The [macOS installed VSIX candidate row](#macos-arm64-installed-vsix-050-candidate-2026-12-02)
+exercises the macOS CLI and SDK artifacts above. Linux/x86_64 and Windows/x64
+still need installed VSIX evidence in extension V4-02. The earlier source-checkout
+editor replays used RC1 candidates. Host and mode
 limits are the ones in the [production release notes](../.github/release/production-notes.md#verified-scope-and-limits):
 no Windows cancellation, Linux/aarch64 evidence only on Ubuntu 26.04 (glibc 2.43), no platform code signing or notarization.
 All five were published on 2026-12-02 (UTC 00:26 to 00:33) by `finalize-release.yml`; the downloaded public files equal these digests and their
 signatures verify. The [publication record](acceptance/ci_acceptance.md#publication-2026-12-02) has the runs.
+
+### Hosted compiler and linker evidence (2026-12-02)
+
+The production `package` and `verify` job logs record the selected tools.
+The six pre-staging native `ci-summary.json` receipts at `d2ee191` also record
+the output of the compiler and linker probes using the same public SDK pins.
+These CI receipts precede the release jobs. The release commit's source delta
+was the production notes. [Hosted CI run](https://github.com/webos21/crt-cli/actions/runs/46605425795).
+
+| Host | Release job evidence | Pre-staging native receipt |
+| --- | --- | --- |
+| Linux/x86_64 and Linux/aarch64 (Ubuntu 26.04) | `clang-21` and `lld-21` packages `1:21.1.8-6ubuntu1` in both jobs on both hosts. [x64](https://github.com/webos21/crt-cli/actions/runs/46615715975) · [arm64](https://github.com/webos21/crt-cli/actions/runs/46615721323) | Ubuntu clang 21.1.8 (`6ubuntu1`), Ubuntu LLD 21.1.8 and glibc 2.43 |
+| Linux/x86_64 (Ubuntu 24.04 CI leg) | Separate required CI leg | Ubuntu clang 21.1.8 (`2078da43e25a` package build), Ubuntu LLD 21.1.8 and glibc 2.39 |
+| macOS/arm64 | Xcode 16.4 Clang/Clang++ and Apple `ld`; the exact packaged Mach-O records linker `955.13`, SDK 15.5 and deployment target 15.0. [Release run](https://github.com/webos21/crt-cli/actions/runs/46615726563) | Apple clang 17.0.0 (`clang-1700.0.13.5`) from the Xcode 16.4 path; `ld --version` is unsupported |
+| Windows/x64 and Windows/arm64 | Both jobs print clang 22.1.8 (`ca7933e47d3a3451d81e72ac174dcb5aa28b59d1`). [x64](https://github.com/webos21/crt-cli/actions/runs/46615731652) · [arm64](https://github.com/webos21/crt-cli/actions/runs/46615737402) | Clang and LLD 22.1.8 at the same LLVM revision |
+
+### macOS arm64 installed VSIX 0.5.0 candidate (2026-12-02)
+
+| Boundary | Exercised identity |
+| --- | --- |
+| VSIX candidate | `webos21.crt-vscode` 0.5.0 from `6531d29`, `@vscode/vsce` 4.1.1, 18,037 bytes, SHA-256 `5eeaeab448fd305e1d4279a392726635dd4bafaac14055c6737017e91c971fea` |
+| CLI | Published `v0.5.0+macos.arm64`, executable SHA-256 `4d1164143b146656fdf74061fbeef3298ec78aba31b158a478ad850b902e1f2c`, Editor API 1 |
+| SDK | Published `v0.5.0+macos.arm64`, content SHA-256 `5c46d25618332ebba83af9db462148d28586320c76552330a3d7e990f7e614ef` |
+| Editor and tools | macOS 27.2.1 arm64, VS Code 1.148.0, LLVM clangd extension 0.6.0, Apple clangd and clang 21.0.0 with Xcode 27.2 |
+
+The isolated profile loads `webos21.crt-vscode@0.5.0` from the installed
+extension directory. The replay checks 43 cases, including Restricted Mode,
+explicit CLI path, no acquisition on open, build consent, C/C++ Build/Test/
+Run/Doctor, warm reuse with preserved locks, compilation database and clangd
+completion, definitions and diagnostics. The driver installs the signed SDK
+explicitly in the private home. The editor does not acquire it. The VSIX
+is retained for the remaining host replays. [V4-02 queue](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension) ·
+[Public CLI/SDK replay](acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
 
 ## Linux/x86_64 public Dev SDK 0.5.0 with a local CLI 0.5.0 candidate (2026-12-01)
 

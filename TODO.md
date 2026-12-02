@@ -110,8 +110,11 @@ to the standalone release and record the applicable
     (31/31), plus `port build zlib` cancellation (12/12). The Windows behaviour is
     stated in the release notes (no process signals from the CRT PAL).
     [Record](docs/acceptance/ci_acceptance.md#cli-050-production-staging-and-linuxx86_64-cancellation-replay-2026-12-02).
-  - [ ] Repeat the interactive cancellation probes on Linux/aarch64, the other
-    qualified Linux host, and with the exact release archive on macOS/arm64.
+  - [x] Repeat cancellation, failure and interrupted-install recovery with
+    the exact macOS/arm64 release archive, including terminal Ctrl-C and
+    real zlib configure/make cancellation.
+    [Public archive replay](docs/acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
+  - [ ] Repeat the interactive cancellation probes on Linux/aarch64.
     Replay the native suites with the SDK that contains the
     [signal delivery and `fork()` corrections](https://github.com/webos21/crt/pull/38)
     and say whether the Linux results depend on them.
@@ -121,6 +124,9 @@ to the standalone release and record the applicable
   - [x] Verify local RC1-built archives and SDK-free execution on Linux/aarch64,
     macOS/arm64, Windows/x64 and Windows/arm64.
     [Package evidence](HISTORY.md#record-the-completed-050-standalone-cli-candidate-checks).
+  - [x] Verify the exact public macOS/arm64 archive in Seatbelt with the SDK,
+    store, sources and developer tools hidden.
+    [Public archive replay](docs/acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
   - [ ] Verify the Linux/x86_64 archive and replay packaging and isolated
     execution for the exact standalone artifacts selected for release.
 - [ ] **D6-03** (R05-03) Verify the candidate's `--version` and self Doctor on
@@ -136,8 +142,11 @@ to the standalone release and record the applicable
   - [x] Verify the first-build, SDK-selection and macOS OS SDK diagnostics and
     the no-acquisition Doctor on
     [macOS/arm64 with RC2](docs/acceptance/lifecycle_acceptance.md#d6-01-cancellation-recovery-and-diagnostics-on-macosarm64-2026-11-26).
-  - [ ] Verify the final candidates' SDK-free checks and the remaining
-    missing-input diagnostics on the other shipped hosts.
+  - [x] Repeat SDK-free self Doctor and the missing SDK, LLVM and OS SDK
+    diagnostics with the exact public macOS/arm64 archive.
+    [Public archive replay](docs/acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
+  - [ ] Verify the exact archives' SDK-free checks and remaining missing-input
+    diagnostics on the other shipped hosts.
 - [x] **D6-04** (R05-04) Define the 0.5.0 version, tag and archive rules.
   Review the candidates, then adopt the exact pins from the verified signed
   Dev SDK in the
@@ -172,9 +181,13 @@ to the standalone release and record the applicable
     with their SDK, bootstrap and external tool identities, and the
     verified host and mode limits in the release notes.
     [Ledger rows](docs/compatibility.md#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02).
-  - [ ] Add the installed VSIX digest and editor-host rows after the extension's
-    [V4-02](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)
-    replays and record the hosted runners' LLVM versions.
+  - [x] Record the installed VSIX candidate digest and the
+    [macOS/arm64 editor row](docs/compatibility.md#macos-arm64-installed-vsix-050-candidate-2026-12-02).
+  - [x] Record the [hosted compiler versions](docs/compatibility.md#hosted-compiler-and-linker-evidence-2026-12-02)
+    from the release logs and pre-staging CI receipts.
+  - [ ] Complete Linux/x86_64 and Windows/x64 installed VSIX rows after the
+    extension's [V4-02](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)
+    replays on the same candidate digest.
 
 The [extension release queue](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)
 consumes the approved SDK/CLI tuple for each editor host.

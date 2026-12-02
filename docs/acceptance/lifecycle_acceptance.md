@@ -214,3 +214,104 @@ probes send the signals those paths use. The VS Code task terminate action was n
 not repeated with the corrected CLI. Evidence is retained outside the checkouts in
 `crt-release-050-macos-arm64-20261126/rc2-followup/` (`contract-red/`, `contract-green/`, `cancel*/`, `diag/`,
 `first-build*/`, `selection*/`, `handoff-fixed/`, `d3*/`).
+
+## macOS arm64 public 0.5.0 archive replay (2026-12-02)
+
+Native macOS 27.2.1 (26B131), Xcode 27.2, Apple clang and clangd 21.0.0
+(`clang-2100.4.1.1`). This replay used the downloaded production CLI
+`v0.5.0+macos.arm64` from `1c94fe3`, archive SHA-256
+`ff3cceb962f85285b051c342b4ca0ba93769589722f0bd48151b63e19e48242b` and
+executable SHA-256 `4d1164143b146656fdf74061fbeef3298ec78aba31b158a478ad850b902e1f2c`.
+The archive and its checksum list both verify under the pinned publisher key.
+The public SDK `v0.5.0+macos.arm64` from producer `9164d0f` has manifest
+`1222ae975b3bdbcd12122669d8826cc4691f52808ea953057daf8c9287090304`, content
+`5c46d25618332ebba83af9db462148d28586320c76552330a3d7e990f7e614ef` and provider
+`3b3b6f946cde955d12982cc72b605997fa97f85065c4da5cc3bbaec02f1cf736`.
+Producer `9164d0f` includes the signal and `fork()` corrections merged at
+`9dbabc72`. This replay uses the corrected SDK. It does not isolate the
+causal effect of that change on Linux.
+[CLI release](https://github.com/webos21/crt-cli/releases/tag/v0.5.0%2Bmacos.arm64) ·
+[Dev SDK release](https://github.com/webos21/crt/releases/tag/v0.5.0%2Bmacos.arm64).
+
+`tools/ci_release.py verify --production --host macos-arm64 --serial 1`
+re-extracted the 30-file package, ran the SDK-free version and pinned self
+Doctor, and refused a wrong resource pin. The packaged CLI explicitly
+acquired the exact signed public SDK in an empty home with
+`publisher_authentication: signature_verified`. Both C and C++ projects
+built, tested, ran and reused all three commands on their warm builds. Both
+warm builds preserved `crt.lock`.
+
+### Cancellation and recovery (D6-01)
+
+- Real Ctrl-C input to a pseudo-terminal stops the running project and the
+  CLI exits 130. Separate group SIGINT and direct SIGTERM, SIGHUP and SIGQUIT
+  probes exit 130, 143, 129 and 131 with no observed owned descendants left.
+  The lock and binding stay identical and the restored project passes
+  build, test and run.
+- First builds blocked at the compiler by a FIFO are canceled with SIGINT
+  (C), SIGTERM (C++) and SIGHUP (C). They leave no object, depfile, executable
+  or successful build receipt, and preserve the unresolved lock. The bound
+  rebuild with SIGINT keeps its lock, binding, previous executable and
+  successful build receipt. It retires the stale compiler cache files for
+  the changed source. Restoring the source permits a successful build, test,
+  run and warm replay. Ordinary C/C++ compile failures preserve the project
+  lock and binding and permit Doctor and a successful retry.
+- Interrupting signature-checked SDK installation after staging begins
+  with SIGINT, SIGTERM and SIGKILL exits by that signal. The private store
+  publishes no SDK. The rerun installs the expected identity, `sdk verify`
+  passes and `.staging` is empty.
+- The signed `v0.1.0-hosttools.20261119.macos-aarch64.1` bundle (manifest
+  `27fac5efbb6f846041b471d8b0be8e8004608ef5839ce4a2ef23c62aae8e07b8`) and the
+  pinned zlib 1.3.1 source exercise the actual `port build`. SIGINT during
+  configure and SIGTERM/SIGHUP during make stop the owned processes, return
+  130/143/129 and preserve the project binding and empty port listing. The
+  rerun publishes `03fdb9723763cba88bb9bcc4d0b705e09a7dccd7d572da4ac1ad65a5801bc52d`.
+  `port verify` passes and the next build reuses that key.
+
+### Isolated package and missing inputs (D6-02, D6-03)
+
+A fresh Seatbelt job using the exact package denies network access and
+reads of the repositories, SDK/build/store roots, Xcode and Command Line
+Tools. Four read-denial controls pass. Version, help, self Doctor and
+resource Doctor pass with a private empty HOME and cleared PATH. A wrong
+resource pin is refused. No private SDK store is initialized. The Mach-O
+declares arm64, deployment target 15.0 and only `libSystem.B.dylib` as an
+import. The local host is macOS 27.2.1.
+
+With the exact production CLI and SDK, both first build and project Doctor
+identify each of six missing or invalid inputs under network denial: no
+installed SDK, missing LLVM declarations, missing macOS SDK directory,
+missing `usr/lib/libSystem.tbd`, relative OS SDK path and blocked `xcrun`.
+All preserve lock/binding bytes and produce no build outputs. A separate
+Doctor probe with a pinned `sdk_source`, empty home and network denied
+advises explicit `crt-cli build` or `crt-cli sdk acquire` and creates no SDK
+store or outputs.
+
+The retained probes distinguish compiler-cache retirement from a change to
+the successful build output. Initial harness mistakes included an invalid
+project basename, a FIFO reached after an earlier compile finished, and
+an inherited ignored SIGINT. The corrected fixtures keep spaces and Hangul
+in a parent path, block the first compile, inspect the final artifact and
+receipt independently and restore the default SIGINT disposition for the
+install probe. The build canceled here is the CLI run. No VS Code task
+termination action is exercised.
+
+### Native product suites with the public SDK
+
+A source export equal to `1c94fe3` (only `crt.lock` differs after configure) was
+configured by the exact production CLI against the public SDK content
+`5c46d25618332ebba83af9db462148d28586320c76552330a3d7e990f7e614ef` and the
+Xcode 16.4 tools. The suites pass: `native-test` 1,045, `archive-test` 221,
+`sdk-store-test` 114, `store-lock-test` 9 and `port-recipe-test` 147 checks.
+The first `editor-test` run aborted with `path escapes root` while scanning
+`work/*/job/rootfs/bin` in the same private home, which the earlier zlib
+cancellation probes had left behind. It is retained as a failed run. A fresh
+private home with the signed SDK installed from the verified archive, manifest
+and publisher signature passes `editor-test` with 425 checks. The failed run
+shows that the test walks every port work directory of its home; this replay
+does not diagnose whether that scan should tolerate such leftovers.
+
+Raw receipts, probe scripts and the retained VSIX are in
+`out/acceptance-050-macos-20261202/`. Linux/aarch64 cancellation, the exact
+Linux/x86_64 isolated package and the other native diagnostic host rows
+have their own release gates.
