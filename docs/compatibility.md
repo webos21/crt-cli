@@ -110,6 +110,33 @@ workspaces whose path has a space and Hangul:
 Chromium debugging connection for dialog clicks, and call commands through the API rather than the Command Palette. The editor never downloaded or installed an SDK: the first-build download inside the editor was not exercised. The clangd extension VSIX is a retained local file whose digest is recorded, not a fresh Marketplace download. Windows/x64, Cursor and VSCodium
 are not covered. This is a native replay of the candidate; it does not authorize publishing the VSIX. [V4-02 queue](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension).
 
+### Windows/x64 installed VSIX 0.5.0 candidate (2026-12-02)
+
+| Boundary | Exercised identity |
+| --- | --- |
+| VSIX candidate | The same file as the macOS and Linux rows: `webos21.crt-vscode` 0.5.0, 18,037 bytes, SHA-256 `5eeaeab448fd305e1d4279a392726635dd4bafaac14055c6737017e91c971fea` (supplied by the owner; digest checked before the profile was built) |
+| CLI | Published `v0.5.0+windows.x64`, executable SHA-256 `319c50d9ed16f82b62774b6c6cc69eb1cfb93f1d6c646219a83a9050a0109414` (archive `d2216728...fc0e`), Editor API 1; reached through a recording wrapper that runs the unmodified executable |
+| SDK | Published `v0.5.0` Windows/x64 Dev SDK, content SHA-256 `e7c941e95d20e32ac57e74db170b164c717361446bfc17446b42a9eeb97ac774`, installed by the driver with `sdk install --publisher-key --signature` (`signature_verified`) after the Restricted Mode stage |
+| Editor and tools | Windows 11 Pro 10.0.26100 x64, VS Code 1.147.0 (`8a14f0cc1b08d531eb83255ea3764ae22aa932b5`), LLVM clangd extension 0.6.0 (VSIX SHA-256 `32030694fa6c0ef438f4e4219f84677cd32f603c7faa4c71a283efc1f5b51751`), clangd and clang 22.1.8, Windows SDK `10.0.28000.0/um/x64` (`CRT_WINDOWS_SDK_LIBPATH` in the editor's environment) |
+
+A private HOME, user-data directory and extensions directory were created empty (paths with a space and Hangul). `code --install-extension` installed the VSIX file and the clangd VSIX. The extension host reports `webos21.crt-vscode` 0.5.0 loading from the installed directory, no
+extension of the window comes from a checkout (only the harness observer is a development extension), and every `extension/*` file of the archive is in the installed directory with equal bytes (`package.json` after removing the installer's `__metadata` object). **52 recorded checks pass** in the stages below.
+
+- **Restricted Mode, empty SDK store (C++ project).** The window opens untrusted, the workspace override of `crt.cliPath` is ignored, all seven commands are blocked and neither the wrapper nor a second recording decoy starts; canceling VS Code's task-listing trust prompt keeps the workspace untrusted and lists no CRT task. Trust is granted, revoked (the extension host
+  restarts untrusted and the commands are blocked again) and re-granted with the editor's own buttons, and granting runs nothing. `CRT: Build`, a `tasks.json` build and a folder-open build each ask first; canceling runs no build, and the only CLI call is the read-only version probe.
+- **C++ and C projects (SDK installed by the driver, outside the editor).** CLI Info, unresolved Project Info and the first-build Doctor leave the lock and binding alone. The approved cold builds exit 0 and bind the exact SDK; Test, Run (program output) and the configured Doctor pass; the warm builds execute 0 and reuse 3 with the same lock. An undeclared identifier and a real `#warning` reach CRT Problems with existing paths, the failed
+  build keeps the lock and a clean build clears them. The four exported compile argument arrays equal the editor-launched build and test commands (dependency-file options aside). The compilation-database output cases pass (default root path and no `.clangd`, nonstandard filename guidance, a missing output parent refused with the CLI error, Configure clangd writes `.clangd` only after approval, an existing `.clangd` is kept).
+- **clangd** (`--log=verbose`, `--query-driver` unset). Only the custom-directory database is loaded; the parse command keeps `-nostdinc`, `-nostdinc++`, the SDK libc++ and C headers and the LLVM 22 resource directory; Go to Definition resolves `greeting()`, `<vector>` and `<stdio.h>` resolve into the installed SDK, completion offers `size` and `push_back`, and an undeclared identifier is reported at the same position as the build (2:9)
+  and clears when the source is restored. With the clangd extension disabled the export offers Find clangd and writes no `.clangd`; `clangd --check` accepts the three C sources. Across both projects the CLI log holds no `sdk` or `fetch` command.
+
+**Input integrity.** The window's own input trace holds 18 mouse presses, exactly the driver's 18 clicks, and none other. The owner was asked not to touch the window.
+
+**Findings.** (1) The clangd extension does not support Restricted Mode, so it is installed but not loaded until trust is granted; a first assertion that required it earlier was a harness error and is retained as superseded. (2) A first C-project run with the clangd extension enabled could not show the Find clangd offer; it was repeated with the extension disabled. (3) The same commit packaged on Windows with `core.autocrlf=true` yields a
+different VSIX payload (CRLF in `LICENSE`, `package.json`, `README.md`); with LF checkout all 11 entries are byte-identical to the candidate, but the archive bytes still differ from run to run, so publication must use this one verified file (see the extension's [V4-02 record](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md)).
+
+**Limits.** Packaging, typecheck and protocol tests in hosted CI (V4-02) are not part of this row. The driver and helper are test-host tools under `C:\Users\Lee\s16\` (copied to the ignored `out/windows-v4-02-20261202/installed-vsix/`); they drive the editor through the extension API and a DevTools connection for dialog clicks and call commands through the API rather than the Command Palette. The editor never downloaded or installed an
+SDK: the first-build download inside the editor was not exercised. The clangd extension VSIX is a retained local file whose digest is recorded. Windows/arm64, Cursor, VSCodium and debugging are not covered. This is a native replay of the candidate; it does not authorize publishing the VSIX. [V4-02 queue](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension).
+
 ## Linux/x86_64 public Dev SDK 0.5.0 with a local CLI 0.5.0 candidate (2026-12-01)
 
 The Linux/x86_64 CI candidate consumes the published

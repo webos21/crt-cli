@@ -137,6 +137,9 @@ to the standalone release and record the applicable
   - [x] Verify the exact Linux/x86_64 archive in Bubblewrap with the SDK, sources and LLVM hidden and no network: 30 files, one executable, notices present, no
     `DT_NEEDED`, 18/18 with only the packaged executable run.
     [Record](docs/acceptance/lifecycle_acceptance.md#linuxx86_64-public-050-archive-replay-2026-12-02).
+  - [x] Verify the exact Windows/x64 archive under a restricted token with the checkouts, SDK, sources and store unreadable (LLVM stays readable and is shown not to run; no network denial is claimed):
+    30 files, one executable, no DLL, direct imports `kernel32.dll` and `api-ms-win-core-synch-l1-2-0.dll`, 16/16 with only the packaged executable run.
+    [Record](docs/acceptance/lifecycle_acceptance.md#windowsx64-public-050-archive-replay-2026-12-02).
 - [ ] **D6-03** (R05-03) Verify the candidate's `--version` and self Doctor on
   each qualified host before SDK setup. Check actionable diagnostics when a
   required input is missing.
@@ -159,8 +162,10 @@ to the standalone release and record the applicable
   - [x] Verify the exact Linux/x86_64 archive's SDK-free checks (18/18) and its missing-input diagnostics (26/27 with two installed SDKs; the same relative-`cc`
     wording gap as on Linux/aarch64: the published archives keep it, the correction is in the next release).
     [Record](docs/acceptance/lifecycle_acceptance.md#linuxx86_64-public-050-archive-replay-2026-12-02).
-  - [ ] Verify the exact archives' SDK-free checks and remaining missing-input
-    diagnostics on Windows/x64 and Windows/arm64 (macOS, Linux/aarch64 and Linux/x86_64 are done).
+  - [x] Verify the exact Windows/x64 archive's SDK-free checks (16/16) and its missing-input diagnostics, including the Windows OS SDK inputs (40/42; the two
+    failures are the relative-path wording gap of the published archives, and current source passes 42/42).
+    [Record](docs/acceptance/lifecycle_acceptance.md#windowsx64-public-050-archive-replay-2026-12-02).
+  - [ ] The same checks with the exact Windows/arm64 archive (macOS, Linux/aarch64, Linux/x86_64 and Windows/x64 are done).
 - [x] **D6-04** (R05-04) Define the 0.5.0 version, tag and archive rules.
   Review the candidates, then adopt the exact pins from the verified signed
   Dev SDK in the
@@ -201,9 +206,9 @@ to the standalone release and record the applicable
     from the release logs and pre-staging CI receipts.
   - [x] Record the [Linux/x86_64 installed VSIX row](docs/compatibility.md#linuxx86_64-installed-vsix-050-candidate-2026-12-02)
     on the same candidate digest.
-  - [ ] Complete the Windows/x64 installed VSIX row after the extension's
-    [V4-02](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)
-    replay on the same candidate digest.
+  - [x] Record the [Windows/x64 installed VSIX row](docs/compatibility.md#windowsx64-installed-vsix-050-candidate-2026-12-02)
+    on the same candidate digest (52 checks; the extension's hosted CI gate is still open in
+    [V4-02](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)).
 
 The [extension release queue](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)
 consumes the approved SDK/CLI tuple for each editor host.

@@ -1,4 +1,5 @@
 """The trust chain and tool checks of the shared lifecycle-replay preparation: what must be refused is refused, offline and with real signatures."""
+import os
 import shutil
 import subprocess
 import tempfile
@@ -91,8 +92,9 @@ class SignedArchiveTest(unittest.TestCase):
 class ToolAndNameTest(unittest.TestCase):
     def test_llvm_tools_name_a_missing_tool(self):
         with tempfile.TemporaryDirectory() as tmp:
+            suffix = '.exe' if os.name == 'nt' else ''
             for name in ('clang', 'clang++', 'ld.lld'):
-                (Path(tmp) / name).write_text('')
+                (Path(tmp) / (name + suffix)).write_text('')
             with self.assertRaisesRegex(common.ReplayError, 'llvm-ar'):
                 common.llvm_tools(tmp)
 
@@ -108,6 +110,16 @@ class ToolAndNameTest(unittest.TestCase):
     def test_release_tags_follow_the_published_form(self):
         self.assertEqual(common.release_tag('linux-arm64'), 'v0.5.0+linux.arm64')
         self.assertEqual(common.release_tag('linux-x64'), 'v0.5.0+linux.x64')
+        self.assertEqual(common.release_tag('win-x64'), 'v0.5.0+windows.x64')
+
+    def test_the_windows_host_is_known_and_its_release_assets_are_named_like_the_published_ones(self):
+        self.assertEqual(common.HOSTS['win-x64']['asset_machine'], 'windows-x86_64')
+        env = common.child_env(Path('home'))
+        if os.name == 'nt':
+            self.assertEqual(env['PATH'], '')
+            self.assertIn('SystemRoot', env)
+        else:
+            self.assertEqual(env['PATH'], '/nonexistent')
 
     def test_the_committed_pins_carry_everything_prepare_reads(self):
         for host in common.HOSTS:

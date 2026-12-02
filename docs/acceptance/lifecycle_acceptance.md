@@ -450,3 +450,51 @@ and a terminal close were not driven through a terminal. The VS Code task termin
 receipts are test-host tools under `/home/cmjo/GitLocal/crt-cli-d6-linux-arm64-20261202/` and are **not** in this repository; they hard-code this host's paths. The RC1 comparison is two SDK builds,
 not an isolated bisection of the correction. The Linux/x86_64 archive, the other hosts' missing-input diagnostics and the VSIX rows are not part of this record.
 
+
+## Windows/x64 public 0.5.0 archive replay (2026-12-02)
+
+The exact published `v0.5.0+windows.x64` archive was replayed natively on Windows 11 Pro 10.0.26100 x64 (LLVM 22.1.8 and Windows SDK import libraries `10.0.26100.0/um/x64` for the diagnostics) for **D6-03**, and for the
+Windows/x64 part of **D6-02**. Scope: SDK-free execution and missing-input diagnostics. Cancellation, interrupted-install and terminal Ctrl-C (D6-01) are **not** part of this record: Windows has no process signals from the CRT PAL.
+
+### Inputs
+
+`tools/replay_lifecycle_windows.py prepare` (shared preparation in `replay_lifecycle_common.py`, now with a `win-x64` host) downloads the release and authenticates it before anything runs: the signed `SHA256SUMS-windows-x86_64` and the archive each verify
+under the pinned publisher key (SPKI `59218576...3fa2`), and the archive digest equals the signed entry. Archive `crt-cli-0.5.0-windows-x86_64.tar.xz`, 5,741,088 bytes, SHA-256 `d2216728...fc0e`; executable `319c50d9...9414` (30 files, one executable, no DLL).
+The pinned signed Dev SDK `v0.5.0` (content `e7c941e9...c774`, manifest `d9c038ce...6ca7`) is installed into a private home by the published CLI with `sdk install --publisher-key --signature`, which reports `signature_verified`.
+
+### SDK-free execution (D6-02, D6-03): 16/16
+
+Every call of the packaged executable ran through CRT's `crt_windows_trace`: a restricted token naming a per-run SID, an empty `PATH`, redirected stdio and a job object that records every process the call starts. The extracted package and an empty home are in a directory private to that SID.
+A native probe (`probe.exe`, SHA-256 `9aa2dd34...9d5e`, built with a CRT SDK) proves the four named roots unreadable under the same SID (the CRT checkout, the CLI `src/` and `.github/` directories, and the whole prepared work tree with the downloaded archives, the SDK and the installed store); the same probe reports the private home as readable, so
+its "denied" is not vacuous. Results: `--version` prints `crt-cli 0.5.0`; `--help` lists the commands; self Doctor passes the C++ runtime, allocation, TLS linkage, zlib and narrow-encoding checks, with integrity `not_verified` and HTTPS `not_run`; with the manifest pin the resources pass and the executable is
+`pinned-file-match`, and a wrong pin is refused with its own message; a first build with no declared tools and no SDK is refused with a message that names `--cc` and says it must be absolute. The process record shows only the packaged executable and `conhost.exe`, and LLVM was never started. The PE imports only
+`kernel32.dll` and `api-ms-win-core-synch-l1-2-0.dll` (read by `llvm-readobj` outside the sandbox). `results.json` SHA-256 `1aaaf20d...a443f`.
+
+**Not claimed.** Windows has no network namespace and no read-only root, so network denial is not claimed (the process record and the absence of any download are the evidence, not a blocked connection). LLVM under Program Files cannot be hidden by this isolation; it is kept off `PATH` and its non-execution is checked in the process record.
+
+### Missing-input diagnostics (D6-03)
+
+`replay_lifecycle_windows.py diagnostics` runs the Linux case list with a cleared environment against the installed SDK and `os_sdk` and snapshots the project tree (every file, size and digest) before and after each case, so "writes nothing" is measured. **Windows needs one more input than Linux:** the OS SDK import-library
+directory (`os_sdk` in `.sdk.json`, `--os-sdk` or `CRT_WINDOWS_SDK_LIBPATH`). Four cases cover it, the counterpart of the macOS OS SDK diagnostics.
+
+| Executable | Result |
+| --- | --- |
+| Published archive executable `319c50d9...9414`, two SDKs in the store | **40/42**, 1 note (network denial not claimed), `results.json` `b849be73...f3f3` |
+| Current source `ff891ce`, built by the published CLI against the signed SDK (22 commands executed) with the same inputs, executable `9e1374cd...e010` | **42/42**, `results.json` `5ed42de6...9391` |
+
+All cases check the message for the input it names and, separately, for how to correct it, and Doctor and `build` are given the same input: no tool declarations, a relative `cc`, a `cc` that does not exist, a `cc` that is a directory, no OS SDK declaration ("no Windows SDK import-library directory is configured; install the Windows SDK and pass its
+Lib/<version>/um/<arch> directory via --os-sdk or CRT_WINDOWS_SDK_LIBPATH"), a relative `os_sdk`, an `os_sdk` that does not exist ("the OS SDK must be an absolute directory ... install the Windows SDK ..."), an `os_sdk` without `kernel32.lib` ("Windows SDK directory lacks kernel32.lib ..."), `sdk_source` with no installed SDK
+(Doctor does not acquire and names both `crt-cli build` and `crt-cli sdk acquire`; no connection or resolution error, nothing written), a named SDK that is not installed (says how to install or list), and two installed SDKs with no selection (lists both candidates). Every refusal writes nothing.
+
+**The two failures of the published archive are the same gap as on Linux:** a relative `cc` (and here also a relative `os_sdk`) in `.sdk.json` is refused with `SDK config cc must be an absolute path` and without how to correct it. Current source (`0bd5b74`, #67) names the file, the key and the value and says what to change for every path key including
+`os_sdk`; the 42/42 run is the Windows evidence. The correction is in the next release, not in the published `0.5.0` archives.
+
+### Harness errors found on the way (all in the probe, none in the product)
+
+The first diagnostics run used `.sdk.json` without `os_sdk`; every valid-tools case then reported the missing OS SDK, which is the correct product behavior and not evidence for those cases (the attempt is retained). A project name made from a case label that ended in `kernel32.lib` made `crt-cli new` refuse the name; the labels are now reduced to letters
+and digits. Three expected phrases were adjusted to the messages the CLI actually gives once those messages were read (they name the input and the corrective step). The first SDK-free run had no positive control for the probe; one was added and the run repeated. Earlier attempts are retained in `out/windows-d6-03-20261202/`.
+
+### Limits
+
+Windows/x64 only; Windows/arm64 is open. The diagnostics ran unrestricted with a cleared environment (the isolation above is for SDK-free execution). The `.sdk.json` cases call the CLI directly; the editor is not involved. The probe is a retained binary built with an earlier CRT SDK, recorded by digest. No network namespace; see above. The harness is `tools/replay_lifecycle_windows.py`; raw receipts are in
+the ignored `out/windows-d6-03-20261202/`.

@@ -11,6 +11,18 @@ inventing commits or test results. Older months may later be summarized under
 
 ## 2026-12-02
 
+### Verify the installed 0.5.0 VSIX on Windows/x64 (D7-02)
+
+The owner's `crt-vscode-0.5.0.vsix` (`5eeaeab4...1fea`) was installed with `code --install-extension` into an empty private profile on Windows 11 x64 with VS Code 1.147.0, the clangd extension 0.6.0 and clangd 22.1.8, next to the published `v0.5.0+windows.x64` CLI and the signed Dev SDK. The extension loads from the installed
+directory and its files equal the archive. 52 recorded checks pass: Restricted Mode with an empty SDK store (no CLI call beyond the version probe), trust grant, revoke and re-grant with the editor's buttons, build consent and cancellation, C and C++ Doctor, cold and warm Build, Test, Run, Problems, the compilation database and clangd. The window's input trace holds only the driver's 18 clicks. The editor dispatched no `sdk` or `fetch` command.
+Two harness assertions are retained as superseded (clangd does not load in Restricted Mode; the Find clangd offer needs the extension disabled). The row is in the [ledger](docs/compatibility.md#windowsx64-installed-vsix-050-candidate-2026-12-02); the extension's hosted CI gate stays open in V4-02. No product code changed.
+
+### Verify the public Windows/x64 0.5.0 archive (D6-02, D6-03)
+
+New `tools/replay_lifecycle_windows.py` (and a `win-x64` host in the shared lifecycle preparation) replays the exact signed `v0.5.0+windows.x64` archive. SDK-free execution under a restricted token with the checkouts, SDK, sources and store unreadable passes 16/16: version, help, self Doctor, the manifest pin and a wrong pin, a refused first build with no tools; only the
+packaged executable ran, and its direct imports are `kernel32.dll` and `api-ms-win-core-synch-l1-2-0.dll`. Missing-input diagnostics, including four Windows OS SDK cases, pass 40/42 with the published executable; the two failures are the relative-path wording gap that the Linux archives share, and current source (`ff891ce`, built by the published CLI) passes 42/42. No network denial is claimed on Windows. Windows/arm64 is open.
+[Record](docs/acceptance/lifecycle_acceptance.md#windowsx64-public-050-archive-replay-2026-12-02).
+
 ### Verify the installed 0.5.0 VSIX on Linux/x86_64 (D7-02)
 
 The owner's `crt-vscode-0.5.0.vsix` (the macOS candidate, SHA-256 `5eeaeab4…1fea`) was installed with `code --install-extension` into an empty private profile on Ubuntu 26.04

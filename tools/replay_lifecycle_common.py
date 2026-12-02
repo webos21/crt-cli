@@ -34,6 +34,7 @@ NETWORK_CONTROL_ADDRESS = ('192.0.2.1', 443)  # TEST-NET-1, reserved for documen
 HOSTS = {
     'linux-arm64': {'machine': 'aarch64', 'asset_machine': 'linux-aarch64', 'loader': '/lib/ld-linux-aarch64.so.1'},
     'linux-x64': {'machine': 'x86_64', 'asset_machine': 'linux-x86_64', 'loader': '/lib64/ld-linux-x86-64.so.2'},
+    'win-x64': {'machine': 'amd64', 'asset_machine': 'windows-x86_64', 'loader': None},
 }
 
 
@@ -42,6 +43,11 @@ class ReplayError(Exception):
 
 
 def host_key():
+    if os.name == 'nt':
+        machine = os.environ.get('PROCESSOR_ARCHITEW6432', os.environ.get('PROCESSOR_ARCHITECTURE', '')).lower()
+        if machine == 'amd64':
+            return 'win-x64'
+        raise ReplayError('unsupported replay host: Windows %s (Windows x64 only)' % (machine or 'unknown'))
     machine = os.uname().machine.lower()
     for key, facts in HOSTS.items():
         if machine in (facts['machine'], 'arm64' if key == 'linux-arm64' else facts['machine'], 'amd64' if key == 'linux-x64' else facts['machine']):
@@ -65,7 +71,8 @@ def find_tool(name, explicit=None):
     """An explicit path wins; otherwise the first match on the harness' own PATH. The tool under test never sees this PATH."""
     if explicit:
         path = Path(explicit)
-        if not path.is_file() or not os.access(path, os.X_OK):
+        # os.access(X_OK) is true for every existing file on Windows, where an executable is one by its suffix.
+        if not path.is_file() or not os.access(path, os.X_OK) or (os.name == 'nt' and path.suffix.lower() not in ('.exe', '.com')):
             raise ReplayError('%s is not an executable file: %s' % (name, explicit))
         return path.resolve()
     found = shutil.which(name)
@@ -77,11 +84,20 @@ def find_tool(name, explicit=None):
 def llvm_tools(llvm_bin):
     """The four tool paths the CLI wants, absolute and checked."""
     base = Path(llvm_bin).resolve()
-    tools = {'cc': base / 'clang', 'cxx': base / 'clang++', 'linker': base / 'ld.lld', 'ar': base / 'llvm-ar'}
+    suffix = '.exe' if os.name == 'nt' else ''
+    tools = {'cc': base / ('clang' + suffix), 'cxx': base / ('clang++' + suffix), 'linker': base / ('ld.lld' + suffix), 'ar': base / ('llvm-ar' + suffix)}
     missing = [str(p) for p in tools.values() if not p.is_file()]
     if missing:
         raise ReplayError('LLVM tools are missing: %s' % ', '.join(missing))
     return tools
+
+
+def child_env(home):
+    """The cleared environment of a consumer run: a private home and no usable PATH. Windows additionally needs `SystemRoot` (without it a process cannot
+    resolve `localhost`) and a temp directory; nothing else of the harness environment is passed on."""
+    if os.name == 'nt':
+        return {'HOME': str(home), 'USERPROFILE': str(home), 'TEMP': str(home), 'TMP': str(home), 'PATH': '', 'SystemRoot': os.environ['SystemRoot'], 'LC_ALL': 'C'}
+    return {'HOME': str(home), 'PATH': '/nonexistent', 'LC_ALL': 'C'}
 
 
 def pins(host):
@@ -158,7 +174,7 @@ def signed_archive(release_dir, archive_name, sums_name, key):
 
 def release_tag(host, version='0.5.0'):
     """Production tag form `v0.5.0+linux.arm64` (host tag, as published)."""
-    return 'v%s+%s' % (version, {'linux-arm64': 'linux.arm64', 'linux-x64': 'linux.x64'}[host])
+    return 'v%s+%s' % (version, {'linux-arm64': 'linux.arm64', 'linux-x64': 'linux.x64', 'win-x64': 'windows.x64'}[host])
 
 
 def extract_cli(archive, destination):
@@ -168,14 +184,15 @@ def extract_cli(archive, destination):
     destination.mkdir(parents=True)
     with tarfile.open(archive) as bundle:
         bundle.extractall(destination, filter='data')
-    found = [p for p in destination.rglob('crt-cli') if p.is_file()]
+    found = [p for p in destination.rglob('crt-cli.exe' if os.name == 'nt' else 'crt-cli') if p.is_file()]
     if len(found) != 1:
         raise ReplayError('expected one crt-cli in the archive, found %d' % len(found))
-    found[0].chmod(found[0].stat().st_mode | 0o111)
+    if os.name != 'nt':
+        found[0].chmod(found[0].stat().st_mode | 0o111)
     return found[0]
 
 
-def prepare(host, work, version='0.5.0', run=subprocess.run):
+def prepare(host, work, version='0.5.0', run=subprocess.run, with_ports=True):
     """Download, verify and install everything a replay needs under `work`; returns the facts a probe needs. Fails closed at the first mismatch."""
     work = Path(work).resolve()
     ci, host_tools, zlib, key, spki = pins(host)
@@ -214,7 +231,7 @@ def prepare(host, work, version='0.5.0', run=subprocess.run):
 
     home = work / '시험 home'
     home.mkdir(exist_ok=True)
-    env = {'HOME': str(home), 'PATH': '/nonexistent', 'LC_ALL': 'C'}
+    env = child_env(home)
     installed = run([str(executable), '--json', 'sdk', 'install', '--archive', str(sdk_dir / sdk['archive']), '--release-manifest', str(sdk_dir / manifest_name),
                      '--release-manifest-sha256', sdk['manifest']['sha256'], '--publisher-key', str(key), '--signature', str(sdk_dir / (sdk['archive'] + '.sig'))],
                     capture_output=True, text=True, env=env)
@@ -227,7 +244,7 @@ def prepare(host, work, version='0.5.0', run=subprocess.run):
     inputs.mkdir(exist_ok=True)
     result = {'host': host, 'tag': tag, 'cli': str(executable), 'cli_archive_sha256': cli_digest, 'sdk_content': sdk['content_sha256'], 'sdk_directory': identity['directory'],
               'sdk_manifest_sha256': sdk['manifest']['sha256'], 'key': str(key), 'home': str(home), 'sdk_dir': str(sdk_dir)}
-    if host_tools:
+    if host_tools and with_ports:
         archive = fetch(host_tools['url'], inputs / host_tools['name'])
         if archive.stat().st_size != host_tools['size'] or sha256_file(archive) != host_tools['sha256']:
             raise ReplayError('the host-tools archive does not match its pin')
