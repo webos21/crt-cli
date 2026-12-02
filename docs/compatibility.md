@@ -38,15 +38,21 @@ Windows SDK `10.0.26100.0` on Windows). The hosted versions recovered from
 job logs and CI receipts are recorded below. Linux/x86_64 additionally passed the cancellation, failure and interrupted-install replay
 (31/31) and the `port build zlib` cancellation replay (12/12) with these exact bytes, LLVM 21.1.8 on Ubuntu 26.04.
 
-The [macOS](#macos-arm64-installed-vsix-050-candidate-2026-12-02) and
-[Linux/x86_64](#linuxx86_64-installed-vsix-050-candidate-2026-12-02) installed VSIX candidate rows
-exercise those hosts' CLI and SDK artifacts above. Windows/x64
-still needs installed VSIX evidence in extension V4-02. The earlier source-checkout
-editor replays used RC1 candidates. Host and mode
+The [published VSIX record](#vsix-050-identity-and-the-verified-editor-hosts-2026-12-02)
+links the installed Linux/x86_64, macOS/arm64 and Windows/x64 replays with the
+CLI and SDK artifacts above. The earlier source-checkout editor replays used
+RC1 candidates. Host and mode
 limits are the ones in the [production release notes](../.github/release/production-notes.md#verified-scope-and-limits):
 no Windows cancellation, Linux/aarch64 evidence only on Ubuntu 26.04 (glibc 2.43), no platform code signing or notarization.
 All five were published on 2026-12-02 (UTC 00:26 to 00:33) by `finalize-release.yml`; the downloaded public files equal these digests and their
 signatures verify. The [publication record](acceptance/ci_acceptance.md#publication-2026-12-02) has the runs.
+
+The [production SDK runtime and Host Tools review](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#dev-sdk-050-production-runtime-and-compatibility-closeout-2026-12-02)
+links the five signed Host Tools and zlib 1.3.1 replays. The CLI's
+[manual Integration run](https://github.com/webos21/crt-cli/actions/runs/46605445331)
+passed the port suites with the production SDK and selected Host Tools pins.
+These are distinct from the hosted standalone-archive smoke and the
+three-host editor replay.
 
 ### Hosted compiler and linker evidence (2026-12-02)
 
@@ -101,7 +107,8 @@ explicit CLI path, no acquisition on open, build consent, C/C++ Build/Test/
 Run/Doctor, warm reuse with preserved locks, compilation database and clangd
 completion, definitions and diagnostics. The driver installs the signed SDK
 explicitly in the private home. The editor does not acquire it. The VSIX
-is retained for the remaining host replays. [V4-02 queue](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension) ·
+was retained and reused for the other two host replays and publication.
+[V4-02 closeout](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#close-v4-02) ·
 [Public CLI/SDK replay](acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
 
 ### Linux/x86_64 installed VSIX 0.5.0 candidate (2026-12-02)
@@ -131,7 +138,8 @@ workspaces whose path has a space and Hangul:
 **Limits.** Packaging, typecheck and protocol tests in hosted CI (V4-02) are not part of this row. The driver and helper are test-host tools under
 `/home/syszone/GitLocal/crt-cli-050-linux-x64-vsix-20261202/` (outside the checkouts, with the result files and logs); they drive the editor through the extension API and a
 Chromium debugging connection for dialog clicks, and call commands through the API rather than the Command Palette. The editor never downloaded or installed an SDK: the first-build download inside the editor was not exercised. The clangd extension VSIX is a retained local file whose digest is recorded, not a fresh Marketplace download. Windows/x64, Cursor and VSCodium
-are not covered. This is a native replay of the candidate; it does not authorize publishing the VSIX. [V4-02 queue](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension).
+are not covered. This native replay is separate from the
+[VSIX publication record](#vsix-050-identity-and-the-verified-editor-hosts-2026-12-02).
 
 ### Windows/x64 installed VSIX 0.5.0 candidate (2026-12-02)
 
@@ -158,7 +166,8 @@ extension of the window comes from a checkout (only the harness observer is a de
 different VSIX payload (CRLF in `LICENSE`, `package.json`, `README.md`); with LF checkout all 11 entries are byte-identical to the candidate, but the archive bytes still differ from run to run, so publication must use this one verified file (see the extension's [V4-02 record](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md)).
 
 **Limits.** Packaging, typecheck and protocol tests in hosted CI (V4-02) are not part of this row. The driver and helper are test-host tools under `C:\Users\Lee\s16\` (copied to the ignored `out/windows-v4-02-20261202/installed-vsix/`); they drive the editor through the extension API and a DevTools connection for dialog clicks and call commands through the API rather than the Command Palette. The editor never downloaded or installed an
-SDK: the first-build download inside the editor was not exercised. The clangd extension VSIX is a retained local file whose digest is recorded. Windows/arm64, Cursor, VSCodium and debugging are not covered. This is a native replay of the candidate; it does not authorize publishing the VSIX. [V4-02 queue](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension).
+SDK: the first-build download inside the editor was not exercised. The clangd extension VSIX is a retained local file whose digest is recorded. Windows/arm64, Cursor, VSCodium and debugging are not covered. This native replay is separate from the
+[VSIX publication record](#vsix-050-identity-and-the-verified-editor-hosts-2026-12-02).
 
 ## Linux/x86_64 public Dev SDK 0.5.0 with a local CLI 0.5.0 candidate (2026-12-01)
 
@@ -197,7 +206,7 @@ tree. D3 passes all six suites and a fresh `port build zlib` with both static
 and shared round trips. The version, archive pin and port key are in the
 producer qualification below.
 
-The [native VS Code replay](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#run-the-native-windowsarm64-extension-development-host)
+The [native VS Code replay](https://github.com/webos21/crt-vscode/blob/fd9eb308f70f6ef9a01857e0dc3a37279b7194ff/HISTORY.md#L134-L194)
 uses source extension `b272297`, native VS Code 1.147.0 and clangd 22.1.8.
 It exercises the candidate CLI and SDK in a trusted C++ workspace and
 records Restricted Mode separately.
@@ -208,7 +217,7 @@ publisher signatures. [Producer qualification](https://github.com/webos21/crt/bl
 
 Exercised, unpromoted combination: local CRT `8689b4c8` `v0.5.0-rc.1` (manifest `cbe5630d858e15d199754e1829ab81ecf0187d1718d0144508da7b0400f03cdd`, content `07e901ab0439d324702b298b51ff2946a3c4557976a3fc2121af367d30332831`), CLI `2644716` built by that SDK (`95b6f99a355709d7d62f65575afdc59f106b4e782b5df235a5cded0008683d18`), signed Host Tools
 `v0.1.0-hosttools.20261119.windows-x86_64.1` (manifest `cd6cb75e91b8f9202cda82876de9898e19fb4aeb01be981ebcfde9eabb7b7e00`), LLVM 22.1.8, Windows SDK `10.0.28000.0`, physical Windows 11 x64. C 36/36, C++17 22/22, editor policy 8/8, D3 port suites and zlib port build, packaged CLI 12/12.
-[VS Code Development Host replay](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#replay-the-editor-workflow-on-windowsx64-v1-01) 47/47 from the source checkout; no VSIX. **Not release or pin adoption.** [Producer record](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#windowsx64-dev-sdk-050-rc1-2026-11-26).
+[VS Code Development Host replay](https://github.com/webos21/crt-vscode/blob/fd9eb308f70f6ef9a01857e0dc3a37279b7194ff/HISTORY.md#L195-L218) 47/47 from the source checkout; no VSIX. **Not release or pin adoption.** [Producer record](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#windowsx64-dev-sdk-050-rc1-2026-11-26).
 
 ## Minimal public editor API 1 (2026-11-25)
 

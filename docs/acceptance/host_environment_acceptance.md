@@ -546,7 +546,7 @@ the actual runtime proof is the separate native replay above. Reproduction uses 
 
 This closes the specific CRT/CLI Windows/x64 private-DLL initial-load and collision test gate for the local bundle. The
 [compatibility ledger](../compatibility.md#windowsx64-private-dll-local-host-tools-qualification-2026-11-20) records its scope and the
-[history](../../HISTORY.md#retire-the-completed-ci-expansion-and-windowsx64-private-dll-queues) records closure of the work item.
+[history](https://github.com/webos21/crt-cli/blob/f5e466c6327fd666cee9d2e2ddb55ba794a6886b/HISTORY.md#L513-L521) records closure of the work item.
 The later [Windows/arm64 public replay](#windowsarm64-d1-public-preview-replay-2026-11-20) closes the D1 output timeout there.
 
 ### Main adoption and hosted regression

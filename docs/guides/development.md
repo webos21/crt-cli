@@ -383,7 +383,7 @@ stop later stages, so one run reports everything that is broken.
 distinguishes producer/local/public-byte evidence from completed hosted replay.
 The original `.3` failure remains historical evidence; the producer's TLSDESC
 fix is shipped in `.4`. [CI acceptance](../acceptance/ci_acceptance.md#windowsarm64-hosted-integration-expansion-2026-11-20)
-records five-host integration. [CI monitoring and pin promotion](../../HISTORY.md#close-ci-monitoring-and-pin-promotion) records the completed November 25 follow-ups. Future candidates follow the [pin policy](#ci-pin-promotion).
+records five-host integration. [CI monitoring and pin promotion](https://github.com/webos21/crt-cli/blob/f5e466c6327fd666cee9d2e2ddb55ba794a6886b/HISTORY.md#L266-L287) records the completed November 25 follow-ups. Future candidates follow the [pin policy](#ci-pin-promotion).
 
 ### Stage a CLI production release
 

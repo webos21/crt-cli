@@ -8,6 +8,9 @@ and staged SDKs easier to use: select an SDK, create a project, add libraries,
 and build/run/package an application without manually assembling startup
 objects, sysroots, special compiler flags, or runtime search paths.
 
+**CRT-CLI 0.5.0 is released.** [Download the signed CLI and matching Dev SDK](#download-crt-cli-050)
+for your host, then [build your first project](#try-the-local-workflow).
+
 ## What Works Today
 
 The CRT-native C++ CLI reads `crt.json` and invokes LLVM directly. `new`
@@ -21,10 +24,8 @@ final result for commands such as `build`, `sdk list` and `port list`.
 Local SDK management is implemented: `sdk install` accepts pinned local
 `tar.xz`/`zip` release assets, `sdk list|verify|recover` manage a shared immutable
 store, and configure can select an installed SDK with its stored portable
-compiler contract. Local installation and Stage 2 project selection have native
-records on Linux/x86_64, Linux/aarch64, macOS/arm64 and Windows/x64/arm64 at
-identified snapshots. They are local technical results, not a current-source
-support matrix; the published CLIs are the [Linux/x86_64, Linux/aarch64, macOS/arm64, Windows/x64 and Windows/arm64 Previews](#download-the-previews). See [STATUS](STATUS.md) for scope and
+compiler contract. The released CLI was exercised with the matching signed
+Dev SDK on all five native host pairs. See [STATUS](STATUS.md) for scope and
 [SDK installation acceptance](docs/acceptance/sdk_install_acceptance.md) for evidence.
 
 The current installer/project selection supports the native `dev` profile.
@@ -43,8 +44,9 @@ installed identity. Public GitHub release assets need the opt-in
 [restricted redirect policy](docs/reference/bootstrap_contract.md#restricted-https-redirects-experimental-cli-owned)
 (`"redirect_policy": "github-release"`; default is refusal), exercised on all five host pairs. `fetch` also supports explicit-key RSA-PSS verification.
 [Hosted redirect evidence](docs/acceptance/ci_acceptance.md#windowsarm64-hosted-integration-expansion-2026-11-20).
-Current CLI builds also accept a caller-pinned key and detached signature for
-SDK acquisition, install and repair. Official default-download trust and channels remain pending.
+The released CLI accepts a caller-pinned key and detached signature for
+SDK acquisition, install and repair. It does not embed a default trust key or
+download URL.
 
 The experimental D3 source-port path implements `port build|list|verify|recover|lock` for the pinned zlib recipe on Linux,
 macOS, Windows/x64 and Windows/arm64. It builds both static/shared forms through explicitly selected CRT host tools into a separate port store,
@@ -55,48 +57,47 @@ See the [adapter policy](docs/design/source_port_adapter.md) and
 The bounded adapter contract is [approved and adopted](docs/compatibility.md#d3-bounded-adapter-adoption-2026-11-09).
 Other recipes and general dependency resolution remain planned.
 
-## Download the Previews
+<!-- Existing documentation links used this anchor for the host downloads. -->
+<a name="download-the-previews"></a>
 
-Source builds also provide the [versioned public editor API](docs/reference/bootstrap_contract.md#public-editor-api-version-1):
-`capabilities --json`, read-only `project info --json`, and
-`export compile-commands --output <file.json>` from the native build plan.
-The first native evidence is Linux/x86_64. These commands are not in the
-published Previews below; consumers must discover capabilities in the exact
-CLI they select. VS Code/clangd adoption retains its own validation.
+## Download CRT-CLI 0.5.0
 
-Each host prerelease carries one CLI executable with statically linked CRT libraries, notices and a pinned inventory.
-Verify the archive using an independently trusted digest, its detached `.sig` and the
-independently verified [publisher key](https://github.com/webos21/crt/blob/main/docs/security/publisher_signing.md).
-The November 25 Linux/x86_64 Preview also signs its checksum file before
-publication. Verify that file's own signature before relying on it.
-Install the Dev SDK and LLVM-compatible tools separately. Supply a CA bundle
-when using HTTPS acquisition.
+The five regular GitHub releases each contain one native CLI executable,
+its file inventory and license notices. Select the host's signed CLI and
+signed Development SDK (`dev`, `02-cxx`). The CLI archive runs without an
+installed SDK; building projects requires the matching SDK and external tools.
 
-| Host | Signed CLI Preview | Explicit SDK input |
+| Host | Signed CRT-CLI 0.5.0 | Signed Dev SDK 0.5.0 |
 | --- | --- | --- |
-| Linux/x86_64 | [`v0.1.0-preview.20261125.linux-x86_64.1`](https://github.com/webos21/crt-cli/releases/tag/v0.1.0-preview.20261125.linux-x86_64.1) | [`v0.0.1-preview.20261118.linux.x64.1`](https://github.com/webos21/crt/releases/tag/v0.0.1-preview.20261118.linux.x64.1), LLVM 21 |
-| Linux/aarch64 | [`v0.1.0-preview.20261116.linux-arm64.1`](https://github.com/webos21/crt-cli/releases/tag/v0.1.0-preview.20261116.linux-arm64.1) | [`v0.0.1-preview.20261110.linux.arm64.2`](https://github.com/webos21/crt/releases/tag/v0.0.1-preview.20261110.linux.arm64.2), LLVM 21 |
-| macOS/arm64 | [`v0.1.0-preview.20261117.macos-arm64.1`](https://github.com/webos21/crt-cli/releases/tag/v0.1.0-preview.20261117.macos-arm64.1) | [`v0.0.1-preview.20261110.macos.1`](https://github.com/webos21/crt/releases/tag/v0.0.1-preview.20261110.macos.1), macOS 15.0 or later and Xcode command-line tools |
-| Windows/x64 | [`v0.1.0-preview.20261117.windows-x86_64.1`](https://github.com/webos21/crt-cli/releases/tag/v0.1.0-preview.20261117.windows-x86_64.1) | [`v0.0.1-preview.20261110.windows.1`](https://github.com/webos21/crt/releases/tag/v0.0.1-preview.20261110.windows.1), LLVM and Windows SDK |
-| Windows/arm64 | [`v0.1.0-preview.20261120.windows-arm64.1`](https://github.com/webos21/crt-cli/releases/tag/v0.1.0-preview.20261120.windows-arm64.1) | [`v0.0.1-preview.20261118.windows.arm64.1`](https://github.com/webos21/crt/releases/tag/v0.0.1-preview.20261118.windows.arm64.1), native ARM64 LLVM and Windows SDK |
+| Linux/x86_64 | [`v0.5.0+linux.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.5.0%2Blinux.x64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.5.0%2Blinux.x64) |
+| Linux/aarch64 | [`v0.5.0+linux.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.5.0%2Blinux.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.5.0%2Blinux.arm64) |
+| macOS/arm64 (15.0 or later) | [`v0.5.0+macos.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.5.0%2Bmacos.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.5.0%2Bmacos.arm64) |
+| Windows/x64 | [`v0.5.0+windows.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.5.0%2Bwindows.x64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.5.0%2Bwindows.x64) |
+| Windows/arm64 | [`v0.5.0+windows.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.5.0%2Bwindows.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.5.0%2Bwindows.arm64) |
 
-The November 25 Linux/x86_64 CLI was exercised with the November 18 SDK
-shown above, not the separately published November 25 SDK.
-SDK acquisition uses the caller's pinned source file and preserves existing project locks. The Windows/arm64 release above includes
-the large-output fix. See [STATUS](STATUS.md#implemented-and-exercised-scope) for CI bootstrap pins and the [release records](docs/acceptance/preview_acceptance.md)
-for exact build and replay inputs.
-Linux/aarch64 is qualified on Ubuntu 26.04 / glibc 2.43 with LLVM 21.1.8;
-other distributions and loader versions retain their own validation gates.
+Verify the CLI archive and its checksum file with their separate detached
+signatures and the independently trusted
+[publisher key](https://github.com/webos21/crt/blob/main/docs/security/publisher_signing.md).
+For the SDK, also verify the manifest and toolchain contract you use against
+their exact signed release assets. See the
+[release ledger](docs/compatibility.md#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02)
+for the published digests and tested compiler/OS combinations. Linux/aarch64
+was qualified on Ubuntu 26.04 with glibc 2.43; that is not a claim about older
+loaders or Raspberry Pi. Earlier Previews remain in
+[release history](docs/acceptance/preview_acceptance.md), including the
+separate bootstrap pins used by CI.
 
 ## Try the Local Workflow
 
-Use a CLI built from the implementation being exercised, or a published
-[Preview](#download-the-previews) (the repository no longer carries executables). For the local flow, select a native CRT Dev SDK release archive,
-its manifest and named portable contract asset beside it, plus external LLVM tools. Substitute actual paths and the independently trusted
-manifest SHA-256 below:
+Extract the [published CLI](#download-crt-cli-050) for your host. Keep the
+verified SDK archive, release manifest and named toolchain contract together.
+Get the full manifest SHA-256 for your host from the
+[SDK qualification record](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#dev-sdk-050-public-releases-and-cli-handoff-2026-12-01).
+Declare your external tools and substitute the verified file paths and
+independently trusted digest below:
 
 ```text
-crt-cli sdk install --archive <archive> --release-manifest <manifest> --release-manifest-sha256 <sha256>
+crt-cli sdk install --archive <archive> --release-manifest <manifest> --release-manifest-sha256 <sha256> --publisher-key <trusted-public-key> --signature <archive.sig>
 crt-cli sdk list
 crt-cli new hello --language cxx
 crt-cli build --project hello --cc <absolute-clang> --cxx <absolute-clang++> --linker <absolute-ld.lld> --ar <absolute-llvm-ar>
@@ -120,7 +121,7 @@ before first build; network acquisition requires an explicit pinned source.
 The native builder supports executables, static/shared project libraries and
 static/shared runtime linkage using SDK-owned startup/link/ABI policy.
 The corrected pure C shared SDK-provider path has native replay evidence;
-use the tested SDK identity rather than assuming every published Preview
+use the exact tested SDK identity rather than assuming an older Preview
 contains the correction.
 [Mode and host limits](STATUS.md#limits-and-ordered-follow-up).
 
@@ -134,41 +135,37 @@ the [macOS replay](docs/acceptance/sdk_install_acceptance.md#selection-first-bui
 and [Windows replay](docs/acceptance/sdk_install_acceptance.md#selection-first-build-and-pinned-https-replay-windowsx64-2026-11-06)
 also exercise this workflow at their recorded baselines.
 
-Current source builds support `crt-cli doctor --scope project --project hello`
+The released CLI supports `crt-cli doctor --scope project --project hello`
 before the first build when tool paths are declared in `.sdk.json`. See the
 [first-build diagnosis guide](docs/guides/development.md#diagnose-a-first-build)
 for missing SDK, LLVM and vendor SDK inputs.
 
 
-## Next User Workflow
+## Editor Integration
 
-The next editor workflow connects [crt-vscode](https://github.com/webos21/crt-vscode)
-to the CLI's actual build plan and resolved project state. The CLI implements
-editor API version 1 through `capabilities --json`, `project info --json` and
-`export compile-commands`. Extension adoption is the next editor step.
+The released [CRT for VS Code 0.5.0](https://github.com/webos21/crt-vscode/releases/tag/v0.5.0)
+uses Editor API 1 from CLI 0.5.0: `capabilities --json`, `project info --json`
+and `export compile-commands`. Its installed workflow was verified on
+Linux/x86_64, macOS/arm64 and Windows/x64.
 [Public editor API](docs/reference/bootstrap_contract.md#public-editor-api-version-1) ·
-[Native acceptance](docs/acceptance/editor_api_acceptance.md#hosted-p0-acceptance-2026-11-25).
+[Installed VSIX evidence](docs/compatibility.md#vsix-050-identity-and-the-verified-editor-hosts-2026-12-02).
 
-The bounded first-user CLI workflow and its setup diagnosis have native
-Linux/x86_64 coverage. SQLite/libpng, broader SDK profiles and self-upgrade
-are later work. [First-user acceptance](docs/acceptance/lifecycle_acceptance.md#p1-02-first-build-diagnosis-on-linuxx86_64-2026-11-25) ·
-[Planned work](TODO.md#planned).
+SQLite/libpng, broader SDK profiles and self-upgrade remain
+[planned](TODO.md#planned).
 
 ## Platforms and Requirements
 
 External Clang/LLD/LLVM ar and required vendor OS SDKs are prerequisites; neither
-CRT nor this CLI bundles LLVM. The CLI ships toward one executable per host
-with declared OS dependencies, resources/notices/certificate data and no
-permanent launcher. The repository carries no executables: the published release archive
-is the only packaged build, and [CI](docs/guides/development.md#continuous-integration) bootstraps
-from a pinned release.
+CRT nor this CLI bundles LLVM. The release ships one executable per host
+with declared OS dependencies, notices and no permanent launcher.
+[CI](docs/guides/development.md#continuous-integration) uses separate
+bootstrap pins; those are not the recommended release downloads.
 
 The independent CRT host-tools profile supplies mksh, toybox, awk and make for
 explicit shell/port workflows. It is separate from native app builds and target
 SDKs. Windows workflows using real symlinks require Developer Mode; settings
-are not changed automatically. [crt-vscode](https://github.com/webos21/crt-vscode)
-is the first editor consumer of the planned CLI editor API. The standalone
-CRT Studio remains a future consumer of the same contracts.
+are not changed automatically. The standalone CRT Studio remains a future
+consumer of the same contracts.
 
 ## Learn More and Contribute
 
@@ -176,7 +173,8 @@ CRT Studio remains a future consumer of the same contracts.
 - [Development guide](docs/guides/development.md): the current bootstrap process
   and what is not implemented yet.
 - [TODO](TODO.md): active work and ordered plans.
-- [HISTORY](HISTORY.md): dated completed work.
+- [HISTORY](HISTORY.md): current-month completed work and the
+  [monthly archive](docs/history/README.md).
 - [AGENTS.md](AGENTS.md): repository development rules.
 
 Design and bootstrap contributions should preserve the SDK-only consumer

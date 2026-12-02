@@ -4,7 +4,8 @@ Start with the [project introduction](../README.md),
 [CLI design](design/crt_cli.md), and
 [development guide](guides/development.md).
 Current work is in [TODO](../TODO.md); completed work is in
-[HISTORY](../HISTORY.md). [STATUS](../STATUS.md) is the explicitly refreshed
+[HISTORY](../HISTORY.md) and the [monthly archive](history/README.md).
+[STATUS](../STATUS.md) is the explicitly refreshed
 evidence snapshot. [AGENTS.md](../AGENTS.md) defines development rules.
 
 ## Architecture and Policy
