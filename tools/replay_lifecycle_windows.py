@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SDK-free execution and missing-input diagnostics of the exact published crt-cli archive on native Windows/x64 (D6-02, D6-03).
+"""SDK-free execution and missing-input diagnostics of the exact published crt-cli archive on native Windows/x64 or Windows/arm64 (D6-02, D6-03).
 
 Test-host tooling, never a CLI runtime dependency; Python is only the harness. Windows counterpart of replay_sdk_free_linux.py and
 replay_diagnostics_linux.py. `prepare` (shared with the Linux replays through replay_lifecycle_common.py) downloads the exact public archive and
@@ -188,7 +188,7 @@ class Harness:
         return p
 
 
-OS_SDK = None  # the Windows SDK import-library directory (Lib/<version>/um/x64), set from --os-sdk before any case runs
+OS_SDK = None  # the Windows SDK import-library directory (Lib/<version>/um/<arch>), set from --os-sdk before any case runs
 
 
 def sdkjson(project, llvm, **keys):
@@ -304,7 +304,7 @@ def main():
     p = sub.add_parser('diagnostics', help='missing-input diagnostics for first build and project Doctor')
     p.add_argument('--work', required=True)
     p.add_argument('--llvm-bin', required=True)
-    p.add_argument('--os-sdk', required=True, help='Windows SDK import-library directory, for example C:/Program Files (x86)/Windows Kits/10/Lib/10.0.26100.0/um/x64')
+    p.add_argument('--os-sdk', required=True, help='Windows SDK import-library directory, for example C:/Program Files (x86)/Windows Kits/10/Lib/10.0.26100.0/um/x64 (um/arm64 on Windows/arm64)')
     p.add_argument('--cli', help='an executable to replay instead of the published one (for example a build of the current source); it is recorded as such')
     p.add_argument('--extra-home', help='a home whose store holds two or more SDKs (optional)')
     p.add_argument('--out', required=True)

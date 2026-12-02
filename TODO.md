@@ -140,7 +140,9 @@ to the standalone release and record the applicable
   - [x] Verify the exact Windows/x64 archive under a restricted token with the checkouts, SDK, sources and store unreadable (LLVM stays readable and is shown not to run; no network denial is claimed):
     30 files, one executable, no DLL, direct imports `kernel32.dll` and `api-ms-win-core-synch-l1-2-0.dll`, 16/16 with only the packaged executable run.
     [Record](docs/acceptance/lifecycle_acceptance.md#windowsx64-public-050-archive-replay-2026-12-02).
-- [ ] **D6-03** (R05-03) Verify the candidate's `--version` and self Doctor on
+  - [x] Verify the exact Windows/arm64 archive the same way: an ARM64 PE, 30 files, one executable, no DLL, the same two direct imports, 16/16 with only the packaged executable run.
+    [Record](docs/acceptance/lifecycle_acceptance.md#windowsarm64-public-050-archive-replay-2026-12-02).
+- [x] **D6-03** (R05-03) Verify the candidate's `--version` and self Doctor on
   each qualified host before SDK setup. Check actionable diagnostics when a
   required input is missing.
   - [x] Run SDK-free version and self Doctor on the recorded RC1 builds
@@ -165,7 +167,9 @@ to the standalone release and record the applicable
   - [x] Verify the exact Windows/x64 archive's SDK-free checks (16/16) and its missing-input diagnostics, including the Windows OS SDK inputs (40/42; the two
     failures are the relative-path wording gap of the published archives, and current source passes 42/42).
     [Record](docs/acceptance/lifecycle_acceptance.md#windowsx64-public-050-archive-replay-2026-12-02).
-  - [ ] The same checks with the exact Windows/arm64 archive (macOS, Linux/aarch64, Linux/x86_64 and Windows/x64 are done).
+  - [x] Verify the exact Windows/arm64 archive's SDK-free checks (16/16) and its missing-input diagnostics, including the Windows OS SDK inputs (40/42; the two failures are the
+    relative-path wording gap of the published archives, and current source passes 42/42).
+    [Record](docs/acceptance/lifecycle_acceptance.md#windowsarm64-public-050-archive-replay-2026-12-02).
 - [x] **D6-04** (R05-04) Define the 0.5.0 version, tag and archive rules.
   Review the candidates, then adopt the exact pins from the verified signed
   Dev SDK in the

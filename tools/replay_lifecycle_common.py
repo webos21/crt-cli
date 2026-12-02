@@ -35,6 +35,7 @@ HOSTS = {
     'linux-arm64': {'machine': 'aarch64', 'asset_machine': 'linux-aarch64', 'loader': '/lib/ld-linux-aarch64.so.1'},
     'linux-x64': {'machine': 'x86_64', 'asset_machine': 'linux-x86_64', 'loader': '/lib64/ld-linux-x86-64.so.2'},
     'win-x64': {'machine': 'amd64', 'asset_machine': 'windows-x86_64', 'loader': None},
+    'win-arm64': {'machine': 'arm64', 'asset_machine': 'windows-aarch64', 'loader': None},
 }
 
 
@@ -47,7 +48,9 @@ def host_key():
         machine = os.environ.get('PROCESSOR_ARCHITEW6432', os.environ.get('PROCESSOR_ARCHITECTURE', '')).lower()
         if machine == 'amd64':
             return 'win-x64'
-        raise ReplayError('unsupported replay host: Windows %s (Windows x64 only)' % (machine or 'unknown'))
+        if machine == 'arm64':
+            return 'win-arm64'
+        raise ReplayError('unsupported replay host: Windows %s (Windows x64 and arm64 only)' % (machine or 'unknown'))
     machine = os.uname().machine.lower()
     for key, facts in HOSTS.items():
         if machine in (facts['machine'], 'arm64' if key == 'linux-arm64' else facts['machine'], 'amd64' if key == 'linux-x64' else facts['machine']):
@@ -174,7 +177,7 @@ def signed_archive(release_dir, archive_name, sums_name, key):
 
 def release_tag(host, version='0.5.0'):
     """Production tag form `v0.5.0+linux.arm64` (host tag, as published)."""
-    return 'v%s+%s' % (version, {'linux-arm64': 'linux.arm64', 'linux-x64': 'linux.x64', 'win-x64': 'windows.x64'}[host])
+    return 'v%s+%s' % (version, {'linux-arm64': 'linux.arm64', 'linux-x64': 'linux.x64', 'win-x64': 'windows.x64', 'win-arm64': 'windows.arm64'}[host])
 
 
 def extract_cli(archive, destination):
