@@ -11,6 +11,13 @@ inventing commits or test results. Older months may later be summarized under
 
 ## 2026-12-02
 
+### Verify the public Windows/arm64 0.5.0 archive (D6-02, D6-03)
+
+The shared lifecycle preparation and `replay_lifecycle_windows.py` gained a `win-arm64` host (they refused ARM64), and the exact signed `v0.5.0+windows.arm64` archive was replayed natively on Windows/arm64. The archive and its checksum file verify under the pinned key; the pinned signed Dev SDK
+installs with `signature_verified`. SDK-free execution under a restricted token with the checkouts, SDK, sources and store unreadable passes 16/16 (an ARM64 PE, 30 files, one executable, no DLL, direct imports `kernel32.dll` and `api-ms-win-core-synch-l1-2-0.dll`, only the packaged executable run).
+Missing-input diagnostics, including the Windows OS SDK inputs, pass 40/42 with the published executable and 42/42 with current source; the two failures are the relative-path wording gap that the published archives still carry. With this record every sub-item of D6-03 is checked, and D6-03 is checked.
+[Record](docs/acceptance/lifecycle_acceptance.md#windowsarm64-public-050-archive-replay-2026-12-02).
+
 ### Verify the installed 0.5.0 VSIX on Windows/x64 (D7-02)
 
 The owner's `crt-vscode-0.5.0.vsix` (`5eeaeab4...1fea`) was installed with `code --install-extension` into an empty private profile on Windows 11 x64 with VS Code 1.147.0, the clangd extension 0.6.0 and clangd 22.1.8, next to the published `v0.5.0+windows.x64` CLI and the signed Dev SDK. The extension loads from the installed

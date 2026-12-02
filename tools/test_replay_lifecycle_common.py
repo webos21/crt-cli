@@ -111,9 +111,12 @@ class ToolAndNameTest(unittest.TestCase):
         self.assertEqual(common.release_tag('linux-arm64'), 'v0.5.0+linux.arm64')
         self.assertEqual(common.release_tag('linux-x64'), 'v0.5.0+linux.x64')
         self.assertEqual(common.release_tag('win-x64'), 'v0.5.0+windows.x64')
+        self.assertEqual(common.release_tag('win-arm64'), 'v0.5.0+windows.arm64')
 
     def test_the_windows_host_is_known_and_its_release_assets_are_named_like_the_published_ones(self):
         self.assertEqual(common.HOSTS['win-x64']['asset_machine'], 'windows-x86_64')
+        self.assertEqual(common.HOSTS['win-arm64']['asset_machine'], 'windows-aarch64')
+        self.assertEqual(common.HOSTS['win-arm64']['machine'], 'arm64')
         env = common.child_env(Path('home'))
         if os.name == 'nt':
             self.assertEqual(env['PATH'], '')

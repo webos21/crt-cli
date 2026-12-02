@@ -496,5 +496,47 @@ and digits. Three expected phrases were adjusted to the messages the CLI actuall
 
 ### Limits
 
-Windows/x64 only; Windows/arm64 is open. The diagnostics ran unrestricted with a cleared environment (the isolation above is for SDK-free execution). The `.sdk.json` cases call the CLI directly; the editor is not involved. The probe is a retained binary built with an earlier CRT SDK, recorded by digest. No network namespace; see above. The harness is `tools/replay_lifecycle_windows.py`; raw receipts are in
+Windows/x64 only; Windows/arm64 has its [own record](#windowsarm64-public-050-archive-replay-2026-12-02). The diagnostics ran unrestricted with a cleared environment (the isolation above is for SDK-free execution). The `.sdk.json` cases call the CLI directly; the editor is not involved. The probe is a retained binary built with an earlier CRT SDK, recorded by digest. No network namespace; see above. The harness is `tools/replay_lifecycle_windows.py`; raw receipts are in
 the ignored `out/windows-d6-03-20261202/`.
+
+## Windows/arm64 public 0.5.0 archive replay (2026-12-02)
+
+The exact published `v0.5.0+windows.arm64` archive (published 2026-12-02 00:33:24 GMT, tag at `1c94fe350906eb0cf8ed161c10250d3aca0c5a8a`) was replayed natively on Windows 11 Pro 10.0.26300 arm64 (LLVM 22.1.8, the native ARM64 build, and the Windows SDK import
+libraries `10.0.28000.0/um/arm64` for the diagnostics) for **D6-03**, and for the Windows/arm64 part of **D6-02**. Scope: SDK-free execution and missing-input diagnostics, as in the [Windows/x64 record](#windowsx64-public-050-archive-replay-2026-12-02).
+Cancellation, interrupted-install and terminal Ctrl-C (D6-01) are **not** part of this record: Windows has no process signals from the CRT PAL.
+
+### Inputs
+
+The replay tool and its shared preparation refused this host (`win-x64` was the only Windows host), so `replay_lifecycle_common.py` gained a `win-arm64` host (asset `crt-cli-0.5.0-windows-aarch64.tar.xz`, checksum file `SHA256SUMS-windows-aarch64`, tag `v0.5.0+windows.arm64`) and a unit test for its names;
+nothing else in the tool was architecture-specific. `replay_lifecycle_windows.py prepare` downloaded the release and authenticated it before anything ran: the signed `SHA256SUMS-windows-aarch64` and the archive each verify under the pinned publisher key (SPKI `59218576...3fa2`), and the archive digest
+equals the signed entry. Archive 5,510,024 bytes, SHA-256 `f35b4f625860ac6a203cf49b1990cd24cdb8da8a80a953218aa21f60e408f749`; executable `d92c0c55854a1fb2228942cf8869e996314976cb690f13f218626168a03f280f`, an ARM64 PE (`IMAGE_FILE_MACHINE_ARM64`, 0xAA64; 30 files, one
+executable, no DLL). The pinned signed Dev SDK `v0.5.0` (content `cf220f9b80cfc03a5eb59d9504d977bf61c92acdb008655c3869b3b423eab558`, manifest `9c7a6b57690bfeee2ffe924477bb4ba393746f8b39be85889d0a3f4183620535`) was installed into a private home by the published CLI with `sdk install
+--publisher-key --signature`, which reports `signature_verified`.
+
+### SDK-free execution (D6-02, D6-03): 16/16
+
+The same 16 cases as on Windows/x64, with every call of the packaged executable run through CRT's `crt_windows_trace` (a restricted token naming a per-run SID, an empty `PATH`, redirected stdio and a job object that records every process the call starts), the extracted package and an empty home private to that SID,
+and four named roots (the prepared work tree with the downloaded archives, the SDK and the installed store; the CRT checkout; the CLI `src/` and `.github/`) proven unreadable by a native ARM64 probe (SHA-256 `18f7d3b6a4ddd9bb4193da937efc304bc3fa4bc5f658b96de12343058e50d18f`, a retained binary built with an earlier CRT SDK) that also reports a readable
+root as readable, so its "denied" is not vacuous. `--version` prints `crt-cli 0.5.0`; `--help` lists the commands; self Doctor passes the C++ runtime, allocation, TLS linkage, zlib and narrow-encoding checks, with integrity `not_verified` and HTTPS `not_run`; with the manifest pin the resources pass and the executable is `pinned-file-match`, a wrong pin is refused with its own message,
+and a first build with no declared tools and no SDK is refused with a message that names `--cc` and says it must be absolute. The process record shows only the packaged executable, the probe and `conhost.exe`; LLVM was never started. The PE imports only `kernel32.dll` and `api-ms-win-core-synch-l1-2-0.dll`. `results.json` SHA-256 `d2029e40...12ab`.
+
+**Not claimed.** Windows has no network namespace and no read-only root, so network denial is not claimed, and LLVM under Program Files cannot be hidden by this isolation (it is kept off `PATH` and its non-execution is read from the process record).
+
+### Missing-input diagnostics (D6-03)
+
+`replay_lifecycle_windows.py diagnostics` ran the same case list as on Windows/x64 with a cleared environment against the installed SDK and the `um/arm64` OS SDK directory, snapshotting the project tree before and after each case, with a second home holding two installed SDKs (`v0.0.1-preview.20261118.windows.arm64.1` and `v0.5.0`, both installed
+with `signature_verified`) for the "several SDKs and no selection" case.
+
+| Executable | Result |
+| --- | --- |
+| Published archive executable `d92c0c55...280f` | **40/42**, 1 note (network denial not claimed), `results.json` `6746d4f9...91e7` |
+| Current source `6dd923a`, built by the published CLI against the signed SDK (22 commands executed), executable `c37d802c...6d34` | **42/42**, `results.json` `89e03841...f87a` |
+
+The two failures of the published archive are the same gap as on Linux and Windows/x64: a relative `cc` or a relative `os_sdk` in `.sdk.json` is refused with `SDK config cc must be an absolute path` (and the same for `os_sdk`) but without how to correct it. Current source names the file, the key and the value and says what to change; the 42/42 run is the Windows/arm64 evidence.
+The correction is in the next release, not in the published `0.5.0` archives. Every other case passes: no tool declarations, a `cc` that does not exist or is a directory, no OS SDK declaration, an `os_sdk` that does not exist or lacks `kernel32.lib`, `sdk_source` with no installed SDK (Doctor does not acquire), a named SDK that is not installed, and two installed SDKs with no selection;
+each refusal writes nothing.
+
+### Limits
+
+Windows/arm64 only. No attempt failed and none is retained. The diagnostics ran unrestricted with a cleared environment (the isolation above is for SDK-free execution). The `.sdk.json` cases call the CLI directly; the editor is not involved. The probe is a retained binary, recorded by digest. No network namespace. The "current source" run uses a build of `main`, not a published artifact.
+Receipts are in the ignored local directories `cw/l1` (prepared tree), `cw/l1-sdkfree`, `cw/l1-diag` and `cw/l1-diag-cur`.
