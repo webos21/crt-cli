@@ -63,6 +63,28 @@ was the production notes. [Hosted CI run](https://github.com/webos21/crt-cli/act
 | macOS/arm64 | Xcode 16.4 Clang/Clang++ and Apple `ld`; the exact packaged Mach-O records linker `955.13`, SDK 15.5 and deployment target 15.0. [Release run](https://github.com/webos21/crt-cli/actions/runs/46615726563) | Apple clang 17.0.0 (`clang-1700.0.13.5`) from the Xcode 16.4 path; `ld --version` is unsupported |
 | Windows/x64 and Windows/arm64 | Both jobs print clang 22.1.8 (`ca7933e47d3a3451d81e72ac174dcb5aa28b59d1`). [x64](https://github.com/webos21/crt-cli/actions/runs/46615731652) · [arm64](https://github.com/webos21/crt-cli/actions/runs/46615737402) | Clang and LLD 22.1.8 at the same LLVM revision |
 
+### VSIX 0.5.0 identity and the verified editor hosts (2026-12-02)
+
+This is the identity the extension's release record (R05-06) publishes and the editor combinations that were exercised with it. Each host row below holds its own evidence; this section only gathers them.
+
+| VSIX | Identity |
+| --- | --- |
+| Extension | `webos21.crt-vscode` 0.5.0, license Apache-2.0, `engines.vscode` `^1.90.0`, Editor API 1 |
+| File | `crt-vscode-0.5.0.vsix`, 18,037 bytes, SHA-256 `5eeaeab448fd305e1d4279a392726635dd4bafaac14055c6737017e91c971fea`, 11 entries (the VSIX manifests, `package.json`, `readme.md`, `LICENSE.txt` and six compiled scripts) |
+| Architecture | Independent: the 11 entries are manifests, the license, the readme and compiled JavaScript. There is no native file, no `TargetPlatform`, no `os`, `cpu` or `extensionKind` restriction and no runtime dependency, so one file serves every host; the host rows below are replays, not install requirements |
+| Source and tools | crt-vscode `6531d29`, `@vscode/vsce` 4.1.1 (pinned), built on macOS/arm64 with Node 26.14.0 and npm 11.21.3 and kept as the one artifact to publish |
+| Not reproducible by bytes | Two packagings of one commit have equal entries and different archive bytes. The hosted CI archives (Node 24.22.3 on Linux, macOS and Windows, 17,967 bytes each) have the same 11 payload hashes as the file above, with a different archive digest per host, so a rebuild is never a substitute for it |
+
+| Editor host | VS Code | CLI and SDK (published `0.5.0`) | clangd | Checks | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| macOS/arm64 | 1.148.0 (macOS 27.2.1) | CLI `4d116414...1f2c`, SDK content `5c46d256...14ef` | Apple 21.0.0 | 43 | [row](#macos-arm64-installed-vsix-050-candidate-2026-12-02) |
+| Linux/x86_64 | 1.148.0 (Ubuntu 26.04.1) | CLI `93493e89...5179`, SDK content `5598a6a5...dbba` | 21.1.8 | 40 (5, 20, 15) | [row](#linuxx86_64-installed-vsix-050-candidate-2026-12-02) |
+| Windows/x64 | 1.147.0 (Windows 11 build 26100) | CLI `319c50d9...9414`, SDK content `e7c941e9...c774` | 22.1.8 | 52 | [row](#windowsx64-installed-vsix-050-candidate-2026-12-02) |
+
+**Advertise only these three hosts as replayed.** The file itself is architecture-independent, so this limits what was *tested*, not where it installs: Linux/aarch64 and Windows/arm64 were not editor hosts of this replay (Linux/aarch64 ran typecheck and the protocol tests only), and nothing there was installed or exercised. Cursor, VSCodium, remote and web editors, Windows debugging and the first-build SDK download inside the editor were not exercised. The hosted CI gate (typecheck, three protocol tests, packaging on the three hosts) is not part of any row; it is the extension's own
+[V4-02 record](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#close-v4-02). The published CLI and SDK on which the rows rest are in [CLI 0.5.0 release artifacts](#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02); both are public and signed.
+This section does not publish anything and does not approve a Marketplace or Open VSX listing.
+
 ### macOS arm64 installed VSIX 0.5.0 candidate (2026-12-02)
 
 | Boundary | Exercised identity |
