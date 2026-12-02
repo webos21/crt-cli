@@ -1,92 +1,132 @@
 # Project Status
 
-Reviewed on **2026-11-24** against CLI `af849da`, CRT `88b172c` and the
-editor scaffold `e418379`. The snapshot includes the recorded public releases,
-CI pins, completed work and current work queue. Each native result retains its
-original source revision, SDK pin and host scope. The release section was
-refreshed on **2026-11-25** against CLI `20ee7e6` and CRT `c89ae1ac`;
-the other evidence baselines are unchanged.
+Reviewed on **2026-12-02** against CLI `a2662b6`, CRT `9ab11eda` and the editor
+extension `fd9eb30`. The snapshot includes the recorded public releases, CI pins,
+completed work and current work queue. Each native result retains its original
+source revision, SDK pin and host scope. The previous snapshot (reviewed
+2026-11-24, release section refreshed 2026-11-25) is in Git history.
 [TODO](TODO.md) · [HISTORY](HISTORY.md) · [Acceptance](docs/acceptance/sdk_install_acceptance.md).
+
+## Released: Dev SDK, CLI and VS Code extension 0.5.0
+
+- **Dev SDK `v0.5.0`** (CRT, producer `9164d0f`) is public for all five host pairs since 2026-12-01 (host tags
+  `v0.5.0+linux.x64`, `+linux.arm64`, `+macos.arm64`, `+windows.x64`, `+windows.arm64`): 30 verified payloads and
+  30 publisher signatures.
+  [CRT release record](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#dev-sdk-050-public-releases-and-cli-handoff-2026-12-01).
+- **CLI `0.5.0`** is public as five production archives (`v0.5.0+<host>`). They were staged as drafts from `1c94fe3`,
+  signed offline by the owner and published on 2026-12-02 by `finalize-release.yml`; the downloaded public files and
+  their ten signatures verify. Every archive holds 30 files and one executable, reports `crt-cli 0.5.0`, and builds,
+  tests, runs and warm-rebuilds the C and C++ projects with the pinned public SDK; the Windows executables import only
+  `kernel32.dll` and `api-ms-win-core-synch-l1-2-0.dll`.
+  [Artifact ledger](docs/compatibility.md#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02) ·
+  [Publication](docs/acceptance/ci_acceptance.md#publication-2026-12-02).
+- **The exact public archives were replayed natively** SDK-free and with missing-input diagnostics on all five hosts
+  (Bubblewrap on Linux, Seatbelt on macOS, a restricted token on Windows). The published Linux and Windows archives keep one wording gap: a relative
+  `cc` or `os_sdk` in `.sdk.json` is refused and named but without how to correct it; current `main` says how (replayed on Linux/aarch64 and both Windows hosts),
+  and the correction ships in the next release.
+  [Lifecycle acceptance](docs/acceptance/lifecycle_acceptance.md).
+- **VS Code extension `0.5.0`** (`crt-vscode-0.5.0.vsix`, 18,037 bytes, SHA-256 `5eeaeab4...1fea`) is published as the
+  GitHub release `v0.5.0` of crt-vscode with detached signatures for the file and for `SHA256SUMS`. The file is
+  architecture-independent. It was installed and exercised with the published CLI and SDK on macOS/arm64 (43 checks),
+  Linux/x86_64 (40) and Windows/x64 (52); Linux/aarch64 and Windows/arm64 were not editor hosts of that replay. No Marketplace or Open VSX
+  listing is approved.
+  [Identity and host rows](docs/compatibility.md#vsix-050-identity-and-the-verified-editor-hosts-2026-12-02).
+- **Verified scope and limits** are in the [production release notes](.github/release/production-notes.md#verified-scope-and-limits):
+  SDK setup covers the native `dev` profile at stage `02-cxx`; on Linux and macOS SIGINT, SIGTERM, SIGHUP and SIGQUIT are forwarded to the owned process group
+  (the native tests exercise SIGINT, SIGTERM and SIGHUP); **cancellation on Windows is not verified** (the CRT platform layer does not deliver the signals); Linux/aarch64 evidence is from Ubuntu 26.04
+  (glibc 2.43), and Raspberry Pi and older glibc versions are not qualified; there is no platform code signing or notarization and no built-in default trust or download URL.
 
 ## Implemented and exercised scope
 
 | Surface | Evidence boundary |
 | --- | --- |
 | Native CLI/project builder | CRT-native C++17, crt.json -> direct LLVM argv; C/C++ source-only new, first build/configure/build/test/run; external LLVM/OS SDKs required |
-| Command JSON | Global `--json` emits one final `crt-cli.bootstrap-result` envelope, format 1. It covers `build`, `sdk list` and `port list`. [Implemented contract](docs/reference/bootstrap_contract.md#commands-and-results). |
+| Command JSON | Global `--json` emits one final `crt-cli.bootstrap-result` envelope, format 1. It covers `build`, `sdk list`, `port list` and the Editor API 1 commands `capabilities`, `project info` and `export compile-commands`. [Implemented contract](docs/reference/bootstrap_contract.md#commands-and-results) · [Editor API hosted acceptance](docs/acceptance/editor_api_acceptance.md#hosted-p0-acceptance-2026-11-25). |
 | SDK install/receipts/selection | Immutable native Dev store, exact contracts, explicit repair/recovery and format-1 project pins; five-pair records retain their original baselines |
 | First-build/HTTPS acquisition | Explicit pinned SDK source, CA/size/digest checks, installed-identity reuse and lock-preserving failure; Linux/macOS/Windows records are [per-host](docs/acceptance/sdk_install_acceptance.md) |
 | Independent host tools | Pinned CRT shell/make/applets for port workflows; control/app paths need no host Python, shell or CMake; [host environment](docs/acceptance/host_environment_acceptance.md) owns loader/OS limits |
 | D3 zlib source port | Native execution, separate store, ELF/Mach-O/PE audit, provider choice, port locks and the oracle run in hosted integration on all five host pairs. Exact policy and adoption records are in [compatibility](docs/compatibility.md#d3-bounded-adapter-adoption-2026-11-09) and [CI acceptance](docs/acceptance/ci_acceptance.md#windowsarm64-hosted-integration-expansion-2026-11-20). |
 | Restricted HTTPS redirects | `fetch` and `sdk acquire` require `github-release` or an explicit authority policy to follow redirects. All five integration rows pass 54/54 against pinned public SDK inputs. The published Windows/arm64 package also acquires its SDK over GitHub HTTPS. [Hosted integration](docs/acceptance/ci_acceptance.md#windowsarm64-hosted-integration-expansion-2026-11-20) · [Public package](docs/acceptance/preview_acceptance.md#windowsarm64-workflow-preview-release-2026-11-20). |
-| CLI Previews | Signed workflow-built prereleases are public for all five host pairs. The CI bootstrap inputs are listed below. [Release evidence](docs/acceptance/preview_acceptance.md) · [CI acceptance](docs/acceptance/ci_acceptance.md). |
-| Publisher signatures | The owner signs offline and attaches `<asset>.sig`; `sdk acquire`, `sdk install`, `sdk repair` and `fetch` verify it with the pinned key and report `signature_verified`, otherwise `not_verified`. Native refusal and acceptance replays (37 test-key and 10 real-key cases) are recorded on macOS/arm64, Windows/x64, Windows/arm64, Linux/x86_64 and, on 2026-11-19, Linux/arm64 ([record](docs/acceptance/ci_acceptance.md#linuxarm64-sdk-publisher-signature-replay-2026-11-19)) |
+| CLI releases | Signed workflow-built Previews are public for all five host pairs, and the five production `0.5.0` archives above are public. The CI bootstrap inputs are listed below. [Release evidence](docs/acceptance/preview_acceptance.md) · [CI acceptance](docs/acceptance/ci_acceptance.md). |
+| Publisher signatures | The owner signs offline and attaches `<asset>.sig`; `sdk acquire`, `sdk install`, `sdk repair` and `fetch` verify it with the pinned key and report `signature_verified`, otherwise `not_verified`. CLI release drafts are staged by `release.yml` and published by `finalize-release.yml` only when both pinned-key signatures verify. Native refusal and acceptance replays (37 test-key and 10 real-key cases) are recorded on macOS/arm64, Windows/x64, Windows/arm64, Linux/x86_64 and, on 2026-11-19, Linux/arm64 ([record](docs/acceptance/ci_acceptance.md#linuxarm64-sdk-publisher-signature-replay-2026-11-19)). |
 
 **Pinned CI inputs** from `.github/ci/pins.json`. Every row pins the CLI and SDK signatures and enables `sdk_source_publisher`.
+All five SDK pins are the production Dev SDK `v0.5.0` (Linux/x86_64 moved first, with the first 0.5.0 candidate; the other four on 2026-12-01).
+No bootstrap pin has moved to a `0.5.0` archive.
 
-| Host | Bootstrap CLI Preview | Pinned Dev SDK Preview |
+| Host | Bootstrap CLI Preview | Pinned Dev SDK |
 | --- | --- | --- |
-| Linux/x86_64 | `v0.1.0-preview.20261116.linux-x86_64.1` | `v0.0.1-preview.20261118.linux.x64.1` |
-| Linux/arm64 | `v0.1.0-preview.20261116.linux-arm64.1` | `v0.0.1-preview.20261110.linux.arm64.2` |
-| macOS/arm64 | `v0.1.0-preview.20261117.macos-arm64.1` | `v0.0.1-preview.20261110.macos.1` |
-| Windows/x64 | `v0.1.0-preview.20261117.windows-x86_64.1` | `v0.0.1-preview.20261110.windows.1` |
-| Windows/arm64 | `v0.1.0-preview.20261118.windows-arm64.1` | `v0.0.1-preview.20261118.windows.arm64.1` |
+| Linux/x86_64 | `v0.1.0-preview.20261125.linux-x86_64.1` | `v0.5.0` (`v0.5.0+linux.x64`) |
+| Linux/arm64 | `v0.1.0-preview.20261116.linux-arm64.1` | `v0.5.0` (`v0.5.0+linux.arm64`) |
+| macOS/arm64 | `v0.1.0-preview.20261117.macos-arm64.1` | `v0.5.0` (`v0.5.0+macos.arm64`) |
+| Windows/x64 | `v0.1.0-preview.20261117.windows-x86_64.1` | `v0.5.0` (`v0.5.0+windows.x64`) |
+| Windows/arm64 | `v0.1.0-preview.20261120.windows-arm64.1` | `v0.5.0` (`v0.5.0+windows.arm64`) |
+
+[Pin adoption (CI-01)](docs/acceptance/ci_acceptance.md#qualified-ci-pin-adoption-ci-01-2026-11-25) ·
+[SDK v0.5.0 pins](docs/acceptance/ci_acceptance.md#sdk-v050-pins-for-the-other-four-hosts-2026-12-01).
 
 The required `CI gate` covers six native jobs across five host pairs, with Ubuntu 24.04 and 26.04 on Linux/x86_64. Signed public
-host-tools bundles feed pins, redirects and five port suites in the 15-job daily/manual integration workflow. The full workflow passed
-on the Windows/arm64 expansion branch and the adoption passed main CI. The scheduled trigger is confirmed (seven runs); its late starts and macOS runner shortage are GitHub-side limits, recorded in the
+host-tools bundles feed pins, redirects and five port suites in the 15-job daily/manual integration workflow. The scheduled trigger is
+confirmed; its late starts and macOS runner shortage are GitHub-side limits, recorded through 2026-11-24 (seven runs) in the
 [scheduled-run record](docs/acceptance/ci_acceptance.md#scheduled-integration-history-and-the-macos-runner-failure-2026-11-24).
 [Integration and CI evidence](docs/acceptance/ci_acceptance.md#windowsarm64-hosted-integration-expansion-2026-11-20).
 
 The signed Windows/arm64 workflow Preview `v0.1.0-preview.20261120.windows-arm64.1` passes the native C/C++ public package replay
-and D1 32/32 with the original deadlines. The CI bootstrap row uses the signed hand-built 20261118 release.
+and D1 32/32 with the original deadlines; it is the Windows/arm64 CI bootstrap pin since CI-01.
 [Publication and public replay](docs/acceptance/preview_acceptance.md#windowsarm64-workflow-preview-release-2026-11-20).
 
 The [November 25 Linux/x86_64 CLI](docs/acceptance/preview_acceptance.md#linuxx86_64-sign-before-publishing-preview-2026-11-25)
 was published only after both payload signatures verified. The
 [hosted signing gate](docs/acceptance/ci_acceptance.md#hosted-sign-before-publishing-gate-2026-11-25)
 also rejected a rehearsal and the unsigned real draft. A fresh public
-download matched the receipt and verified both signatures. The CLI's tested
-SDK remains the November 18 pin in the table; the new SDK and CLI were not
-exercised together, and no CI pin was promoted.
+download matched the receipt and verified both signatures. CI-01 then promoted that CLI and its SDK tuple, and the
+`0.5.0` SDK pins above followed.
 
 The Windows/x64 private-DLL protocol passed a local 27-case replay with actual shared AWK, app-local DLLs, cwd/PATH collisions,
 payload refusal and same-pin recovery. The public CI bundles use static host tools.
 [Windows/x64 local qualification](docs/acceptance/host_environment_acceptance.md#windowsx64-private-dll-host-tools-replay-2026-11-20).
 
 Windows/x64's earlier concurrent-install crash was fixed in the producer libunwind recipe and replayed with the fixed SDK.
-The Windows port-store publication test uses independent CLI processes. A
-separate in-process descriptor-concurrency failure was fixed in CRT and
-replayed on later unpromoted candidates; that does not update the public pins.
+A separate in-process descriptor-concurrency failure was fixed in CRT (the fix commit is an ancestor of the `v0.5.0` producer
+`9164d0f`). The CLI's store directory lock was then replaced by an OS file lock with a multi-process regression and its legacy-directory takeover race closed; the Windows
+port-store publication test uses independent CLI processes, and the hosted Windows/arm64 port integration and the first scheduled run after those fixes passed.
 [Historical reproducer](docs/acceptance/ci_acceptance.md#windowsarm64-hosted-integration-expansion-2026-11-20) ·
-[Producer fix and replay](https://github.com/webos21/crt/blob/88b172cf153a8b786fc98a8e17872ebce8b0efa2/docs/acceptance/release_qualification.md#windows-descriptor-ownership-and-stdio-block-transfers-2026-11-23).
+[Producer fix and replay](https://github.com/webos21/crt/blob/88b172cf153a8b786fc98a8e17872ebce8b0efa2/docs/acceptance/release_qualification.md#windows-descriptor-ownership-and-stdio-block-transfers-2026-11-23) ·
+[OS file lock](HISTORY.md#replace-the-store-directory-lock-with-an-os-file-lock) ·
+[Takeover race](HISTORY.md#close-the-legacy-lock-directory-takeover-race) ·
+[Integration at the lock fixes](docs/acceptance/sdk_install_acceptance.md#windowsarm64-pure-c-shared-sdk-replay-and-integration-at-44fbf24-2026-11-22).
 
 ## Limits and ordered follow-up
 
-- **P0 editor API.** Compilation database export, `project info --json` and
-  structured capability discovery are proposed. The existing final JSON
-  envelope is the starting point. Streaming job events need a separate opt-in
-  D6 protocol. `crt-vscode` is the first editor consumer. Record exercised
-  SDK/CLI/editor combinations through D7.
-  [Editor API queue](TODO.md#p0---minimal-public-editor-api-d7-slice-coordinated-with-d5d6) ·
+- **Editor API (P0), closed.** Compilation database export, `project info --json` and
+  versioned capability discovery are implemented and were matched against the actual compiler argv on every host in the
+  hosted acceptance. Streaming job events remain a separate opt-in D6 protocol under Planned.
+  `crt-vscode` is the first editor consumer; its published `0.5.0` is exercised on three editor hosts (above).
+  [Closing record](HISTORY.md#close-the-minimal-public-editor-api-p0) ·
   [Adoption evidence](docs/compatibility.md#adoption-and-exercised-combinations).
-- **P1 producer handoff and first-user setup.** The pure C shared provider
+- **First-user setup and producer handoff (P1), closed.** The pure C shared provider
   and Windows C++ compile-policy replays are closed on the recorded corrected
   candidates. Later native PAL replays cover direct path-taking streams and
   supplementary-plane Windows filenames. Earlier failing controls retain
-  their SDK identities; candidate verification is not promotion or public
-  pin adoption. First-user work covers clearer SDK, LLVM and OS SDK guidance.
+  their SDK identities. Project Doctor and first-build diagnostics give clearer SDK, LLVM and OS SDK guidance.
   [Completed replays](HISTORY.md#replay-the-external-c17-persona-consumer-on-windowsarm64-and-close-p1-01) ·
   [Windows PAL combination](docs/compatibility.md#native-windowsx64-pal-consumer-combination-2026-11-23) ·
-  [Consumer handoff](TODO.md#p1---producer-correctness-handoff-and-first-user-workflow-d5).
+  [First-user workflow](HISTORY.md#close-the-first-user-workflow-p1).
 - **Trust scope.** Publisher signatures cover individual files. Official
   default trust and URLs, key lifecycle and platform code signing are outside
   the completed [publication gate](docs/acceptance/ci_acceptance.md#hosted-sign-before-publishing-gate-2026-11-25).
-- **CI Operations.** CI pins move under the reviewed promotion policy.
-  Linux/arm64 CI and native signature replay cover Ubuntu 26.04 with glibc 2.43.
-  Raspberry Pi, additional loader versions and non-admin
-  ruleset enforcement have open verification work.
+  The owner's offline signing is the [recorded design](docs/design/crt_cli.md#release-signing-decision-2026-11-18).
+- **CI Operations, closed.** CI pins move under the reviewed promotion policy
+  ([CI-01](docs/acceptance/ci_acceptance.md#qualified-ci-pin-adoption-ci-01-2026-11-25)).
+  Linux/arm64 CI and native signature replay cover Ubuntu 26.04 with glibc 2.43. A physical Raspberry Pi 3 B+
+  (Debian 13.7, glibc 2.41) has native compatibility evidence
+  ([CI-02](docs/acceptance/ci_acceptance.md#raspberry-pi-arm64-native-compatibility-ci-02-2026-11-25)) but is not a qualified release host, and older loader versions
+  remain unqualified. A direct update of `main` with no required check by a principal outside the ruleset's bypass (the Actions app) was refused with
+  HTTP 422 ([CI-04](docs/acceptance/ci_acceptance.md#non-bypass-required-check-rejection-ci-04-2026-11-25)); the repository administrator role keeps its bypass.
   [CI monitoring record](HISTORY.md#close-ci-monitoring-and-pin-promotion).
+- **Open in the 0.5.0 queue.** In Progress holds the D7-02 combination ledger
+  ([TODO](TODO.md#release-050---standalone-cli)); Windows cancellation, the relative-path wording of the
+  published archives and platform code signing are known limits above, not gates that were passed.
 - **Planned expansion.** SDK installation and selection currently cover native
   `dev` at `02-cxx`. Broader profiles, Full SDK installation, SQLite/libpng
   dependency resolution, SDK updates, garbage collection and self-upgrade
