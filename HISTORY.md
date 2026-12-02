@@ -11,6 +11,15 @@ inventing commits or test results. Older months may later be summarized under
 
 ## 2026-12-02
 
+### Move the Linux published-archive replays into the repository
+
+The four probes of the Linux/aarch64 record and their native compiler stand-in are now `tools/replay_cancellation_linux.py`, `replay_diagnostics_linux.py`, `replay_terminal_cancel_linux.py`,
+`replay_sdk_free_linux.py` and `tools/native/slow_compiler.c`, with `tools/replay_lifecycle_common.py` preparing a work tree from the repository's pins: no digest or host path is a constant, and the CLI
+archive digest comes from the release's signed `SHA256SUMS`. The case functions are unchanged (a `diff` against the originals shows only docstrings and one constant). On Linux/aarch64 the moved tools
+reproduce the earlier results (80/80, 3/3, 25 of 26, SDK-free 19 against 20 because the hidden folders differ). A new unit test, `test_replay_lifecycle_common.py`, refuses a checksum or archive signed
+by another key; it caught that the first version of the shared signature check ignored `verify_file`'s `False` result. Not run on Linux/x86_64.
+[Guide](docs/guides/development.md#replay-the-published-archive-on-linux-d6).
+
 ### Verify the public Linux/aarch64 0.5.0 archive (D6-01, D6-02, D6-03)
 
 The exact signed public CLI and Dev SDK were downloaded, checked against the ledger and `pins.json` and verified under the pinned publisher key (all six signatures). Cancellation, failed-build and

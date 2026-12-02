@@ -626,6 +626,35 @@ The [Windows hosted qualification](../acceptance/ci_acceptance.md#windows-hosted
 records a complete passing run of all three required legs of that date (Linux/x86_64, macOS/arm64 and Windows/x64), including the common
 fixture regressions. Windows/macOS byte differences remain reported separately.
 
+## Replay the Published Archive on Linux (D6)
+
+Five tools in `tools/` replay the **published** CLI archive of a Linux host against its published SDK, with no CLI source involved. They are test-host tooling (Python, Bubblewrap and strace
+are not CLI prerequisites). `prepare` takes everything from the repository's pins and signatures, never from constants in the tools: the SDK, Host Tools and zlib identities from
+`.github/ci/pins.json` and `.github/ci/integration-pins.json`, and the CLI archive digest from the release's own `SHA256SUMS-<host>`, accepted only after its detached signature
+verifies under the pinned publisher key. A publisher-signature check must read the **returned value** of `publisher_signature.verify_file`: it reports a refusal as `False`, not as an exception.
+
+```sh
+python3 tools/replay_cancellation_linux.py prepare --work /absolute/fresh/work          # download, verify, extract the CLI, install the SDK
+python3 tools/replay_cancellation_linux.py run --work /absolute/fresh/work --llvm-bin /usr/lib/llvm-21/bin --out /absolute/fresh/out-cancel
+python3 tools/replay_diagnostics_linux.py --work /absolute/fresh/work --llvm-bin /usr/lib/llvm-21/bin --out /absolute/fresh/out-diag
+python3 tools/replay_terminal_cancel_linux.py --work /absolute/fresh/work --llvm-bin /usr/lib/llvm-21/bin --out /absolute/fresh/out-pty
+python3 tools/replay_sdk_free_linux.py --work /absolute/fresh/work --out /absolute/fresh/out-isolated \
+  --hide /absolute/crt-cli --hide /absolute/crt --hide /usr/lib/llvm-21
+```
+
+`--hide` has no default in `replay_sdk_free_linux.py`, so the isolation is never weakened by an omission; the work tree's own SDK, inputs, store and downloads are hidden automatically. The
+diagnostics replay skips its two several-installed-SDKs cases, and says so, unless `--extra-home` names a home whose store holds two or more SDKs. A host is detected from the machine;
+`--host linux-x64` or `linux-arm64` selects it for `prepare`. The cancellation replay builds `tools/native/slow_compiler.c` with the host clang, because the CLI refuses a script as a compiler.
+
+Last measured on Linux/aarch64 with the published 0.5.0 pair, from a freshly prepared work tree: cancellation **80/80**, terminal Ctrl-C **3/3**, diagnostics **25 of 26** (**26 of 27** with
+`--extra-home`; the failing case is a relative `cc` whose message does not say how to correct it) and SDK-free execution **19/19**. Compared by case name with the same probes' first run, before they
+were moved into the repository, cancellation and terminal Ctrl-C are identical; diagnostics differ by one added control (the extra home must really hold two SDKs); SDK-free execution has 19
+cases against 20 because the set of hidden folders differs (the first run hid two temporary source exports that do not exist in a fresh tree, and the moved tool also hides the extracted
+CLI folder), and every product case is the same.
+Each tool judges a case only after proving what the case relies on (the process it must stop was alive, the path it must not reach is empty, the network
+is blocked). The tools were not run on Linux/x86_64; their names for that host's assets were compared with the published asset list only.
+[Record](../acceptance/lifecycle_acceptance.md#linuxaarch64-public-050-archive-replay-2026-12-02).
+
 ## Replay the Local SDK Installer (D2)
 
 `crt-cli sdk install|list|verify|recover` is replayed per host with a driver in `tools/` that runs every CLI call in the host's
