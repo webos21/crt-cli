@@ -86,7 +86,7 @@ replayed on later unpromoted candidates; that does not update the public pins.
   Linux/arm64 CI and native signature replay cover Ubuntu 26.04 with glibc 2.43.
   Raspberry Pi, additional loader versions and non-admin
   ruleset enforcement have open verification work.
-  [CI follow-up](TODO.md#ci---monitoring-and-pin-promotion).
+  [CI monitoring record](HISTORY.md#close-ci-monitoring-and-pin-promotion).
 - **Planned expansion.** SDK installation and selection currently cover native
   `dev` at `02-cxx`. Broader profiles, Full SDK installation, SQLite/libpng
   dependency resolution, SDK updates, garbage collection and self-upgrade
