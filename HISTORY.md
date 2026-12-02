@@ -11,6 +11,10 @@ inventing commits or test results. Older months may later be summarized under
 
 ## 2026-12-02
 
+### Say how to correct a relative tool path in `.sdk.json`
+
+A relative `cc`, `cxx`, `linker`, `ar` (or `sdk_root`, `sdk_source`, `os_sdk`, `sdk_contract`) in an SDK config now fails with the file, the key and the value read, and the correction: `SDK config cc must be an absolute path, but <file> has "clang"; correct cc in that file to an absolute path`. Doctor, build and configure share the check. The native test covers all eight keys (993 to 1041 checks; red with the old source, green with the new one), and the diagnostics replay with the new build passes 24/24 with 1 skipped. The dated Linux/aarch64 record keeps its 25/26 result. D6-01 parent item checked.
+
 ### Move the Linux published-archive replays into the repository
 
 The four probes of the Linux/aarch64 record and their native compiler stand-in are now `tools/replay_cancellation_linux.py`, `replay_diagnostics_linux.py`, `replay_terminal_cancel_linux.py`,

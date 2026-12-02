@@ -93,7 +93,7 @@ Apply the [distribution gates](docs/acceptance/lifecycle_acceptance.md#d6---dist
 to the standalone release and record the applicable
 [CI evidence](docs/acceptance/ci_acceptance.md).
 
-- [ ] **D6-01** (R05-03) Verify project Doctor and the handling of failed or
+- [x] **D6-01** (R05-03) Verify project Doctor and the handling of failed or
   canceled operations in the supported workflow. Verify recovery without
   changing existing locks.
   - [x] Exercise project Doctor with the Windows/x64 and Windows/arm64
@@ -150,7 +150,7 @@ to the standalone release and record the applicable
     diagnostics with the exact public macOS/arm64 archive.
     [Public archive replay](docs/acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
   - [x] Verify the exact Linux/aarch64 archive's SDK-free checks with the SDK, sources and LLVM hidden (20/20), and its missing-input diagnostics (25/26: a relative
-    `cc` in `.sdk.json` says what is wrong but not how to correct it).
+    `cc` in `.sdk.json` said what is wrong but not how to correct it; the message now names the file, key and value and says how to correct it, replayed 24/24 with 1 skipped).
     [Record](docs/acceptance/lifecycle_acceptance.md#linuxaarch64-public-050-archive-replay-2026-12-02).
   - [ ] Verify the exact archives' SDK-free checks and remaining missing-input
     diagnostics on the other shipped hosts (Linux/x86_64, Windows/x64 and Windows/arm64; macOS and Linux/aarch64 are done).
