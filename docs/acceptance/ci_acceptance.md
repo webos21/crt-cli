@@ -99,7 +99,9 @@ directory: the bytes equal the staged receipts and the ten signatures verify aga
 verifier (`ci_release.py verify --production --serial 1`) was rerun on the downloaded public archive and passed: archive SHA-256
 `ebcc180b…bf9f`, `crt-cli 0.5.0`, signature-verified SDK acquisition of content `5598a6a5…dbba`, C and C++ cold 3, warm 0, reused 3
 (`receipts/linux-x64/verify.public-rerun.*` in the evidence directory). The verifier was **not** rerun from the public archives on the other four hosts;
-their package-time verification above is the evidence there. The rehearsal drafts (`v0.5.0+<host>.99`) were not deleted.
+their package-time verification above is the evidence there. At the owner's request the five rehearsal drafts (`v0.5.0+<host>.99`, release IDs 464513706, 464515513, 464518304, 464519300 and 464521089,
+none with a Git tag) were deleted on 2026-12-02. The five published releases and their tags are unchanged; the older preview draft
+`v0.1.0-preview.20261125.linux-x86_64.99` remains.
 
 `releases/latest` returns `v0.5.0+windows.x64` although the finalizer passes `make_latest=false` and it was not the last release published. Every
 earlier release is a prerelease, so GitHub's choice among the five new releases is not controlled by this workflow. The five releases are
