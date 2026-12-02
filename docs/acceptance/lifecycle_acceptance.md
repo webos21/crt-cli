@@ -321,7 +321,9 @@ have their own release gates.
 Native Linux/aarch64 (Ubuntu 26.04.1, kernel 7.0.0-44, glibc 2.43, LLVM 21.1.8 from `/usr/lib/llvm-21/bin`, Python 3.14.4 and Bubblewrap/strace as test-host tools).
 Inputs are the **published** `v0.5.0+linux.arm64` CLI (archive SHA-256 `789a20e1aa46a50ea3ce0e7037a1eb613f4f45b04d89cf412361d224266956dc`, 5,329,284 bytes; executable SHA-256 `35491c3c8fa3896ed722546dc18841f2942572564e01b40738971f7175df8362`) and the published Dev SDK
 `v0.5.0+linux.arm64` (producer `9164d0f`, manifest `91b6b84e…c517`, content `4d8ec73145428ba04cc295b4985129ef3141cd9f0bff7bfed287c1c85e760c15`). All six signatures (CLI archive and sums;
-SDK manifest, contract, archive and sums) verify against the pinned publisher key (SPKI `59218576…3fa2`) with `tools/publisher_signature.py`; the archive digest equals the
+SDK manifest, contract, archive and sums) verify against the pinned publisher key (SPKI `59218576…3fa2`) with `tools/publisher_signature.py`: each call returns `True`, and a copy of the CLI
+archive signature with one bit changed returns `False`. The first pass of this check ignored the return value (the function reports a refusal as `False`, not as an exception), so it would have printed
+OK for a bad signature; the six results were taken again from the returned values. The archive digest equals the
 [compatibility ledger](../compatibility.md#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02); the SDK manifest, archive and contract equal `pins.json`; the SDK was installed with
 `sdk install --publisher-key --signature` and reported `signature_verified` with the pinned content. Every case ran with a cleared environment, an empty `PATH`, a private home and a work
 path containing a space and Hangul. The probe scripts are test-host tools kept outside the checkout (see Limits).
