@@ -83,7 +83,8 @@ This is the identity the extension's release record (R05-06) publishes and the e
 
 **Advertise only these three hosts as replayed.** The file itself is architecture-independent, so this limits what was *tested*, not where it installs: Linux/aarch64 and Windows/arm64 were not editor hosts of this replay (Linux/aarch64 ran typecheck and the protocol tests only), and nothing there was installed or exercised. Cursor, VSCodium, remote and web editors, Windows debugging and the first-build SDK download inside the editor were not exercised. The hosted CI gate (typecheck, three protocol tests, packaging on the three hosts) is not part of any row; it is the extension's own
 [V4-02 record](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#close-v4-02). The published CLI and SDK on which the rows rest are in [CLI 0.5.0 release artifacts](#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02); both are public and signed.
-This section does not publish anything and does not approve a Marketplace or Open VSX listing.
+**Published:** GitHub release [`v0.5.0` of crt-vscode](https://github.com/webos21/crt-vscode/releases/tag/v0.5.0) (tag at `6531d29`) carries this exact file with detached signatures for it and for `SHA256SUMS`, both verified against the pinned publisher key before and after publication.
+This section does not approve a Marketplace or Open VSX listing.
 
 ### macOS arm64 installed VSIX 0.5.0 candidate (2026-12-02)
 
