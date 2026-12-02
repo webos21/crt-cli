@@ -192,7 +192,10 @@ std::map<std::string, std::string> Toolchain::read_sdk_config(const fs::path& fi
         require(role != roles.end(), "unknown SDK config key: " + key);
         require(item.value().is_string() && !item.value().get<std::string>().empty(), "SDK config " + key + " must be a non-empty string");
         auto value = item.value().get<std::string>();
-        require(!absolute_paths.count(key) || fs::path(value).is_absolute(), "SDK config " + key + " must be an absolute path");
+        // Name the file, the key and the value that was read, and say what to change: this check serves build, configure and Doctor, so the
+        // correction is stated for the file itself and does not depend on which command read it.
+        require(!absolute_paths.count(key) || fs::path(value).is_absolute(),
+                "SDK config " + key + " must be an absolute path, but " + file.string() + " has \"" + value + "\"; correct " + key + " in that file to an absolute path");
         options[role->second] = value;
     }
     return options;

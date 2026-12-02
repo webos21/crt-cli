@@ -644,6 +644,19 @@ int main(int argc, char** argv) {
             invoke(cli, {"configure", "--project", config_root.string(), "--sdk-config", elsewhere.string()}, false);
         }
         invoke(cli, {"configure", "--project", config_root.string(), "--sdk-config", (fixture / "missing.sdk.json").string()}, false);
+        // A relative path in the SDK config is refused with a message that names the file, the key and the value it received and says how to
+        // correct it; every path-valued key gets the same message, so none of them regresses to a bare "must be an absolute path".
+        for (const std::string key : {"sdk_root", "sdk_source", "os_sdk", "sdk_contract", "cc", "cxx", "linker", "ar"}) {
+            auto bad = sdk_config;
+            bad[key] = "relative/" + key;
+            write_text(elsewhere, bad.dump());
+            auto refusal = invoke(cli, {"configure", "--project", config_root.string(), "--sdk-config", elsewhere.string()}, false);
+            const auto message = refusal.at("message").get<std::string>();
+            check(message.find("SDK config " + key + " must be an absolute path") != std::string::npos, "relative " + key + " names the key: " + message);
+            check(message.find("\"relative/" + key + "\"") != std::string::npos, "relative " + key + " shows the value it received: " + message);
+            check(message.find(elsewhere.string()) != std::string::npos, "relative " + key + " names the config file: " + message);
+            check(message.find("correct") != std::string::npos, "relative " + key + " says how to correct it: " + message);
+        }
         // The SDK store is a user-home contract, not an OS-specific data root.
         auto home = hostile / "User Home";
         const std::string old_home = std::getenv("HOME") ? std::getenv("HOME") : "";
