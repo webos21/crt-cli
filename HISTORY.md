@@ -9,6 +9,21 @@ crosses days; include commit/reproduction references when available without
 inventing commits or test results. Older months may later be summarized under
 `docs/history/` with links to their original Git records.
 
+## 2026-12-02
+
+### Publish CLI 0.5.0 on five hosts (D6-04, D6-01, D7-02)
+
+Staged five production drafts from `1c94fe3` after a hosted Integration run, five
+dry-run rehearsals and the reviewer's approval, cross-checked package, verify,
+receipt and draft digests, restored the draft bodies that had been saved with CRLF
+line endings, and published the five signed releases through `finalize-release.yml`
+(2026-12-02). The downloaded public bytes and ten signatures verify. On
+Linux/x86_64 the exact production archive and public SDK passed the cancellation,
+failed-build, interrupted-install and `port build zlib` cancellation replays
+(31/31 and 12/12). The ledger records the five artifact rows. The installed
+VSIX and the Linux/aarch64, macOS and Windows cancellation replays stay open.
+[Record](docs/acceptance/ci_acceptance.md#cli-050-production-staging-and-linuxx86_64-cancellation-replay-2026-12-02).
+
 ## 2026-12-01
 
 ### Qualify the first Linux/x86_64 CLI 0.5.0 candidate (D6-04)

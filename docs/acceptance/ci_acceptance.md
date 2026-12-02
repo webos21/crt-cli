@@ -8,6 +8,136 @@ procedure are in the [development guide](../guides/development.md#continuous-int
 See the [hosted signing gate](#hosted-sign-before-publishing-gate-2026-11-25)
 for the completed release qualification. A passing local rehearsal is not a GitHub-hosted run.
 
+## CLI 0.5.0 production staging and Linux/x86_64 cancellation replay (2026-12-02)
+
+Release commit `1c94fe350906eb0cf8ed161c10250d3aca0c5a8a` (main). Raw evidence, the probe scripts and the
+cross-check outputs are retained outside the checkouts in `/home/syszone/GitLocal/crt-cli-050-staging-20261202/`.
+
+### Hosted gates before staging
+
+PR #62 pinned the production SDK `v0.5.0` for the other four hosts (`d2ee191`). Its main push CI run
+[46605425795](https://github.com/webos21/crt-cli/actions/runs/46605425795) passed. The manual Integration run
+[46605445331](https://github.com/webos21/crt-cli/actions/runs/46605445331) with scope `all` passed all 15 jobs; its `ports` jobs on all five hosts
+used the `crt-v0.5.0` SDK archives and passed the five port suites. PR #63 only added the verified scope and limits to the
+production notes (`1c94fe3`); its CI gate [46609179856](https://github.com/webos21/crt-cli/actions/runs/46609179856) passed with
+the matrix skipped for a documentation-only change.
+
+### Rehearsal
+
+Five `release.yml` runs with `dry_run=true`, serial 99 and the production notes all passed:
+[linux-x64 46609265955](https://github.com/webos21/crt-cli/actions/runs/46609265955),
+[linux-arm64 46609270889](https://github.com/webos21/crt-cli/actions/runs/46609270889),
+[macos-arm64 46609275922](https://github.com/webos21/crt-cli/actions/runs/46609275922),
+[win-x64 46609280646](https://github.com/webos21/crt-cli/actions/runs/46609280646) and
+[win-arm64 46609285375](https://github.com/webos21/crt-cli/actions/runs/46609285375). The rehearsal drafts (`v0.5.0+<host>.99`) were verified
+against their files and issue no receipt. They remain drafts and collide with no production tag. The two Linux archives were byte-identical
+to the production archives; the macOS and Windows archives were not (a rebuild changes those bytes), so only the production digests below are
+valid for signing and the ledger.
+
+### Production staging
+
+Five runs with `channel=production`, serial 1, `dry_run=false` and the same notes, all successful:
+
+| Host | Run | Attempts | Archive SHA-256 | Tag |
+| --- | --- | --- | --- | --- |
+| linux-x64 | [46615715975](https://github.com/webos21/crt-cli/actions/runs/46615715975) | 2 | `ebcc180b…bf9f` | `v0.5.0+linux.x64` |
+| linux-arm64 | [46615721323](https://github.com/webos21/crt-cli/actions/runs/46615721323) | 1 | `789a20e1…56dc` | `v0.5.0+linux.arm64` |
+| macos-arm64 | [46615726563](https://github.com/webos21/crt-cli/actions/runs/46615726563) | 2 | `ff3cceb9…8242b` | `v0.5.0+macos.arm64` |
+| win-x64 | [46615731652](https://github.com/webos21/crt-cli/actions/runs/46615731652) | 1 | `d2216728…fc0e` | `v0.5.0+windows.x64` |
+| win-arm64 | [46615737402](https://github.com/webos21/crt-cli/actions/runs/46615737402) | 2 | `f35b4f62…f749` | `v0.5.0+windows.arm64` |
+
+The release reviewer `webos21` approved the `release` environment for each run (comment "OK"). Full digests, sizes and the SDK, executable and
+bootstrap identities are in the [compatibility ledger](../compatibility.md#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02).
+Three attempts were repeated for runner reasons that are not product failures. The `stage` jobs of linux-x64 and win-arm64 were canceled
+with "a higher priority waiting request for release-publication exists" because all stage jobs share that concurrency group and it keeps one waiting
+job; re-running only that job kept the `package` and `verify` results. The first macOS `package` was canceled after 15 minutes: "The job was
+not acquired by Runner of type hosted even after multiple attempts" with the capacity notice for macOS arm64 runners. Its re-run built and staged.
+
+The approvals were given before this record's digest comparison; the comparison ran afterwards (see below), which is a deviation from the guide's
+order. Nothing was public, so a mismatch could still have stopped the release. For each host `check_production.py` compared 15 facts and all
+passed after staging (before signing): the run is a successful manual run from main at the release commit; package, verify, `release.json`,
+`SHA256SUMS-*`, the stage receipt (run, attempt, release ID) and the live draft agree on archive and sums digests and sizes; the draft holds exactly
+the two staged assets; tag, title and commit match; the body hash equals the notes rendered for that archive; version, SDK identity and signature
+status, bootstrap pin, the 3/0/3 C and C++ build counts and the PE machine match; and no `v0.5.0+...` Git tag exists yet.
+The 15/15 result for all five hosts is the pre-signing run; its console output was not saved as a file (the evidence directory's `README.md`
+transcribes it). The retained `production-check/check_production.after-signing.out` is a rerun after the signatures were attached.
+
+### Offline signatures
+
+Ten detached signatures (256 bytes each) were attached, one per archive and one per `SHA256SUMS-*` file. Downloading all five drafts and
+verifying them with `release_signing.verify_signatures` against `crt-release-publisher.pub` (SPKI
+`59218576956e493476bc36f7385d8e01a03ff9b92946a531b013ad3937d43fa2`, equal to the pinned value) passed 10/10. The signed archives and sums
+files are byte-identical to the staged ones.
+
+The same comparison that had passed before signing then failed on all five drafts for one fact: the release body hash. The live body had the
+same text as the staged notes but CRLF instead of LF line endings (40 bytes more); tags, commit, title, prerelease flag and the staged assets
+were unchanged. The finalizer requires the body to equal the receipt (`staged release metadata or payload identity changed`), so it would have
+refused every release. The cause was not isolated; saving the drafts in the GitHub web editor while attaching the signatures is the likely path.
+With the owner's confirmation each draft was restored through the API (`restore_body.py`: `PATCH` with the verified `tag_name`,
+`target_commitish`, `draft=true` and the body re-rendered from the template and checked against the receipt's hash). The ID and SHA-256 of
+the `.sig` assets were identical before and after, and a full rerun of `check_production.py` passed 15/15 on all five hosts, including the
+body hash (`check_production.after-restore.out`). The [development guide](../guides/development.md#stage-a-cli-production-release) now says to
+attach signatures with `gh release upload` and to compare each draft with its receipt before finalizing.
+
+### Publication (2026-12-02)
+
+The owner confirmed publication after the body repair. `finalize-release.yml` ran once per host on `main`, one at a time because the finalize
+jobs share the `release-publication` concurrency group, and the `release` environment was approved for each by the owner. Each run printed
+"signed non-latest release published and downloaded assets reverified":
+
+| Host | Finalize run | Published (UTC) |
+| --- | --- | --- |
+| linux-x64 | [46778764878](https://github.com/webos21/crt-cli/actions/runs/46778764878) | 2026-12-02 00:26 |
+| linux-arm64 | [46779021589](https://github.com/webos21/crt-cli/actions/runs/46779021589) | 2026-12-02 00:28 |
+| macos-arm64 | [46779274785](https://github.com/webos21/crt-cli/actions/runs/46779274785) | 2026-12-02 00:29 |
+| win-x64 | [46779478166](https://github.com/webos21/crt-cli/actions/runs/46779478166) | 2026-12-02 00:31 |
+| win-arm64 | [46779773192](https://github.com/webos21/crt-cli/actions/runs/46779773192) | 2026-12-02 00:33 |
+
+Independent checks afterwards: each release is neither draft nor prerelease, has exactly the four assets (archive, `SHA256SUMS-*` and one `.sig` each)
+and its Git tag `v0.5.0+<os>.<arch>` points directly to `1c94fe350906eb0cf8ed161c10250d3aca0c5a8a`. All five were downloaded into a fresh
+directory: the bytes equal the staged receipts and the ten signatures verify against the pinned publisher key. On Linux/x86_64 the package
+verifier (`ci_release.py verify --production --serial 1`) was rerun on the downloaded public archive and passed: archive SHA-256
+`ebcc180b…bf9f`, `crt-cli 0.5.0`, signature-verified SDK acquisition of content `5598a6a5…dbba`, C and C++ cold 3, warm 0, reused 3
+(`receipts/linux-x64/verify.public-rerun.*` in the evidence directory). The verifier was **not** rerun from the public archives on the other four hosts;
+their package-time verification above is the evidence there. The rehearsal drafts (`v0.5.0+<host>.99`) were not deleted.
+
+`releases/latest` returns `v0.5.0+windows.x64` although the finalizer passes `make_latest=false` and it was not the last release published. Every
+earlier release is a prerelease, so GitHub's choice among the five new releases is not controlled by this workflow. The five releases are
+per-host artifacts of one CLI version; the "latest" marker carries no meaning for them.
+
+### Linux/x86_64 cancellation, failure and interrupted-install replay (D6-01)
+
+Host: Ubuntu 26.04 x86_64, glibc 2.43, LLVM 21.1.8 from `/usr/lib/llvm-21/bin`. CLI: the extracted production archive, executable SHA-256
+`93493e892c70262810f6d6e5ddb3c3e99f9fadff49a96273f38d9610e3b05179`. SDK: the signed `v0.5.0+linux.x64` release files downloaded from the public
+release (digests equal to the pins) and installed with `sdk install --release-manifest ... --publisher-key ... --signature ...`, content
+`5598a6a5cf6e90e679756a822dd45cc747d3c4c10cced2132a3bda9f4d17dbba`. Every case used a cleared environment, an empty `PATH`, a private `HOME` and a
+work path with a space and Hangul. The replay passed **31/31** (`probe_linux.py`) and the port part **12/12** (`port_probe.py`).
+
+- `run` canceled by SIGINT to the CLI's group, SIGINT, SIGTERM and SIGHUP to the CLI exits 130, 130, 143 and 129 and the user's program is stopped.
+  SIGKILL ends the CLI and the program keeps running (reparented), the documented limit (measured separately with `kill_probe.py`).
+- First builds canceled by SIGINT (C), SIGTERM (C++) and SIGHUP (C) exit 130, 143 and 129, leave no recorded or command-line-matching process, write
+  no outputs and leave the unresolved lock unchanged; the next build, test and run succeed. A bound rebuild canceled by SIGINT exits 130, leaves
+  no process and preserves `crt.lock` and `.crt/local.json` byte for byte; the next build succeeds with the same binding.
+  The slow compiler was a native wrapper that waits while a flag file exists (the CLI refuses script tools).
+- A compile error in C and in C++ fails the build, preserves the lock and binding, project Doctor passes afterwards and the restored source builds.
+- `sdk install` interrupted after staging began by SIGINT, SIGTERM and SIGKILL publishes nothing (`sdk list` is empty). The CLI is killed by the
+  signal (exit -2, -15, -9); the install path does not use the owned-process forwarding. A rerun installs, `sdk verify` passes and `.staging` is empty.
+- `port build zlib` with the pinned Host Tools and zlib source (local copies whose digests equal the integration pins; this run did not
+  re-authenticate the Host Tools signature) canceled during configure by SIGINT and during make by SIGTERM, SIGHUP and SIGINT exits 130, 143,
+  129 and 130 with no owned process left, an empty port store, and the project binding unchanged. The make phase showed 3 to 4 descendants, not
+  the 23 seen on macOS. The rerun publishes build key `347e521b55ad8e7d7d5158f39b8c61f980e1d491b74c7d796bc3ed2c793cc518`, the store lists exactly
+  that item, `port verify` passes and a second run reuses it.
+
+Harness errors fixed before the recorded runs: script wrappers are refused as tools, `new` defaults to C++ (so the edited `main.c` was not built),
+the first SIGKILL measurement waited on pipes the program inherited, the `.staging` check matched the permanent empty directory, and a first
+`port list` check called the command with an option it does not accept, which made "nothing published" pass vacuously. The recorded port probe
+asserts that the listing works, is empty before the build and shows the item afterwards.
+
+Limits: Linux/x86_64 only. Linux/aarch64, macOS with these exact bytes and Windows were not replayed (Windows delivers no process signals, see the
+release notes). No interactive terminal, editor task cancellation or VS Code terminate action was driven; the probes send the signals those paths
+use. The SDK is the pinned `v0.5.0`; whether the cancellation behaviour depends on the [crt#38](https://github.com/webos21/crt/pull/38) signal
+delivery correction was not separated.
+
 ## Linux/x86_64 CLI 0.5.0 production candidate (2026-12-01)
 
 This local run used Ubuntu 26.04 x86_64, glibc 2.43 and LLVM 21.1.8.

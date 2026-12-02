@@ -11,6 +11,42 @@ the [request/handoff record](crt_host_tools_publication_request.md#macoswindows-
 prerequisite from consumer adoption. The per-host records below retain their exact scope: closing the request neither promotes integration
 pins nor closes hosted jobs, Windows/arm64 D1 (31/32), or private-DLL qualification. No format or runtime contract changes here.
 
+## CLI 0.5.0 release artifacts with the public Dev SDK 0.5.0 on five hosts (2026-12-02)
+
+Rows for the exact staged production artifacts. CLI source is `1c94fe350906eb0cf8ed161c10250d3aca0c5a8a`
+(only the release notes differ from the hosted-CI commit `d2ee191`). Each archive was built, verified on a fresh runner of
+its own host and staged as a draft through [`release.yml`](../.github/workflows/release.yml) (serial 1); the owner then signed
+the archive and its `SHA256SUMS-*` file offline. Local verification against the pinned publisher key (SPKI
+`59218576956e493476bc36f7385d8e01a03ff9b92946a531b013ad3937d43fa2`) passed for all ten signatures. The SDK inputs are the
+public `v0.5.0` Dev SDK releases pinned in [`pins.json`](../.github/ci/pins.json); each was acquired by the packaged CLI with
+`publisher_authentication: signature_verified`. Staging run, archive and executable digests are below; the evidence is in
+[CI acceptance](acceptance/ci_acceptance.md#cli-050-production-staging-and-linuxx86_64-cancellation-replay-2026-12-02).
+
+| Host | Tag, staging run | Archive SHA-256 (bytes) | Executable SHA-256 | SDK manifest / content SHA-256 | Bootstrap Preview |
+| --- | --- | --- | --- | --- | --- |
+| Linux/x86_64 | `v0.5.0+linux.x64`, [46615715975](https://github.com/webos21/crt-cli/actions/runs/46615715975) | `ebcc180b9eee9bcbf48734574df1995d2a4fdcc27754a37187c63d5ba4ccbf9f` (5,537,768) | `93493e892c70262810f6d6e5ddb3c3e99f9fadff49a96273f38d9610e3b05179` | `1ba37299…e630` / `5598a6a5cf6e90e679756a822dd45cc747d3c4c10cced2132a3bda9f4d17dbba` | `v0.1.0-preview.20261125.linux-x86_64.1` |
+| Linux/aarch64 | `v0.5.0+linux.arm64`, [46615721323](https://github.com/webos21/crt-cli/actions/runs/46615721323) | `789a20e1aa46a50ea3ce0e7037a1eb613f4f45b04d89cf412361d224266956dc` (5,329,284) | `35491c3c8fa3896ed722546dc18841f2942572564e01b40738971f7175df8362` | `91b6b84e…c517` / `4d8ec73145428ba04cc295b4985129ef3141cd9f0bff7bfed287c1c85e760c15` | `v0.1.0-preview.20261116.linux-arm64.1` |
+| macOS/arm64 | `v0.5.0+macos.arm64`, [46615726563](https://github.com/webos21/crt-cli/actions/runs/46615726563) | `ff3cceb962f85285b051c342b4ca0ba93769589722f0bd48151b63e19e48242b` (1,289,244) | `4d1164143b146656fdf74061fbeef3298ec78aba31b158a478ad850b902e1f2c` | `1222ae97…0304` / `5c46d25618332ebba83af9db462148d28586320c76552330a3d7e990f7e614ef` | `v0.1.0-preview.20261117.macos-arm64.1` |
+| Windows/x64 | `v0.5.0+windows.x64`, [46615731652](https://github.com/webos21/crt-cli/actions/runs/46615731652) | `d22167288592d3420e48782d4a9b1ac65272b74e8e15d0e296d1d48b428bfc0e` (5,741,088) | `319c50d9ed16f82b62774b6c6cc69eb1cfb93f1d6c646219a83a9050a0109414` | `d9c038ce…36ca7` / `e7c941e95d20e32ac57e74db170b164c717361446bfc17446b42a9eeb97ac774` | `v0.1.0-preview.20261117.windows-x86_64.1` |
+| Windows/arm64 | `v0.5.0+windows.arm64`, [46615737402](https://github.com/webos21/crt-cli/actions/runs/46615737402) | `f35b4f625860ac6a203cf49b1990cd24cdb8da8a80a953218aa21f60e408f749` (5,510,024) | `d92c0c55854a1fb2228942cf8869e996314976cb690f13f218626168a03f280f` | `9c7a6b57…0535` / `cf220f9b80cfc03a5eb59d9504d977bf61c92acdb008655c3869b3b423eab558` | `v0.1.0-preview.20261120.windows-arm64.1` |
+
+Exercised on every row: `--version` is `crt-cli 0.5.0`; the archive holds 30 files; the C and C++ projects build cold with 3
+executed commands, run, test, and rebuild warm with 0 executed and 3 reused. Windows executables are PE `0x8664` and
+`0xAA64` importing only `kernel32.dll` and `api-ms-win-core-synch-l1-2-0.dll`. The external LLVM and OS SDK identities are the
+paths the verify record stores (`/usr/lib/llvm-21/bin` on Linux, the Xcode 16.4 toolchain on macOS, `C:\Program Files\LLVM\bin` and
+Windows SDK `10.0.26100.0` on Windows). The tool **versions** were not recorded by that verification, so this ledger makes no
+version claim for the hosted runners. Linux/x86_64 additionally passed the cancellation, failure and interrupted-install replay
+(31/31) and the `port build zlib` cancellation replay (12/12) with these exact bytes, LLVM 21.1.8 on Ubuntu 26.04.
+
+Not recorded here: the **VSIX**. The extension's installed-VSIX replays on Linux/x86_64, macOS/arm64 and Windows/x64
+([crt-vscode V4-02](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)) are not done, so no
+editor host is advertised and no VSIX digest is bound to these rows. The earlier source-checkout editor replays
+(macOS/arm64 54/54, Windows/x64 47/47, Windows/arm64 Development Host) used RC1 candidates, not these artifacts. Host and mode
+limits are the ones in the [production release notes](../.github/release/production-notes.md#verified-scope-and-limits):
+no Windows cancellation, Linux/aarch64 evidence only on Ubuntu 26.04 (glibc 2.43), no platform code signing or notarization.
+All five were published on 2026-12-02 (UTC 00:26 to 00:33) by `finalize-release.yml`; the downloaded public files equal these digests and their
+signatures verify. The [publication record](acceptance/ci_acceptance.md#publication-2026-12-02) has the runs.
+
 ## Linux/x86_64 public Dev SDK 0.5.0 with a local CLI 0.5.0 candidate (2026-12-01)
 
 The Linux/x86_64 CI candidate consumes the published

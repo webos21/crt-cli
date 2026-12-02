@@ -435,7 +435,13 @@ environment. Record the commit, tag, digest and reviewer. For an eligible
 draft, get the stage receipt from the successful run and follow the
 [CRT offline signing procedure](https://github.com/webos21/crt/blob/main/docs/security/publisher_signing.md#signing-procedure-owner).
 Sign both the CLI archive and its `SHA256SUMS-*` file; attach only their
-`.sig` files. Dispatch `finalize-release.yml` on `main` with the staging
+`.sig` files. Attach them with `gh release upload <tag> <file>.sig --repo
+webos21/crt-cli` and do not open the draft in the GitHub web editor: saving it
+there rewrote the body of all five 0.5.0 drafts from LF to CRLF line endings,
+which changes the body hash in the receipt and makes the finalizer refuse the
+release. Before dispatching, compare each live draft with its receipt (the same
+assets plus one `.sig` each, and the same body hash); an altered body is restored
+through the API with the verified tag and commit. Dispatch `finalize-release.yml` on `main` with the staging
 run ID and approve the separate `release` deployment. The finalizer checks
 both signatures and the exact staged bytes before making the release
 public, then re-downloads the published assets. The archive signature format

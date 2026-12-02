@@ -60,7 +60,7 @@ cover the follow-up scope. R05 numbers link the release work across repositories
 
 #### D5 - First application workflow
 
-- [ ] **D5-01** (R05-03) With the candidate CLI, explicitly acquire the signed
+- [x] **D5-01** (R05-03) With the candidate CLI, explicitly acquire the signed
   Dev SDK, build, test and run fresh C and C++ projects, and verify warm reuse.
   Replay the existing D3 port path with the selected Host Tools.
   [Project lifecycle acceptance](docs/acceptance/lifecycle_acceptance.md#d2d5---project-sdk-and-creation).
@@ -79,9 +79,13 @@ cover the follow-up scope. R05 numbers link the release work across repositories
     [packaged Linux/aarch64 RC1 CLI](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#linuxaarch64-dev-sdk-050-rc1-2026-11-26).
   - [x] Replay macOS D3 with the RC2 SDK, with the RC1-built CLI and with the
     [cancellation-corrected CLI](docs/acceptance/lifecycle_acceptance.md#d6-01-cancellation-recovery-and-diagnostics-on-macosarm64-2026-11-26) (28/28 each).
-  - [ ] Repeat acquisition and the C/C++ project workflow with the exact
+  - [x] Repeat acquisition and the C/C++ project workflow with the exact
     signed release SDK and candidate CLI, and confirm the D3 evidence for
-    every shipped tuple.
+    every shipped tuple. Each published archive's verification acquired the
+    signed `v0.5.0` SDK and passed the C and C++ build, test, run and warm
+    reuse; the manual Integration run passed the five port suites with those
+    SDKs on all five hosts.
+    [Record](docs/acceptance/ci_acceptance.md#cli-050-production-staging-and-linuxx86_64-cancellation-replay-2026-12-02).
 
 #### D6 - Standalone CLI packaging and promotion
 
@@ -101,12 +105,16 @@ to the standalone release and record the applicable
     correct the defect that left children running after cancellation and verify
     run, build and port-build cancellation, failed builds, interrupted SDK
     installation and recovery with preserved locks.
-  - [ ] Repeat the cancellation probes on Linux, implement or state the Windows
-    cancellation behaviour (not delivered by the CRT PAL today), and verify the
-    remaining cases against the release candidates. Candidates built with a CRT
-    SDK from 2026-11-27 or later contain
-    [real signal delivery and `fork()` corrections](https://github.com/webos21/crt/pull/38):
-    replay the native suites with them.
+  - [x] Repeat the cancellation, failed-build and interrupted-install probes on
+    Linux/x86_64 with the exact production archive and public `v0.5.0` SDK
+    (31/31), plus `port build zlib` cancellation (12/12). The Windows behaviour is
+    stated in the release notes (no process signals from the CRT PAL).
+    [Record](docs/acceptance/ci_acceptance.md#cli-050-production-staging-and-linuxx86_64-cancellation-replay-2026-12-02).
+  - [ ] Repeat the interactive cancellation probes on Linux/aarch64, the other
+    qualified Linux host, and with the exact release archive on macOS/arm64.
+    Replay the native suites with the SDK that contains the
+    [signal delivery and `fork()` corrections](https://github.com/webos21/crt/pull/38)
+    and say whether the Linux results depend on them.
 - [ ] **D6-02** (R05-03) Verify that the standalone release archive contains
   the intended executable and notices, and that the executable runs on clean
   hosts without development SDK, build or store roots.
@@ -130,7 +138,7 @@ to the standalone release and record the applicable
     [macOS/arm64 with RC2](docs/acceptance/lifecycle_acceptance.md#d6-01-cancellation-recovery-and-diagnostics-on-macosarm64-2026-11-26).
   - [ ] Verify the final candidates' SDK-free checks and the remaining
     missing-input diagnostics on the other shipped hosts.
-- [ ] **D6-04** (R05-04) Define the 0.5.0 version, tag and archive rules.
+- [x] **D6-04** (R05-04) Define the 0.5.0 version, tag and archive rules.
   Review the candidates, then adopt the exact pins from the verified signed
   Dev SDK in the
   [producer release queue](https://github.com/webos21/crt/blob/main/TODO.md#d6---dev-sdk-and-host-tools-distribution).
@@ -143,9 +151,10 @@ to the standalone release and record the applicable
   - [x] Build and verify the first Linux/x86_64 standalone candidate
     against the exact signed public SDK. See the
     [packaged CLI acquisition and C/C++ replay](docs/acceptance/ci_acceptance.md#linuxx86_64-cli-050-production-candidate-2026-12-01).
-  - [ ] Run hosted CI and scheduled integration with the selected pin,
-    qualify the other release hosts and stage the final artifacts for
-    offline signing.
+  - [x] Run hosted CI and the Integration workflow (manual, scope `all`) with
+    the selected pins, qualify the other release hosts, sign offline and
+    publish the five artifacts, then verify the downloaded bytes and signatures.
+    [Staging and publication record](docs/acceptance/ci_acceptance.md#cli-050-production-staging-and-linuxx86_64-cancellation-replay-2026-12-02).
 
 #### D7 - Release compatibility
 
@@ -159,9 +168,13 @@ to the standalone release and record the applicable
     and
     [Windows/arm64 RC1](docs/compatibility.md#windowsarm64-dev-sdk-050-rc1-combination-2026-11-26)
     combinations and their source-extension replays.
-  - [ ] Complete the compatibility rows for the exact release artifacts,
-    including the installed VSIX on its supported editor hosts, and record
-    reviewed host and mode limits in the release notes.
+  - [x] Record the five published CLI release artifacts
+    with their SDK, bootstrap and external tool identities, and the
+    verified host and mode limits in the release notes.
+    [Ledger rows](docs/compatibility.md#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02).
+  - [ ] Add the installed VSIX digest and editor-host rows after the extension's
+    [V4-02](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)
+    replays and record the hosted runners' LLVM versions.
 
 The [extension release queue](https://github.com/webos21/crt-vscode/blob/main/TODO.md#release-050---vs-code-extension)
 consumes the approved SDK/CLI tuple for each editor host.
