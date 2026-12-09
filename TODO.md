@@ -44,8 +44,20 @@ under an active tranche only to make its execution order legible.
 
 ## In Progress
 
-No active 0.5.0 release items remain. The broader lifecycle and compatibility
-work below is not part of that release.
+### Dev SDK 0.6.0 adoption
+
+- [ ] **D7-02 (0.6.0 scope)** After
+  [CRT public-byte verification](https://github.com/webos21/crt/blob/main/TODO.md#dev-sdk-060-qualification-and-release),
+  adopt the signed Dev SDK 0.6.0 pins, replay the native C/C++ workflow on the
+  five existing hosts, and record the exact exercised SDK, CLI and Host Tools
+  combinations in [compatibility](docs/compatibility.md). The broader D7-02
+  scope remains Planned; this does not require a new CLI release.
+- [ ] **Windows cancellation (CRT SDK-04)** Prepare the native replay tool
+  before SDK publication. After adoption, build `crt-cli.exe` with the signed
+  SDK and verify cancellation of a running job and no surviving child
+  processes on Windows x64 and arm64. Link evidence to
+  [CRT SDK-04](https://github.com/webos21/crt/blob/main/TODO.md#windows-cli-cancellation).
+  Do not advertise Windows cancellation until this replay passes.
 
 ## Planned
 
