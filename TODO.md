@@ -57,7 +57,9 @@ under an active tranche only to make its execution order legible.
   ([record](docs/compatibility.md#dev-sdk-060-adoption-exercised-combinations-d7-02-2026-12-10)).
   The published 0.5.0 replay on Linux arm64 passes
   ([record](docs/acceptance/lifecycle_acceptance.md#linuxaarch64-dev-sdk-060-replay-2026-12-10)).
-  Remaining: the published 0.5.0 replay on macOS arm64, Windows x64 and Windows arm64.
+  The published 0.5.0 replay on macOS arm64 passes
+  ([record](docs/acceptance/lifecycle_acceptance.md#macosarm64-dev-sdk-060-replay-2026-12-10)).
+  Remaining: the published 0.5.0 replay on Windows x64 and Windows arm64.
 - [ ] **Windows cancellation (CRT SDK-04)** Prepare the native replay tool
   before SDK publication. After adoption, build `crt-cli.exe` with the signed
   SDK and verify cancellation of a running job and no surviving child

@@ -13,6 +13,14 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-10
 
+### Replay the Dev SDK 0.6.0 on macOS/arm64 with the published and the source CLI
+
+Published 0.5.0 acquires the signed `v0.6.0+macos.arm64` SDK and passes the C/C++ workflow, 19 cancellation,
+install-recovery and diagnostic probes and 2 terminal and offline Doctor probes. It refuses `port build zlib` as
+documented. Source `a3a2145` passes `ci_bootstrap.py`, the same 21 probes, the five port suites and zlib 1.4
+configure/make cancellation with recovery.
+[Record](docs/acceptance/lifecycle_acceptance.md#macosarm64-dev-sdk-060-replay-2026-12-10).
+
 ### Replay the Dev SDK 0.6.0 on Linux/aarch64 with the published and the source CLI
 
 There is no CLI 0.6.0 (the source version is 0.5.0), so the signed `v0.6.0+linux.arm64` SDK ran with two CLI inputs. Published 0.5.0: terminal Ctrl-C 3/3, SDK-free execution 17/17, diagnostics 23/24 (the relative `cc` message predates the correction) and cancellation 47/60, where all 13 failures are `port build zlib` refused by its adapter table (the documented unsupported pair). Source `b5f77e3`: `ci_bootstrap.py` passes, the five port suites pass with zlib 1.4, cancellation 80/80, diagnostics 24/24 with 1 skipped. Not covered: Windows cancellation and the other hosts.

@@ -559,3 +559,34 @@ Its one diagnostics failure is the relative `cc` message that the source correct
 Source CLI: `ci_bootstrap.py` reports `CI PASS (linux-arm64)` (stage 1 builds the sources, native suites 1041, 221, 114, 156, 389 and 9 checks, stage 2 cold 22 executed, ELF audit with no imports),
 and `ci_integration.py ports` passes all five native port suites. Not covered: Windows cancellation, other hosts, a published CLI that supports zlib 1.4.
 Evidence is in `/home/cmjo/GitLocal/crt-cli-d7-linux-arm64-20261210/`.
+
+## macOS/arm64 Dev SDK 0.6.0 replay (2026-12-10)
+
+macOS 27.2.1, Xcode 27.2, Apple clang 21.0.0 (`clang-2100.4.1.1`). The SDK is the signed public `v0.6.0+macos.arm64`
+(content `0a60afc9e65b0ab7e1d953ebfb247b7e4eccf435ea23b6f1b5eeaea89dd7ff32`), Host Tools
+`20261119.macos-aarch64.1`, zlib 1.4. As on Linux/aarch64, there is no CLI 0.6.0 and two CLI inputs ran separately.
+
+| CLI input | C/C++ workflow | Cancellation, install recovery, diagnostics | Terminal Ctrl-C, offline Doctor | zlib 1.4 port |
+| --- | --- | --- | --- | --- |
+| Published 0.5.0 (archive `ff3cceb9…242b`) | Pass | 19/19 | 2/2 | Refused (documented unsupported pair) |
+| Source `a3a2145` (stage 2 `7f2c5778…9229`) | Pass | 19/19 | 2/2 | Publish, cancel, verify and reuse pass |
+
+Published: `ci_release.py verify --production` checks the re-downloaded archive, runs the SDK-free version and pinned
+self Doctor, refuses a wrong resource pin, acquires the SDK with `publisher_authentication: signature_verified` and
+builds, tests, runs and warm-reuses the C and C++ projects. All three `port build zlib` probes stop at
+`recipe digest ... is not in the reviewed adapter table` before a build starts.
+
+Source: `ci_bootstrap.py` reports `CI PASS (macos-arm64)` with native suites 1093, 221, 114, 9, 156 and 425 checks.
+Stage 1 and stage 2 differ byte-wise; the driver's functional checks pass. `ci_integration.py ports` passes all five
+native port suites (40, 105, 41, 33 and 81 checks) with a pinned test-host Python 3.15 oracle. SIGINT during zlib
+configure and SIGTERM/SIGHUP during make return 130/143/129 and leave the lock, binding and empty port list. The
+rerun publishes `6b912e6d2bf62ab321dadf2cb251bcb4dfa3287b2163aff9546be938912310ce`; `port verify` passes and the next
+build reuses it.
+
+The probes are the macOS scripts of the 0.5.0 replay, with the SDK file names and manifest digest changed and the
+bound-rebuild cache assertion folded in. They are not the Linux replay tools, so the counts do not compare with the
+Linux table. The first published run failed its three install probes because the toolchain contract had not been
+downloaded beside the archive; it is retained and the rerun used a fresh directory. The port script's own recovery
+case read `port list` entries as objects and failed after the three cancellations passed; `port-recovery.py` then
+verified publish, list, verify and reuse. The isolated Seatbelt package replay was not repeated because the published
+bytes are unchanged. Evidence is in `out/acceptance-060-macos-20261210/`.
