@@ -540,3 +540,22 @@ each refusal writes nothing.
 
 Windows/arm64 only. No attempt failed and none is retained. The diagnostics ran unrestricted with a cleared environment (the isolation above is for SDK-free execution). The `.sdk.json` cases call the CLI directly; the editor is not involved. The probe is a retained binary, recorded by digest. No network namespace. The "current source" run uses a build of `main`, not a published artifact.
 Receipts are in the ignored local directories `cw/l1` (prepared tree), `cw/l1-sdkfree`, `cw/l1-diag` and `cw/l1-diag-cur`.
+
+## Linux/aarch64 Dev SDK 0.6.0 replay (2026-12-10)
+
+Ubuntu 26.04 Linux/aarch64, LLVM 21.1.8, in a fresh work tree prepared by `tools/replay_cancellation_linux.py prepare` from the repository pins at `b5f77e3`.
+The SDK is the signed public `v0.6.0+linux.arm64` (content `eaa0f9a61d8fe542aac80f8b42cf660d47631c74b930b067b5e5b422272498a0`), Host Tools `20261116.linux-aarch64.1`, zlib 1.4.
+No CLI 0.6.0 exists: the source version is 0.5.0, and two CLI inputs were exercised separately.
+
+| CLI input | Cancellation | Terminal Ctrl-C | Diagnostics | SDK-free execution |
+| --- | --- | --- | --- | --- |
+| Published 0.5.0 (archive `789a20e1…56dc`) | 47/60 | 3/3 | 23/24, 1 skipped | 17/17 |
+| Source `b5f77e3`, built by the hosted-CI driver (executable `d388cc95…a5f`) | 80/80 | 3/3 | 24/24, 1 skipped | 17/17 |
+
+All 13 failures of the published archive are `port build zlib` cases: it refuses SDK 0.6.0's zlib 1.4 recipe (`recipe digest ... is not in the reviewed adapter table`),
+the [documented unsupported pair](../compatibility.md#dev-sdk-060-adoption-exercised-combinations-d7-02-2026-12-10), so those cases never started a build. The other 38 cancellation cases pass.
+Its one diagnostics failure is the relative `cc` message that the source corrected in [#67](https://github.com/webos21/crt-cli/pull/67). The source build passes both.
+
+Source CLI: `ci_bootstrap.py` reports `CI PASS (linux-arm64)` (stage 1 builds the sources, native suites 1041, 221, 114, 156, 389 and 9 checks, stage 2 cold 22 executed, ELF audit with no imports),
+and `ci_integration.py ports` passes all five native port suites. Not covered: Windows cancellation, other hosts, a published CLI that supports zlib 1.4.
+Evidence is in `/home/cmjo/GitLocal/crt-cli-d7-linux-arm64-20261210/`.
