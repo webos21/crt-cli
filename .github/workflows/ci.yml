@@ -144,6 +144,9 @@ jobs:
       - name: Check CI pin review
         run: python -m unittest discover -s tools -p test_check_ci_pins.py
 
+      - name: Check the integration pin gates
+        run: python -m unittest discover -s tools -p test_ci_integration.py
+
       - name: Install LLVM 22.1.8 (Windows)
         if: matrix.host == 'win-x64'
         shell: pwsh

@@ -89,7 +89,7 @@ class PinTest(unittest.TestCase):
     def test_committed_pins_name_published_preview_bundles(self):
         root = Path(__file__).resolve().parent.parent / '.github/ci/integration-pins.json'
         pins = json.loads(root.read_text())
-        recipe = json.loads((Path(__file__).resolve().parent.parent / 'src/test/data/zlib.recipe.json').read_text())
+        recipe = json.loads((Path(__file__).resolve().parent.parent / 'src/test/data/zlib-1.4.recipe.json').read_text())
         self.assertEqual(pins['zlib_source']['sha256'], recipe['source']['sha256'])
         for host, os_name, arch in (('linux-x64', 'linux', 'x86_64'), ('linux-arm64', 'linux', 'aarch64'),
                                     ('macos-arm64', 'macos', 'aarch64'), ('win-x64', 'windows', 'x86_64'),
