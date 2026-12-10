@@ -13,6 +13,11 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-10
 
+### Replay the Dev SDK 0.6.0 on Linux/aarch64 with the published and the source CLI
+
+There is no CLI 0.6.0 (the source version is 0.5.0), so the signed `v0.6.0+linux.arm64` SDK ran with two CLI inputs. Published 0.5.0: terminal Ctrl-C 3/3, SDK-free execution 17/17, diagnostics 23/24 (the relative `cc` message predates the correction) and cancellation 47/60, where all 13 failures are `port build zlib` refused by its adapter table (the documented unsupported pair). Source `b5f77e3`: `ci_bootstrap.py` passes, the five port suites pass with zlib 1.4, cancellation 80/80, diagnostics 24/24 with 1 skipped. Not covered: Windows cancellation and the other hosts.
+[Record](docs/acceptance/lifecycle_acceptance.md#linuxaarch64-dev-sdk-060-replay-2026-12-10).
+
 ### Adopt the Dev SDK 0.6.0 pins with zlib 1.4 port support (D7-02, partial)
 
 The CLI accepts the reviewed zlib 1.4 recipe ([crt-cli#71](https://github.com/webos21/crt-cli/pull/71)), the five hosts pin the
