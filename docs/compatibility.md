@@ -27,7 +27,7 @@ unchanged. Host Tools take part only in the port suites.
 | Linux/x86_64 | `7c6ee50d6d2ea9005830d4a45a1311ed6230ee2e46b93f893479e40088ab3ad3` | `20261116.linux-x86_64.1`, `9bd3ddf1…192a` | Pass | 25/25 | Pass (local) |
 | Linux/aarch64 | `eaa0f9a61d8fe542aac80f8b42cf660d47631c74b930b067b5e5b422272498a0` | `20261116.linux-aarch64.1`, `2ea7bff5…b3c2` | Pass | 25/25 | Pass (local, [replay](acceptance/lifecycle_acceptance.md#linuxaarch64-dev-sdk-060-replay-2026-12-10)) |
 | macOS/arm64 | `0a60afc9e65b0ab7e1d953ebfb247b7e4eccf435ea23b6f1b5eeaea89dd7ff32` | `20261119.macos-aarch64.1`, `27fac5ef…07b8` | Pass | 26/26 | Pass (local, [replay](acceptance/lifecycle_acceptance.md#macosarm64-dev-sdk-060-replay-2026-12-10)) |
-| Windows/x64 | `51dcee3de97b73ecb314d3ff0b15baee7599de7dc005ce84adce60fc27da4461` | `20261119.windows-x86_64.1`, `cd6cb75e…7e00` | Pass | 30/30 | Not run |
+| Windows/x64 | `51dcee3de97b73ecb314d3ff0b15baee7599de7dc005ce84adce60fc27da4461` | `20261119.windows-x86_64.1`, `cd6cb75e…7e00` | Pass | 30/30 | Pass (local, [replay](acceptance/lifecycle_acceptance.md#windowsx64-dev-sdk-060-replay-2026-12-10)) |
 | Windows/arm64 | `6edf33f78239f4333a4a3c93a9737e8898421a936cb2eb142d2ad68addb5becf` | `20261119.windows-aarch64.1`, `6f7225ac…b6f1` | Pass | 30/30 | Not run |
 
 The Linux/x86_64 published-binary replay ran `ci_release.py verify` with the pins of #72 on Ubuntu 26.04 and LLVM 21.1.8:
@@ -36,7 +36,11 @@ archive `ebcc180b9eee9bcbf48734574df1995d2a4fdcc27754a37187c63d5ba4ccbf9f`, SDK 
 warm with 0 executed and 3 reused. The archive is the previously signature-verified public download; this command checks it
 against its `SHA256SUMS` file.
 
-**Unsupported:** published CLI 0.5.0 with SDK 0.6.0 refuses `port build zlib` (observed on Linux/x86_64; the refusal comes
+**Windows cancellation (Windows/x64, local, 2026-12-10).** A CLI built from `c9f0db4` against SDK 0.6.0 passes 36/36 cancellation cases when a CRT
+parent sends `SIGTERM` ([record](acceptance/lifecycle_acceptance.md#windowsx64-dev-sdk-060-replay-2026-12-10)). **Console Ctrl-C is not supported:** it ends the CLI and leaves the job's
+processes running. Host Tools `20261119` shells take no signal and end only by the group `SIGKILL`. Windows/arm64 is not covered; no release advertises Windows cancellation.
+
+**Unsupported:** published CLI 0.5.0 with SDK 0.6.0 refuses `port build zlib` (observed on Linux/x86_64 and Windows/x64; the refusal comes
 from the CLI's reviewed adapter table, see below). Port builds with SDK 0.6.0 need a CLI built from `main`.
 
 ## Port adapter entry for zlib 1.4 (Dev SDK 0.6.0, 2026-12-10)

@@ -590,3 +590,49 @@ downloaded beside the archive; it is retained and the rerun used a fresh directo
 case read `port list` entries as objects and failed after the three cancellations passed; `port-recovery.py` then
 verified publish, list, verify and reuse. The isolated Seatbelt package replay was not repeated because the published
 bytes are unchanged. Evidence is in `out/acceptance-060-macos-20261210/`.
+
+## Windows/x64 Dev SDK 0.6.0 replay (2026-12-10)
+
+Windows 11 Pro 10.0.26100 x64, LLVM 22.1.8, Windows SDK import libraries `10.0.26100.0/um/x64`. The SDK is the signed public `v0.6.0+windows.x64`
+(content `51dcee3de97b73ecb314d3ff0b15baee7599de7dc005ce84adce60fc27da4461`, manifest `5615fb81...a824`), Host Tools `20261119.windows-x86_64.1` (manifest `cd6cb75e...7e00`), zlib 1.4 (`02dd1597...a584`).
+As on Linux/aarch64 and macOS/arm64, there is no CLI 0.6.0 and two CLI inputs ran separately.
+
+### Published CLI 0.5.0 (D7-02)
+
+| Replay | Result |
+| --- | --- |
+| `ci_release.py verify --production` on the re-downloaded archive `d2216728...fc0e` | Pass: SDK-free version and pinned self Doctor, wrong resource pin refused, `sdk acquire` with `signature_verified`, C and C++ build (3 commands), test, run and warm reuse (0 executed, 3 reused); PE imports `kernel32.dll` and `api-ms-win-core-synch-l1-2-0.dll` only |
+| SDK-free execution under a restricted token (`replay_lifecycle_windows.py sdk-free`) | 16/16 (`results.json` `d62508c3...7ce60`) |
+| Missing-input diagnostics (`diagnostics`) | 37/39, and 40/42 with two installed SDKs; the two failures are the relative-path wording of the published archive (corrected in source, [#67](https://github.com/webos21/crt-cli/pull/67)) |
+| Install, tamper, interruption, recovery and concurrency (`replay_sdk_install_windows.py`) | 101/101 (`result.json` `0a1363ea...361ae`) |
+| `port build zlib` | Refused before a build starts: `recipe digest 0de5e398... is not in the reviewed adapter table`; the port store stays empty (the documented unsupported pair) |
+
+The installer driver first reported 99/101: it required an empty `.locks` directory, but the store keeps a `<content>.lock` file after use by design (since `6d335c3`; [D2-05](../../TODO.md)). The driver now accepts only lock files there (a lock directory or other entry still fails), and the earlier run is retained.
+
+### Source CLI and Windows cancellation (CRT SDK-04)
+
+The published 0.5.0 CLI built current source `c9f0db4` against the signed SDK 0.6.0 (`crt-cli.exe` `8cc51c66...1d81`). `tools/replay_cancellation_windows.py` drives it with two test tools:
+`tools/native/windows_signal_sender.c`, a CRT program built with the same SDK that spawns `crt-cli.exe`, waits until the job is running and sends one signal (the only way another process can signal it on Windows), and
+`tools/native/slow_compiler_windows.c`, a native stand-in for clang that waits during a compile. A case passes only if `crt-cli` exits 143, processes of the job were seen before the signal and none is left, and the project state is unchanged. **36/36** (`results.json` `d20ce465...c312`):
+
+| Running job at the signal | Cases | Time from `SIGTERM` to exit |
+| --- | --- | --- |
+| `run` of a C or C++ program built with SDK 0.6.0 (default action) | 2 | 32-33 ms: the program takes the signal itself |
+| `run` of a C program that ignores `SIGTERM` | 1 | 2.3 s: group `SIGKILL` after the 2 s grace |
+| `shell` jobs: a command, nested shells, a `trap` on `TERM`, a tree ignoring it | 4 | 2.2-2.5 s: after the grace; the `trap` handler did not run |
+| `build` canceled while compiling (C and C++, first and rebuild), no object file left, next build succeeds | 4 | 2.4-3.0 s: the compiler is native and takes no `SIGTERM` |
+| `port build zlib` canceled during configure and during make; nothing published, rerun publishes, `port verify` passes | 2 | 2.6 s (configure), 0.7 s (make) |
+
+The remaining checks are preparation builds, unchanged-state and recovery assertions. The Host Tools shells (`20261119`) predate CRT signal delivery: a direct `kill()` to them returns `ENOSYS`, so `crt-cli` ends them only by the group `SIGKILL`; a shell job's own `trap` therefore never runs.
+
+**What does not work (observations, not passes).**
+
+- **Console Ctrl-C leaves the job running.** With a positive control in the same console (a `ping.exe` that Ctrl-C ended with `0xC000013A`), `crt-cli.exe` was ended by Ctrl-C with the same status and the job's processes stayed: `mksh.exe` and `sleep` for a `shell` job, and the program for `run`.
+  CRT does not deliver console signals ([SIG-03](https://github.com/webos21/crt/blob/main/docs/design/windows_process_signals.md)), the default handler ends only the process, and the job runs in its own process group. **Do not describe Windows as supporting Ctrl-C cancellation.**
+- `SIGINT`, `SIGHUP` and `SIGQUIT` from another process fail with `ENOSYS`; only `SIGTERM` and `SIGKILL` can be sent.
+- `SIGKILL` of `crt-cli` alone was not exercised here.
+
+### Evidence and limits
+
+Windows/x64 only; Windows/arm64 and SDK-04 on arm64 are open. The sender is a CRT parent of `crt-cli`: nothing here shows what an editor, a terminal or a task runner does on Windows (VS Code's task termination was not exercised). Liveness is judged by process image paths in directories the run owns. The CLI under test is a source build, not a release.
+Evidence is in the ignored `out/windows-x64-sdk060-20261210/`, including the earlier driver attempts (a make-phase case that reused the item the configure case had published, and a console observation without a working control).

@@ -1,0 +1,454 @@
+#!/usr/bin/env python3
+"""Cancellation of a running crt-cli job on native Windows (CRT SDK-04), with the crt-cli.exe built by the signed Dev SDK under test.
+
+Test-host tooling, never a CLI runtime dependency. Windows has one way to signal another process: a CRT process may kill() its own
+unreaped CRT child. The sender (tools/native/windows_signal_sender.c, built with the same SDK) starts crt-cli.exe, waits until the
+job is demonstrably running, sends SIGTERM and waits. A case passes only if crt-cli exits 128+SIGTERM, no process of the job is left
+(and some were seen before the signal, so "none left" is not vacuous), and the project state is as it was.
+
+Console Ctrl-C and Ctrl-Break are not part of CRT's Windows signal delivery. They are observed separately and reported as
+observations, never as passes.
+
+Liveness is decided from process image paths under directories this run owns (the job's tools, the built programs, the CLI), not
+from command-line text, and only processes found that way are ever terminated by this harness.
+"""
+import argparse
+import ctypes
+import json
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from ctypes import wintypes as w
+from pathlib import Path
+
+results, observations = [], []
+GRACE_MS = 2000  # crt-cli's grace period before SIGKILL (src/main/process.cpp)
+
+
+def record(name, ok, detail=''):
+    results.append({'case': name, 'ok': bool(ok), 'detail': str(detail)[:700]})
+    print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else '  :: ' + str(detail)[:300]), flush=True)
+    return ok
+
+
+def observe(name, detail):
+    observations.append({'observation': name, 'detail': str(detail)[:700]})
+    print('NOTE ' + name + ': ' + str(detail)[:300], flush=True)
+
+
+# --- processes -----------------------------------------------------------------------------------------------------------------------------
+class ProcessEntry(ctypes.Structure):
+    _fields_ = [('size', w.DWORD), ('usage', w.DWORD), ('pid', w.DWORD), ('heap', ctypes.c_size_t), ('module', w.DWORD), ('threads', w.DWORD),
+                ('parent', w.DWORD), ('priority', w.LONG), ('flags', w.DWORD), ('exe', w.WCHAR * 260)]
+
+
+KERNEL = ctypes.WinDLL('kernel32', use_last_error=True)
+KERNEL.CreateToolhelp32Snapshot.restype = w.HANDLE
+KERNEL.OpenProcess.restype = w.HANDLE
+KERNEL.CloseHandle.argtypes = [w.HANDLE]
+KERNEL.QueryFullProcessImageNameW.argtypes = [w.HANDLE, w.DWORD, w.LPWSTR, ctypes.POINTER(w.DWORD)]
+KERNEL.TerminateProcess.argtypes = [w.HANDLE, w.UINT]
+
+
+def processes():
+    snapshot = KERNEL.CreateToolhelp32Snapshot(2, 0)
+    entry = ProcessEntry()
+    entry.size = ctypes.sizeof(entry)
+    found = []
+    more = KERNEL.Process32FirstW(w.HANDLE(snapshot), ctypes.byref(entry))
+    while more:
+        handle = KERNEL.OpenProcess(0x1000, False, entry.pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if handle:
+            buffer, size = ctypes.create_unicode_buffer(32768), w.DWORD(32768)
+            if KERNEL.QueryFullProcessImageNameW(handle, 0, buffer, ctypes.byref(size)):
+                found.append((entry.pid, Path(buffer.value)))
+            KERNEL.CloseHandle(handle)
+        more = KERNEL.Process32NextW(w.HANDLE(snapshot), ctypes.byref(entry))
+    KERNEL.CloseHandle(w.HANDLE(snapshot))
+    return found
+
+
+def terminate(pid):
+    handle = KERNEL.OpenProcess(0x0001, False, pid)
+    if handle:
+        KERNEL.TerminateProcess(handle, 1)
+        KERNEL.CloseHandle(handle)
+
+
+class Watch:
+    """The processes of the job: image path under an owned directory, or equal to an owned file. The sender is excluded."""
+
+    def __init__(self, roots, files):
+        self.roots = [str(Path(r).resolve()).lower() + os.sep for r in roots]
+        self.files = {str(Path(f).resolve()).lower() for f in files}
+
+    def running(self):
+        out = []
+        for pid, image in processes():
+            text = str(image).lower()
+            if text in self.files or any(text.startswith(r) for r in self.roots):
+                out.append((pid, image.name))
+        return out
+
+    def sweep(self):
+        for pid, _ in self.running():
+            terminate(pid)
+
+
+# --- the harness ----------------------------------------------------------------------------------------------------------------------------
+class Harness:
+    def __init__(self, a):
+        self.cli = Path(a.cli).resolve()
+        self.sender = Path(a.sender).resolve()
+        self.slow = Path(a.slowcc).resolve()
+        self.tools = Path(a.host_tools).resolve()
+        self.tools_sha = a.host_tools_sha256
+        self.zlib = Path(a.zlib).resolve()
+        self.sdk = a.sdk
+        self.home = Path(a.home).resolve()
+        self.llvm = Path(a.llvm_bin).resolve()
+        self.os_sdk = Path(a.os_sdk).resolve()
+        self.work = Path(a.work).resolve()
+        self.out = Path(a.out).resolve()
+        self.work.mkdir(parents=True, exist_ok=False)
+        self.out.mkdir(parents=True, exist_ok=False)
+        (self.work / 'tmp').mkdir()
+        self.watch = Watch([self.work, self.tools, self.slow.parent], [self.cli])
+        self.counter = 0
+        self.env = {'HOME': str(self.home), 'USERPROFILE': str(self.home), 'TEMP': str(self.work / 'tmp'), 'TMP': str(self.work / 'tmp'),
+                    'PATH': '', 'SystemRoot': os.environ['SystemRoot'], 'LC_ALL': 'C'}
+
+    def stem(self, label):
+        self.counter += 1
+        return self.out / ('%03d-%s' % (self.counter, ''.join(c if c.isalnum() else '-' for c in label)[:60]))
+
+    def cli_run(self, label, *args, timeout=900):
+        base = self.stem(label)
+        done = subprocess.run([str(self.cli), '--json', *map(str, args)], capture_output=True, env=self.env, cwd=self.work, timeout=timeout)
+        base.with_suffix('.out').write_bytes(done.stdout)
+        base.with_suffix('.err').write_bytes(done.stderr)
+        try:
+            data = json.loads(done.stdout.decode('utf-8', 'replace'))
+        except ValueError:
+            data = {'ok': False, 'data': {'message': done.stdout.decode('utf-8', 'replace')[:300] + done.stderr.decode('utf-8', 'replace')[-300:]}}
+        return done.returncode, data
+
+    def signal_run(self, label, ready, args, signal='TERM', delay_ms=300, limit=30, make_ready=None):
+        """Start crt-cli under the sender. Returns the sender's record, the processes seen before the signal and the survivors."""
+        base = self.stem(label)
+        result = base.with_suffix('.signal.json')
+        Path(ready).unlink(missing_ok=True)
+        argv = [str(self.sender), str(result), str(ready), signal, str(delay_ms), str(limit), str(self.cli), '--json', *map(str, args)]
+        seen = {}
+        with base.with_suffix('.out').open('wb') as so, base.with_suffix('.err').open('wb') as se:
+            proc = subprocess.Popen(argv, stdout=so, stderr=se, env=self.env, cwd=self.work)
+            stop = threading.Event()
+
+            def sample():
+                while not stop.is_set():
+                    for pid, name in self.watch.running():
+                        seen[pid] = name
+                    if make_ready is not None and not Path(ready).exists() and make_ready(seen, self.watch.running()):
+                        Path(ready).write_text('ready', encoding='utf-8')
+                    time.sleep(0.05)
+
+            thread = threading.Thread(target=sample)
+            thread.start()
+            try:
+                proc.wait(timeout=1200)
+            finally:
+                stop.set()
+                thread.join()
+                if proc.poll() is None:
+                    proc.kill()
+        time.sleep(1.5)
+        left = self.watch.running()
+        data = json.loads(result.read_text(encoding='utf-8')) if result.is_file() else {'exited': False, 'signal_sent': 0, 'ready_seen': False}
+        data['during'] = sorted(set(seen.values()))
+        data['left'] = sorted(set(name for _, name in left))
+        result.write_text(json.dumps(data, indent=1), encoding='utf-8')
+        if left:
+            self.watch.sweep()
+        return data
+
+    def new_project(self, name, language, cc=None, cxx=None):
+        project = self.work / 'projects 한글' / name
+        project.parent.mkdir(exist_ok=True)
+        code, data = self.cli_run('new-' + name, 'new', project, '--language', language)
+        assert code == 0, data
+        config = {'format': 0, 'sdk': self.sdk, 'cc': (cc or self.llvm / 'clang.exe').as_posix(), 'cxx': (cxx or self.llvm / 'clang++.exe').as_posix(),
+                  'linker': (self.llvm / 'ld.lld.exe').as_posix(), 'ar': (self.llvm / 'llvm-ar.exe').as_posix(), 'os_sdk': self.os_sdk.as_posix()}
+        (project / '.sdk.json').write_text(json.dumps(config), encoding='utf-8')
+        return project
+
+
+def state(project):
+    out = []
+    for name in ('crt.lock', '.crt/local.json'):
+        path = project / name
+        out.append(path.read_bytes() if path.is_file() else None)
+    return out
+
+
+def verdict(data, extra=True, fast=None):
+    """The common conditions of a cancellation case; `fast` also bounds the time from the signal to the exit."""
+    ok = (data.get('ready_seen') and data.get('signal_sent') == 15 and data.get('send_errno') == 0 and data.get('exited')
+          and data.get('exit_status') == 143 and data.get('during') and not data.get('left') and extra)
+    if fast is True:
+        ok = ok and data.get('ms_after_signal', 10 ** 9) < GRACE_MS
+    if fast is False:
+        ok = ok and GRACE_MS <= data.get('ms_after_signal', 0) < GRACE_MS + 8000
+    return ok
+
+
+def detail(data):
+    return {k: data.get(k) for k in ('exit_status', 'send_errno', 'ms_after_signal', 'during', 'left', 'ready_seen')}
+
+
+# --- cases ---------------------------------------------------------------------------------------------------------------------------------
+def shell_cases(h):
+    sources = h.work / 'shell scripts 한글'
+    sources.mkdir()
+    handled = sources / 'handled'
+    cases = [
+        ('a shell command that takes the default SIGTERM', "/system/bin/sleep 60\n"),
+        ('nested shells', "/system/bin/sh -c '/system/bin/sleep 60; :'\n"),
+        ('a shell that traps SIGTERM', "trap 'printf handled > \"%s\"; exit 0' TERM\n/system/bin/sleep 60\n:\n" % handled.as_posix()),
+        ('a shell tree that ignores SIGTERM', "trap '' TERM\n/system/bin/sleep 60\n:\n"),
+    ]
+    for index, (label, body) in enumerate(cases):
+        ready = sources / ('ready%d' % index)
+        script = sources / ('job%d.sh' % index)
+        script.write_text("printf ready > '%s'\n%s" % (ready.as_posix(), body), encoding='utf-8', newline='\n')
+        handled.unlink(missing_ok=True)
+        data = h.signal_run('shell-%d' % index, ready, ['shell', '--host-tools', h.tools, '--host-tools-sha256', h.tools_sha, '--work-root',
+                                                        h.work / ('shell job %d' % index), '--script', script, '--directory', sources, '--timeout', '120'])
+        record('shell, %s: exit 143 and nothing left' % label, verdict(data), detail(data))
+        observe('shell, %s: time to exit and handler' % label, {'ms_after_signal': data.get('ms_after_signal'), 'handler_ran': handled.is_file()})
+
+
+APPS = {
+    'c': ('#include <signal.h>\n#include <stdio.h>\n#include <unistd.h>\nint main(void) {\n  %s'
+          'FILE* f = fopen("%s", "w"); if (f) { fputs("ready", f); fclose(f); }\n  for (;;) sleep(1);\n}\n'),
+    'cxx': ('#include <csignal>\n#include <cstdio>\n#include <string>\n#include <unistd.h>\nint main() {\n  %s'
+            'std::string path = "%s";\n  std::FILE* f = std::fopen(path.c_str(), "w"); if (f) { std::fputs("ready", f); std::fclose(f); }\n  for (;;) sleep(1);\n}\n'),
+}
+
+
+def run_cases(h):
+    for language in ('c', 'cxx'):
+        for label, ignores in (('takes the default action', False), ('ignores SIGTERM', True)):
+            if language == 'cxx' and ignores:
+                continue
+            name = 'run_%s_%s' % (language, 'ignore' if ignores else 'default')
+            project = h.new_project(name, language)
+            ready = h.work / (name + '.ready')
+            source = project / 'src' / 'main' / ('main.c' if language == 'c' else 'main.cpp')
+            ignore = ('signal(SIGTERM, SIG_IGN);\n  ' if language == 'c' else 'std::signal(SIGTERM, SIG_IGN);\n  ') if ignores else ''
+            source.write_text(APPS[language] % (ignore, ready.as_posix()), encoding='utf-8')
+            code, data = h.cli_run('build-' + name, 'build', '--project', project)
+            if not record('run, %s %s program: preparation build' % (language, label), code == 0, data.get('data', {}).get('message', '')):
+                continue
+            before = state(project)
+            data = h.signal_run(name, ready, ['run', '--project', project])
+            record('run, a %s program that %s: exit 143, %s, nothing left' % (language, label, 'only after the grace period' if ignores else 'before the grace period'),
+                   verdict(data, state(project) == before, fast=not ignores), detail(data))
+
+
+def build_cases(h):
+    for language in ('c', 'cxx'):
+        for mode in ('first', 'rebuild'):
+            label = '%s build canceled while compiling (%s)' % (mode, language)
+            slow = h.work / ('slow %s %s' % (language, mode))
+            slow.mkdir()
+            for name, real in (('clang.exe', 'clang.exe'), ('clang++.exe', 'clang++.exe')):
+                shutil.copy2(h.slow, slow / name)
+                (slow / (name + '.real')).write_text((h.llvm / real).as_posix() + '\n', encoding='utf-8')
+            wrapper = slow / ('clang.exe' if language == 'c' else 'clang++.exe')
+            hold, alive = Path(str(wrapper) + '.hold'), Path(str(wrapper) + '.alive')
+            h.watch.roots.append(str(slow.resolve()).lower() + os.sep)
+            project = h.new_project('build_%s_%s' % (language, mode), language, cc=slow / 'clang.exe', cxx=slow / 'clang++.exe')
+            if mode == 'rebuild':
+                code, data = h.cli_run('prepare-' + label, 'build', '--project', project)
+                if not record(label + ': preparation build', code == 0, data.get('data', {}).get('message', '')):
+                    continue
+                source = project / 'src' / 'main' / ('main.c' if language == 'c' else 'main.cpp')
+                source.write_text(source.read_text(encoding='utf-8') + '\n/* changed for the rebuild */\n', encoding='utf-8')
+            before = state(project)
+            hold.write_text('hold', encoding='utf-8')
+            data = h.signal_run(label, alive, ['build', '--project', project], delay_ms=500)
+            hold.unlink(missing_ok=True)
+            record(label + ': exit 143 after the grace period (a native compiler takes no SIGTERM), compiler gone, state unchanged',
+                   verdict(data, state(project) == before, fast=False) and wrapper.name in data.get('during', []), detail(data))
+            if mode == 'first':
+                objects = sorted(str(p.relative_to(project)) for p in (project / 'out').rglob('*.o')) if (project / 'out').exists() else []
+                record(label + ': no object file was written', not objects, objects)
+            code, data2 = h.cli_run('recover-' + label, 'build', '--project', project)
+            record(label + ': the next build succeeds', code == 0, data2.get('data', {}).get('message', ''))
+
+
+def port_cases(h):
+    base_home = h.home
+    for phase in ('configure', 'make'):
+        label = 'port build zlib canceled during %s' % phase
+        # Each phase gets a port store of its own: a published item with the same key would be reused without building anything.
+        h.home = h.work / ('home ' + phase)
+        shutil.copytree(base_home / '.crt', h.home / '.crt', symlinks=True, ignore=shutil.ignore_patterns('ports'))
+        h.env.update(HOME=str(h.home), USERPROFILE=str(h.home))
+        project = h.new_project('port_' + phase, 'c')
+        code, data = h.cli_run('prepare-' + label, 'build', '--project', project)
+        if not record(label + ': the project binds', code == 0, data.get('data', {}).get('message', '')):
+            continue
+        before = state(project)
+        code, listed = h.cli_run('list-before-' + label, 'port', 'list')
+        before_items = listed.get('data', {}).get('items')
+        ready = h.work / ('port-%s.ready' % phase)
+        first = {}
+
+        def make_ready(seen, running, phase=phase, first=first):
+            names = {n.lower() for _, n in running}
+            tools = 'mksh.exe' in names
+            if phase == 'configure':
+                if tools and 'make.exe' not in names:
+                    first.setdefault('t', time.time())
+                    return time.time() - first['t'] > 4
+                return False
+            if 'make.exe' in names:
+                first.setdefault('t', time.time())
+                return time.time() - first['t'] > 2
+            return False
+
+        data = h.signal_run(label, ready, ['port', 'build', 'zlib', '--archive', h.zlib, '--host-tools', h.tools, '--host-tools-sha256', h.tools_sha,
+                                           '--project', project], delay_ms=0, limit=60, make_ready=make_ready)
+        phase_seen = 'make.exe' in [n.lower() for n in data.get('during', [])]
+        record(label + ': exit 143, nothing left', verdict(data) and (phase_seen if phase == 'make' else True), detail(data))
+        record(label + ': the project binding is unchanged', state(project) == before)
+        code, listed = h.cli_run('list-after-' + label, 'port', 'list')
+        items = listed.get('data', {}).get('items')
+        record(label + ': nothing new is published', code == 0 and items == before_items, {'before': before_items, 'after': items})
+        code, built = h.cli_run('rerun-' + label, 'port', 'build', 'zlib', '--archive', h.zlib, '--host-tools', h.tools, '--host-tools-sha256', h.tools_sha, '--project', project)
+        item = built.get('data', {}).get('item') or built.get('data', {}).get('key')
+        record(label + ': the rerun publishes into the store', code == 0 and bool(built.get('ok')), built.get('data', {}).get('message', str(item)))
+        code, listed = h.cli_run('list-final-' + label, 'port', 'list')
+        keys = [x if isinstance(x, str) else x.get('key') or x.get('build_key') for x in listed.get('data', {}).get('items', [])]
+        record(label + ': the store lists the published item', code == 0 and bool(keys), keys)
+        if keys:
+            code, verified = h.cli_run('verify-' + label, 'port', 'verify', keys[-1], '--project', project)
+            record(label + ': port verify passes', code == 0, verified.get('data', {}).get('message', ''))
+    h.home = base_home
+    h.env.update(HOME=str(base_home), USERPROFILE=str(base_home))
+
+
+def unsupported_signal_observations(h):
+    sources = h.work / 'unsupported'
+    sources.mkdir()
+    for name in ('INT', 'HUP', 'QUIT'):
+        ready = sources / (name + '.ready')
+        script = sources / (name + '.sh')
+        script.write_text("printf ready > '%s'\n/system/bin/sleep 6\n" % ready.as_posix(), encoding='utf-8', newline='\n')
+        data = h.signal_run('unsupported-' + name, ready, ['shell', '--host-tools', h.tools, '--host-tools-sha256', h.tools_sha, '--work-root',
+                                                          h.work / ('unsupported job ' + name), '--script', script, '--directory', sources], signal=name, limit=40)
+        observe('SIG%s from another process' % name, detail(data))
+
+
+# The console test runs in a hidden console of its own: crt-cli and its children are attached to it, and CTRL_C_EVENT goes to every
+# process of that console, as a keypress does. The helper itself ignores Ctrl-C only after it has started crt-cli.
+CONSOLE_HELPER = '''
+import ctypes, json, os, subprocess, sys, time
+config = json.load(open(sys.argv[1], encoding='utf-8'))
+kernel = ctypes.WinDLL('kernel32')
+# Ctrl-C handling may be switched off by whatever started this harness, and children inherit that. Switch it on before starting anything.
+kernel.SetConsoleCtrlHandler(None, False)
+# Positive control: an ordinary native console program of the same console, which Ctrl-C must end.
+control = subprocess.Popen([os.path.join(os.environ['SystemRoot'], 'System32', 'ping.exe'), '-n', '60', '127.0.0.1'], stdout=subprocess.DEVNULL)
+proc = subprocess.Popen(config['argv'], env=config['env'], cwd=config['cwd'], stdout=open(config['out'], 'wb'), stderr=subprocess.STDOUT)
+deadline = time.time() + 120
+while time.time() < deadline and not os.path.exists(config['ready']):
+    time.sleep(0.05)
+time.sleep(0.5)
+kernel.SetConsoleCtrlHandler(None, True)
+sent = bool(kernel.GenerateConsoleCtrlEvent(config['event'], 0))
+try:
+    code = proc.wait(timeout=20)
+except subprocess.TimeoutExpired:
+    code = None
+try:
+    control_code = control.wait(timeout=10)
+except subprocess.TimeoutExpired:
+    control_code = None
+    control.kill()
+json.dump({'ready': os.path.exists(config['ready']), 'sent': sent, 'exit': code, 'control_ended_by_ctrl_c': control_code is not None, 'control_exit': control_code},
+          open(config['result'], 'w', encoding='utf-8'))
+'''
+
+
+def console_observations(h):
+    sources = h.work / 'console'
+    sources.mkdir()
+    helper = sources / 'helper.py'
+    helper.write_text(CONSOLE_HELPER, encoding='utf-8')
+    script = sources / 'job.sh'
+    ready = sources / 'ready'
+    script.write_text("printf ready > '%s'\n/system/bin/sleep 30\n" % ready.as_posix(), encoding='utf-8', newline='\n')
+    app = h.new_project('console_app', 'c')
+    app_ready = sources / 'app.ready'
+    (app / 'src' / 'main' / 'main.c').write_text(APPS['c'] % ('', app_ready.as_posix()), encoding='utf-8')
+    code, data = h.cli_run('build-console-app', 'build', '--project', app)
+    assert code == 0, data
+    jobs = [('a shell job', ready, ['shell', '--host-tools', str(h.tools), '--host-tools-sha256', h.tools_sha, '--work-root', str(h.work / 'console job'),
+                                    '--script', str(script), '--directory', str(sources), '--timeout', '60']),
+            ('a run of a C program', app_ready, ['run', '--project', str(app)])]
+    for index, (label, marker, args) in enumerate(jobs):
+        marker.unlink(missing_ok=True)
+        config = {'argv': [str(h.cli), '--json', *args], 'env': h.env, 'cwd': str(h.work), 'out': str(h.out / ('console-%d.out' % index)), 'ready': str(marker),
+                  'result': str(h.out / ('console-%d.json' % index)), 'event': 0}
+        path = sources / ('config-%d.json' % index)
+        path.write_text(json.dumps(config), encoding='utf-8')
+        startup = subprocess.STARTUPINFO()
+        startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        startup.wShowWindow = 0
+        proc = subprocess.Popen([sys.executable, str(helper), str(path)], creationflags=subprocess.CREATE_NEW_CONSOLE, startupinfo=startup)
+        try:
+            proc.wait(timeout=200)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+        time.sleep(3)
+        left = h.watch.running()
+        result = json.loads(Path(config['result']).read_text(encoding='utf-8')) if Path(config['result']).is_file() else {}
+        result['left'] = sorted(set(n for _, n in left))
+        observe('console Ctrl-C while %s runs' % label, result)
+        h.watch.sweep()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    for name in ('cli', 'sender', 'slowcc', 'host-tools', 'host-tools-sha256', 'zlib', 'sdk', 'home', 'llvm-bin', 'os-sdk', 'work', 'out'):
+        parser.add_argument('--' + name, required=True)
+    parser.add_argument('--groups', nargs='+', choices=('shell', 'run', 'build', 'port', 'unsupported', 'console'),
+                        default=['shell', 'run', 'build', 'port', 'unsupported', 'console'])
+    a = parser.parse_args()
+    if os.name != 'nt':
+        parser.error('requires native Windows')
+    h = Harness(a)
+    try:
+        if h.watch.running():
+            raise SystemExit('processes of the owned directories are already running; use fresh directories')
+        groups = {'shell': shell_cases, 'run': run_cases, 'build': build_cases, 'port': port_cases,
+                  'unsupported': unsupported_signal_observations, 'console': console_observations}
+        for name in a.groups:
+            groups[name](h)
+    finally:
+        h.watch.sweep()
+    summary = {'passed': bool(results) and all(r['ok'] for r in results), 'cases': results, 'observations': observations,
+               'cli': str(h.cli), 'sender': str(h.sender), 'sdk': h.sdk, 'host_tools_manifest_sha256': h.tools_sha, 'groups': a.groups}
+    (h.out / 'results.json').write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding='utf-8')
+    print('%d/%d cases passed, %d observations' % (sum(r['ok'] for r in results), len(results), len(observations)))
+    return 0 if summary['passed'] else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

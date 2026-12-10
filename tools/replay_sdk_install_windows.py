@@ -41,6 +41,13 @@ def tree(path):
     return sorted(str(p.relative_to(path)) for p in Path(path).rglob('*')) if Path(path).exists() else []
 
 
+def idle(store):
+    """Nothing in flight: no staging, and .locks holds only lock files. The store keeps a `<content>.lock` file after use by design, so
+    removing it cannot race a live holder; a lock directory or any other entry would be a leftover."""
+    locks = Path(store) / '.locks'
+    return not tree(Path(store) / '.staging') and all(p.is_file() and p.suffix == '.lock' for p in (locks.iterdir() if locks.is_dir() else []))
+
+
 def published(store):
     return sorted(p.name for p in Path(store).iterdir() if not p.name.startswith('.')) if Path(store).exists() else []
 
@@ -173,7 +180,7 @@ def main():
     run('install from release manifest', install_tail(store),
         check=lambda r: r['data']['identity']['content_sha256'] == asset['install']['content_sha256'] and not r['data']['already_installed'])
     entries = published(store)
-    results.append({'case': 'exactly one SDK directory, bookkeeping empty', 'passed': len(entries) == 1 and not tree(store / '.staging') and not tree(store / '.locks'), 'detail': str(entries)})
+    results.append({'case': 'exactly one SDK directory, bookkeeping empty', 'passed': len(entries) == 1 and idle(store), 'detail': str(entries)})
     sdk_dir = entries[0] if entries else ''
     run('list', ['sdk', 'list', '--store', store], check=lambda r: [e['directory'] for e in r['data']['sdks']] == entries)
     run('verify', ['sdk', 'verify', sdk_dir, '--store', store], check=lambda r: r['data']['verified'])
@@ -345,7 +352,7 @@ def main():
     results.append({'case': 'concurrent installs: one new, one already installed',
                     'passed': len(installed) == 2 and all(type(value) is bool for value in installed) and sorted(installed) == [False, True],
                     'detail': str(installed)})
-    results.append({'case': 'concurrent installs: one SDK, bookkeeping empty', 'passed': published(s) == [sdk_dir] and not tree(s / '.staging') and not tree(s / '.locks'), 'detail': str(tree(s)[:4])})
+    results.append({'case': 'concurrent installs: one SDK, bookkeeping empty', 'passed': published(s) == [sdk_dir] and idle(s), 'detail': str(tree(s)[:4])})
     save()
 
     # 8. A store that the run SID may only read fails cleanly (the orchestrator created the directory and set its ACL).

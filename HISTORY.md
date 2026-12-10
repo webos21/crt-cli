@@ -13,6 +13,12 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-10
 
+### Replay the Dev SDK 0.6.0 on Windows/x64 and test cancellation (CRT SDK-04)
+
+Published CLI 0.5.0 with the signed `v0.6.0+windows.x64` SDK passes the C/C++ workflow, SDK-free execution (16/16), diagnostics (37/39, the two known relative-path wording cases) and the installer replay (101/101), and refuses `port build zlib` as documented. A CLI built from `c9f0db4` against the same SDK passes 36/36 cancellation cases with the new
+`tools/replay_cancellation_windows.py`, a CRT signal sender and a slow native compiler: `run` programs end in about 32 ms, shells and compilers after the 2 s grace, nothing is left and state is unchanged. **Console Ctrl-C does not cancel:** it ends the CLI and leaves the job's processes. The installer driver was updated for the lock file the store keeps by design.
+Windows/arm64 is open. [Record](docs/acceptance/lifecycle_acceptance.md#windowsx64-dev-sdk-060-replay-2026-12-10).
+
 ### Replay the Dev SDK 0.6.0 on macOS/arm64 with the published and the source CLI
 
 Published 0.5.0 acquires the signed `v0.6.0+macos.arm64` SDK and passes the C/C++ workflow, 19 cancellation,
