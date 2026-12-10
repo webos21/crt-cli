@@ -11,6 +11,17 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 [November](docs/history/HISTORY-2026-11.md) are summarized in the
 [monthly archive](docs/history/README.md), with original Git records.
 
+## 2026-12-10
+
+### Adopt the Dev SDK 0.6.0 pins with zlib 1.4 port support (D7-02, partial)
+
+The CLI accepts the reviewed zlib 1.4 recipe ([crt-cli#71](https://github.com/webos21/crt-cli/pull/71)), the five hosts pin the
+signed Dev SDK `v0.6.0` ([crt-cli#72](https://github.com/webos21/crt-cli/pull/72)), and the integration pin test compares
+against the 1.4 recipe and now runs in required CI ([crt-cli#73](https://github.com/webos21/crt-cli/pull/73)). The source-built
+CLI passes the native workflow and port suites on all five hosts. Published CLI 0.5.0 passes C/C++ on Linux x64 and does not
+support `port build zlib` with this SDK. The published replay on the other four hosts remains open in [TODO](TODO.md).
+[Record](docs/compatibility.md#dev-sdk-060-adoption-exercised-combinations-d7-02-2026-12-10).
+
 ## 2026-12-02
 
 ### Close the standalone CLI 0.5.0 release queue

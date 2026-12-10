@@ -2469,3 +2469,40 @@ and installed-content digest were compared with that host's producer qualificati
 
 `python3 tools/check_ci_pins.py` against the published bytes reported `OK` for `linux-arm64`, `linux-x64`, `macos-arm64`, `win-arm64` and `win-x64`. The tool suites `test_ci_bootstrap`, `test_ci_release`, `test_ci_integration`,
 `test_check_ci_pins`, `test_release_signing` and `test_publisher_signature` pass locally. Native results on the four hosts come only from the hosted `CI gate`, integration and release runs; this section claims none.
+
+## Dev SDK 0.6.0 pin promotion (2026-12-10)
+
+All five SDK pins move to the signed public `v0.6.0` releases and the integration zlib source to `zlib-1.4.tar.gz`
+(`02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584`, 1,507,140 bytes) in
+[crt-cli#72](https://github.com/webos21/crt-cli/pull/72), after the recipe support in
+[crt-cli#71](https://github.com/webos21/crt-cli/pull/71). The producer release record is
+[CRT Dev SDK 0.6.0](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#dev-sdk-060-public-releases-r06-03-r06-04-2026-12-10).
+`python3 tools/check_ci_pins.py` against the published bytes reported `OK` for `linux-arm64`, `linux-x64`, `macos-arm64`,
+`win-arm64` and `win-x64`.
+
+The push run on `main` at `5b158b1` ([48501075831](https://github.com/webos21/crt-cli/actions/runs/48501075831)) passed all six
+native legs and the `CI gate`; each acquired its SDK with `publisher_authentication: signature_verified`.
+
+| Leg | native | archive | sdk-store | store-lock | port-recipe | editor |
+| --- | --- | --- | --- | --- | --- | --- |
+| linux-x64, linux-x64-ubuntu2404, linux-arm64 | 1041 | 221 | 114 | 9 | 156 | 389 |
+| macos-arm64 | 1093 | 221 | 114 | 9 | 156 | 425 |
+| win-x64 | 1113 | 214 | 113 | 9 | 156 | 424 |
+| win-arm64 | 1126 | 214 | 113 | 9 | 156 | 432 |
+
+**Failed first integration run.** [48501102699](https://github.com/webos21/crt-cli/actions/runs/48501102699) on the same commit:
+redirect passed on five hosts, all five `pins` jobs failed 1 of 45 tests and the `ports` jobs were skipped. The test compared
+the zlib source pin with the 1.3.1 recipe fixture, and `ci.yml` did not run that file, so the pin pull request passed.
+[crt-cli#73](https://github.com/webos21/crt-cli/pull/73) compares with the 1.4 fixture and adds the file to the required matrix.
+
+**Passing integration run.** [48504351249](https://github.com/webos21/crt-cli/actions/runs/48504351249) on `ab0a6aa` (the tree
+merged as `3c9a172`) passed all 15 jobs: redirect 54/54 on each host, and the port suites below with Host Tools unchanged.
+
+| Host | Port cases | build / store / oracle / command / project checks |
+| --- | --- | --- |
+| linux-x64, linux-arm64 | 25/25 | 35 / 90 / 23 / 33 / 82 |
+| macos-arm64 | 26/26 | 40 / 105 / 41 / 33 / 81 |
+| win-x64, win-arm64 | 30/30 | 36 / 97 / 21 / 33 / 83 |
+
+The published CLI 0.5.0 replay with this SDK is recorded in
+[compatibility](../compatibility.md#dev-sdk-060-adoption-exercised-combinations-d7-02-2026-12-10).

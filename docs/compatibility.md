@@ -11,6 +11,34 @@ the [request/handoff record](crt_host_tools_publication_request.md#macoswindows-
 prerequisite from consumer adoption. The per-host records below retain their exact scope: closing the request neither promotes integration
 pins nor closes hosted jobs, Windows/arm64 D1 (31/32), or private-DLL qualification. No format or runtime contract changes here.
 
+## Dev SDK 0.6.0 adoption: exercised combinations (D7-02, 2026-12-10)
+
+The five host pins moved to the signed public Dev SDK `v0.6.0+<os>.<architecture>` releases (producer CRT
+`18efe628a15da038da3ed28c91944693001b223f`) and the integration zlib source to 1.4
+([crt-cli#72](https://github.com/webos21/crt-cli/pull/72)). Bootstrap Preview, Host Tools and publisher pins are unchanged.
+[CI acceptance](acceptance/ci_acceptance.md#dev-sdk-060-pin-promotion-2026-12-10) owns the runs and counts.
+
+Two CLI inputs are recorded separately. **Source CLI**: the repository's sources built natively by hosted CI and Integration.
+**Published 0.5.0**: the signed release archives of the [five-host 0.5.0 table](#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02),
+unchanged. Host Tools take part only in the port suites.
+
+| Host | SDK content SHA-256 | Host Tools, manifest SHA-256 | Source CLI C/C++ | Source CLI port cases | Published 0.5.0 C/C++ |
+| --- | --- | --- | --- | --- | --- |
+| Linux/x86_64 | `7c6ee50d6d2ea9005830d4a45a1311ed6230ee2e46b93f893479e40088ab3ad3` | `20261116.linux-x86_64.1`, `9bd3ddf1…192a` | Pass | 25/25 | Pass (local) |
+| Linux/aarch64 | `eaa0f9a61d8fe542aac80f8b42cf660d47631c74b930b067b5e5b422272498a0` | `20261116.linux-aarch64.1`, `2ea7bff5…b3c2` | Pass | 25/25 | Not run |
+| macOS/arm64 | `0a60afc9e65b0ab7e1d953ebfb247b7e4eccf435ea23b6f1b5eeaea89dd7ff32` | `20261119.macos-aarch64.1`, `27fac5ef…07b8` | Pass | 26/26 | Not run |
+| Windows/x64 | `51dcee3de97b73ecb314d3ff0b15baee7599de7dc005ce84adce60fc27da4461` | `20261119.windows-x86_64.1`, `cd6cb75e…7e00` | Pass | 30/30 | Not run |
+| Windows/arm64 | `6edf33f78239f4333a4a3c93a9737e8898421a936cb2eb142d2ad68addb5becf` | `20261119.windows-aarch64.1`, `6f7225ac…b6f1` | Pass | 30/30 | Not run |
+
+The Linux/x86_64 published-binary replay ran `ci_release.py verify` with the pins of #72 on Ubuntu 26.04 and LLVM 21.1.8:
+archive `ebcc180b9eee9bcbf48734574df1995d2a4fdcc27754a37187c63d5ba4ccbf9f`, SDK acquired with
+`publisher_authentication: signature_verified`, C and C++ projects build cold with 3 executed commands, test, run and rebuild
+warm with 0 executed and 3 reused. The archive is the previously signature-verified public download; this command checks it
+against its `SHA256SUMS` file.
+
+**Unsupported:** published CLI 0.5.0 with SDK 0.6.0 refuses `port build zlib` (observed on Linux/x86_64; the refusal comes
+from the CLI's reviewed adapter table, see below). Port builds with SDK 0.6.0 need a CLI built from `main`.
+
 ## Port adapter entry for zlib 1.4 (Dev SDK 0.6.0, 2026-12-10)
 
 Dev SDK `v0.6.0` (CRT `18efe628`) moved its `porting/recipes/zlib.json` to zlib 1.4 (SHA-256

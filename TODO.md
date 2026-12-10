@@ -52,6 +52,11 @@ under an active tranche only to make its execution order legible.
   five existing hosts, and record the exact exercised SDK, CLI and Host Tools
   combinations in [compatibility](docs/compatibility.md). The broader D7-02
   scope remains Planned; this does not require a new CLI release.
+  The pins are adopted and the source-built CLI passes the native workflow and
+  port suites on all five hosts; published CLI 0.5.0 passes on Linux x64
+  ([record](docs/compatibility.md#dev-sdk-060-adoption-exercised-combinations-d7-02-2026-12-10)).
+  Remaining: the published 0.5.0 replay on Linux arm64, macOS arm64, Windows x64
+  and Windows arm64.
 - [ ] **Windows cancellation (CRT SDK-04)** Prepare the native replay tool
   before SDK publication. After adoption, build `crt-cli.exe` with the signed
   SDK and verify cancellation of a running job and no surviving child
