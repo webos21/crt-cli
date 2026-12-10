@@ -66,7 +66,9 @@ int main() {
     const std::string host_os = native_target().at("os").get<std::string>();
     const bool darwin = host_os == "macos";
     const bool windows = host_os == "windows";
-    auto recipe = parse_port_recipe(read_text(fs::path(__FILE__).parent_path() / "data" / "zlib.recipe.json"), host_os);
+    auto toolchain = Toolchain::load(project);
+    auto recipe = parse_port_recipe(read_text(toolchain.sdk / "porting/recipes/zlib.json"), host_os);
+    const std::string shared_name = darwin ? "lib/libz." + recipe.version + ".dylib" : "lib/libz.so." + recipe.version;
     check(file_sha256(archive) == recipe.source.sha256, "the supplied archive is the recipe's pinned source");
 
     const char* temporary = std::getenv("TMPDIR") ? std::getenv("TMPDIR") : "/tmp";
@@ -79,7 +81,6 @@ int main() {
     fs::create_directory(pristine);
     extract_archive(archive, pristine);
 
-    auto toolchain = Toolchain::load(project);
     auto tools = HostTools::load(bundle, pin);
     auto sdk_before = inventory(toolchain.sdk);
 
@@ -179,18 +180,18 @@ int main() {
 
     if (windows) {
         // ---- 3. PE identity of the shared object ---------------------------------------------------------------------------
-        auto pe_ours = read_pe_image(native.prefix / "lib/libz.so.1.3.1"), pe_theirs = read_pe_image(oracle_prefix / "lib/libz.so.1.3.1");
+        auto pe_ours = read_pe_image(native.prefix / shared_name), pe_theirs = read_pe_image(oracle_prefix / shared_name);
         check(pe_ours && pe_theirs && pe_ours->kind == "shared" && pe_theirs->kind == "shared", "both shared objects are readable PE DLLs");
-        check(pe_ours->dll_name == "libz.so.1.3.1" && pe_ours->dll_name == pe_theirs->dll_name, "the export DLL name agrees (the POSIX spelling is kept)");
+        check(pe_ours->dll_name == "libz.so." + recipe.version && pe_ours->dll_name == pe_theirs->dll_name, "the export DLL name agrees (the POSIX spelling is kept)");
         check(pe_ours->machine == pe_theirs->machine && pe_ours->needed == pe_theirs->needed, "machine and imports agree");
         // PE has no run path: unlike ELF and Mach-O, there is nothing job-specific for the two builds to disagree about.
-        std::printf("port-oracle-test: libz.a identical=%s libz.so.1.3.1 identical=%s\n",
+        std::printf("port-oracle-test: libz.a identical=%s shared library identical=%s\n",
                     ours.at("lib/libz.a").value == theirs.at("lib/libz.a").value ? "yes" : "no",
-                    ours.at("lib/libz.so.1.3.1").value == theirs.at("lib/libz.so.1.3.1").value ? "yes" : "no");
+                    ours.at(shared_name).value == theirs.at(shared_name).value ? "yes" : "no");
     }
     if (!darwin && !windows) {
     // ---- 3. ELF identity of the shared object -----------------------------------------------------------------------------
-    auto elf_ours = read_elf_dynamic(native.prefix / "lib/libz.so.1.3.1"), elf_theirs = read_elf_dynamic(oracle_prefix / "lib/libz.so.1.3.1");
+    auto elf_ours = read_elf_dynamic(native.prefix / shared_name), elf_theirs = read_elf_dynamic(oracle_prefix / shared_name);
     check(elf_ours && elf_theirs, "both shared objects are readable ELF");
     check(elf_ours->soname == "libz.so.1" && elf_ours->soname == elf_theirs->soname, "SONAME agrees");
     check(elf_ours->machine == elf_theirs->machine && elf_ours->needed == elf_theirs->needed, "e_machine and DT_NEEDED agree");
@@ -208,14 +209,14 @@ int main() {
         auto split = [](const std::vector<std::string>& v) { std::string s; for (auto& x : v) s += (s.empty() ? "" : ":") + x; return s; };
         check(split(elf_theirs->runpath) == split(expected), "oracle runpath = native runpath + the oracle's install lib (" + split(elf_theirs->runpath) + ")");
     }
-    std::printf("port-oracle-test: libz.a identical=%s libz.so.1.3.1 identical=%s\n",
+    std::printf("port-oracle-test: libz.a identical=%s shared library identical=%s\n",
                 ours.at("lib/libz.a").value == theirs.at("lib/libz.a").value ? "yes" : "no",
-                ours.at("lib/libz.so.1.3.1").value == theirs.at("lib/libz.so.1.3.1").value ? "yes" : "no");
+                ours.at(shared_name).value == theirs.at(shared_name).value ? "yes" : "no");
 
     }
     if (darwin) {
         // ---- 3. Mach-O identity of the shared object -----------------------------------------------------------------------
-        auto image_ours = read_macho_image(native.prefix / "lib/libz.1.3.1.dylib"), image_theirs = read_macho_image(oracle_prefix / "lib/libz.1.3.1.dylib");
+        auto image_ours = read_macho_image(native.prefix / shared_name), image_theirs = read_macho_image(oracle_prefix / shared_name);
         check(image_ours && image_theirs && image_ours->kind == "shared" && image_theirs->kind == "shared", "both shared objects are readable Mach-O dylibs");
         check(image_ours->cpu_type == image_theirs->cpu_type && image_ours->needed == image_theirs->needed, "cputype and the dependency list agree");
         // Deliberate difference (docs/design/source_port_adapter.md, macOS): zlib's Darwin configure names the shared object by
@@ -243,9 +244,9 @@ int main() {
             if (other->second == member.second) ++identical;
         }
         check(identical == members_ours.size(), "every archive member is byte-identical, " + std::to_string(identical) + " of " + std::to_string(members_ours.size()));
-        std::printf("port-oracle-test: libz.a bytes identical=%s (members identical: %zu of %zu) libz.1.3.1.dylib identical=%s\n",
+        std::printf("port-oracle-test: libz.a bytes identical=%s (members identical: %zu of %zu) shared library identical=%s\n",
                     ours.at("lib/libz.a").value == theirs.at("lib/libz.a").value ? "yes" : "no", identical, members_ours.size(),
-                    ours.at("lib/libz.1.3.1.dylib").value == theirs.at("lib/libz.1.3.1.dylib").value ? "yes" : "no");
+                    ours.at(shared_name).value == theirs.at(shared_name).value ? "yes" : "no");
     }
 
     // ---- 4. recipe test output ------------------------------------------------------------------------------------------

@@ -148,10 +148,8 @@ int main() {
         std::printf("port-project-test: skipped (CRT_CLI_TEST_PORT_* not set)\n");
         return 0;
     }
-    std::string here = __FILE__;
     const std::string host_os = native_target().at("os").get<std::string>();
     const bool darwin = host_os == "macos";
-    auto recipe = parse_port_recipe(read_text(fs::path(here).parent_path() / "data" / "zlib.recipe.json"), host_os);
     const char* temporary = std::getenv("TMPDIR") ? std::getenv("TMPDIR") : "/tmp";
     std::string pattern = std::string(temporary) + "/crt-port-project-XXXXXX";
     std::vector<char> buffer(pattern.begin(), pattern.end());
@@ -166,6 +164,8 @@ int main() {
     check(sdk_store_root() == home / ".crt/sdks", "the SDK store root follows HOME (so the port store is " + (home / ".crt/ports").string() + ")");
 
     auto toolchain = Toolchain::load(bound);
+    // The recipe is the SDK's own file, as in `port build`: the parser accepts it only when its digest was reviewed.
+    auto recipe = parse_port_recipe(read_text(toolchain.sdk / "porting/recipes/zlib.json"), host_os);
     auto tools = HostTools::load(bundle, pin);
     auto sdk_before = read_identity(toolchain.sdk).content_sha256;
     auto roundtrip = toolchain.sdk / "porting/tests/zlib_roundtrip.c";
@@ -241,7 +241,7 @@ int main() {
         auto text = run_output(out / exe("shared-maps"), toolchain.sdk, item_lib);
         check(text.find("zlib_maps: ok") != std::string::npos, "the shared consumer runs");
         // dyld reports the real path of the image it opened; the item may be reached through a symlinked temporary directory.
-        const auto mapped = darwin ? fs::canonical(item) / "lib/libz.1.3.1.dylib" : item / "lib/libz.so.1.3.1";
+        const auto mapped = darwin ? fs::canonical(item) / ("lib/libz." + recipe.version + ".dylib") : item / ("lib/libz.so." + recipe.version);
         check(mentions(text, mapped) || (darwin && text.find((fs::canonical(item) / "lib/libz.1.dylib").string()) != std::string::npos),
               "the loader mapped the item's libz (" + text + ")");
         check(!mentions(text, toolchain.sdk / "lib"), "...and no libz from the SDK");

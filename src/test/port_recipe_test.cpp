@@ -2,6 +2,7 @@
 // placeholder outside the subset is refused. Mutated recipes are parsed against a locally built adapter entry because the
 // public entry point rightly rejects any file whose digest is not in the reviewed table.
 #include <crtcli/port_recipe.h>
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 using namespace crtcli;
@@ -9,13 +10,13 @@ namespace {
 size_t checks = 0;
 void check(bool condition, const std::string& message) { require(condition, "test failed: " + message); ++checks; }
 
-std::string fixture() {
-    for (const char* candidate : {"src/test/data/zlib.recipe.json", "../src/test/data/zlib.recipe.json"}) {
-        std::ifstream in(candidate, std::ios::binary);
+std::string fixture(const std::string& name = "zlib.recipe.json") {
+    for (const std::string& directory : {std::string("src/test/data/"), std::string("../src/test/data/")}) {
+        std::ifstream in(directory + name, std::ios::binary);
         if (in.good()) return std::string(std::istreambuf_iterator<char>(in), {});
     }
     std::string here = __FILE__;
-    return read_text(fs::path(here).parent_path() / "data" / "zlib.recipe.json");
+    return read_text(fs::path(here).parent_path() / "data" / name);
 }
 
 std::string error_of(const std::string& bytes, const std::string& os = "linux") {
@@ -196,6 +197,27 @@ int main() {
         check(error_of("{not json").find("not valid JSON") != std::string::npos, "malformed JSON refused");
         check(!error_of("[]").empty(), "non-object root refused");
         check(!error_of(std::string(2u << 20, ' ')).empty(), "oversized recipe refused");
+    }
+
+    // ---- the zlib 1.4 recipe of Dev SDK 0.6.0 ----------------------------------------------------------------------
+    {
+        const auto next = fixture("zlib-1.4.recipe.json");
+        const auto& entry = port_adapter_for(sha256(next));
+        check(entry.version == "1.4" && entry.crt_review == "approved", "the 1.4 recipe has its own reviewed entry");
+        for (const char* os : {"linux", "macos", "windows"}) {
+            auto recipe = parse_port_recipe(next, os);
+            check(recipe.version == "1.4" && recipe.source.archive == "zlib-1.4.tar.gz" && recipe.source.source_dir == "zlib-1.4"
+                  && recipe.source.sha256 == "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584", std::string("1.4 source on ") + os);
+        }
+        check(port_layout(entry, "linux").expected_names == std::vector<std::string>{"libz.so.1"}, "1.4 keeps the Linux SONAME");
+        check(port_layout(entry, "windows").expected_names == std::vector<std::string>{"libz.so.1.4"}, "the 1.4 Windows DLL name carries the version");
+        const auto mac = port_layout(entry, "macos").expected_files;
+        check(std::find(mac.begin(), mac.end(), "lib/libz.1.4.dylib") != mac.end(), "the 1.4 macOS dylib name carries the version");
+        check(port_executor_env(entry, "macos").size() == 1 && port_executor_env(entry, "macos")[0].value.find("-current_version 1.4") != std::string::npos,
+              "the 1.4 macOS current version");
+        // The 1.3.1 entries keep the names they were accepted with.
+        const auto& previous = port_adapters().front();
+        check(previous.version == "1.3.1" && port_layout(previous, "windows").expected_names == std::vector<std::string>{"libz.so.1.3.1"}, "1.3.1 is unchanged");
     }
 
     std::printf("port-recipe-test: %zu checks passed\n", checks);
