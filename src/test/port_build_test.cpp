@@ -4,7 +4,7 @@
 //   CRT_CLI_TEST_PORT_PROJECT        a project directory already configured for an SDK (holds .sdk.json)
 //   CRT_CLI_TEST_PORT_HOST_TOOLS     a host-tools bundle directory
 //   CRT_CLI_TEST_PORT_HOST_TOOLS_SHA256  its manifest SHA-256
-//   CRT_CLI_TEST_PORT_ARCHIVE        zlib-1.3.1.tar.gz (verified against the recipe's SHA-256 before use)
+//   CRT_CLI_TEST_PORT_ARCHIVE        the zlib source named by the project SDK's recipe (SHA-256 verified before use)
 #include <crtcli/archive.h>
 #include <crtcli/port_build.h>
 #include <cstdio>
@@ -26,12 +26,12 @@ int main() {
         std::printf("port-build-test: skipped (CRT_CLI_TEST_PORT_* not set)\n");
         return 0;
     }
-    std::string here = __FILE__;
-    auto bytes = read_text(fs::path(here).parent_path() / "data" / "zlib.recipe.json");
     const std::string host_os = native_target().at("os").get<std::string>();
     const bool darwin = host_os == "macos";
     const bool windows = host_os == "windows";   // the build shell is spelled with forward slashes there
-    auto recipe = parse_port_recipe(bytes, host_os);
+    // The recipe is the SDK's own file, as in `port build`: the parser accepts it only when its digest was reviewed.
+    auto toolchain = Toolchain::load(project);
+    auto recipe = parse_port_recipe(read_text(toolchain.sdk / "porting/recipes/zlib.json"), host_os);
     check(file_sha256(archive) == recipe.source.sha256, "the supplied archive is the recipe's pinned source");
 
     const char* temporary = std::getenv("TMPDIR") ? std::getenv("TMPDIR") : "/tmp";
@@ -44,7 +44,6 @@ int main() {
     fs::create_directory(pristine);
     extract_archive(archive, pristine);
 
-    auto toolchain = Toolchain::load(project);
     auto tools = HostTools::load(bundle, pin);
     PortBuildRequest request;
     request.recipe = recipe;
@@ -85,8 +84,8 @@ int main() {
     for (const auto& step : record.at("steps")) check(step.at("exit_code") == 0 && !step.at("timed_out"), "step ok: " + step.at("name").get<std::string>());
     check(record.at("tests").size() == 2 && record.at("tests")[0].at("passed") == true && record.at("tests")[1].at("passed") == true, "both recipe tests passed");
     const std::vector<std::string> installed = darwin
-        ? std::vector<std::string>{"include/zlib.h", "include/zconf.h", "lib/libz.a", "lib/libz.dylib", "lib/libz.1.dylib", "lib/libz.1.3.1.dylib", "lib/pkgconfig/zlib.pc"}
-        : std::vector<std::string>{"include/zlib.h", "include/zconf.h", "lib/libz.a", "lib/libz.so", "lib/libz.so.1", "lib/libz.so.1.3.1", "lib/pkgconfig/zlib.pc"};
+        ? std::vector<std::string>{"include/zlib.h", "include/zconf.h", "lib/libz.a", "lib/libz.dylib", "lib/libz.1.dylib", "lib/libz." + recipe.version + ".dylib", "lib/pkgconfig/zlib.pc"}
+        : std::vector<std::string>{"include/zlib.h", "include/zconf.h", "lib/libz.a", "lib/libz.so", "lib/libz.so.1", "lib/libz.so." + recipe.version, "lib/pkgconfig/zlib.pc"};
     for (const auto& relative : installed) check(fs::exists(result.prefix / relative), "installed: " + relative);
     check(fs::is_symlink(result.prefix / (darwin ? "lib/libz.dylib" : "lib/libz.so")) && fs::is_symlink(result.prefix / (darwin ? "lib/libz.1.dylib" : "lib/libz.so.1")), "shared aliases are symlinks");
     check(result.prefix.string().find(' ') != std::string::npos, "the install prefix contains a space");
@@ -121,7 +120,7 @@ int main() {
     }
 
     // The produced shared object must be the one that was just linked, not the host's: it carries the recipe's SONAME / install name.
-    auto so = read_text(result.prefix / (darwin ? "lib/libz.1.3.1.dylib" : "lib/libz.so.1.3.1"));
+    auto so = read_text(result.prefix / (darwin ? "lib/libz." + recipe.version + ".dylib" : "lib/libz.so." + recipe.version));
     check(so.find(darwin ? "@rpath/libz.1.dylib" : "libz.so.1") != std::string::npos, "the shared object names its SONAME / install name");
     if (darwin) check(so.find(result.prefix.string()) == std::string::npos, "the shared object records no job path");
 

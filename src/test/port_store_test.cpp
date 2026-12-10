@@ -14,6 +14,7 @@ using namespace crtcli;
 namespace {
 size_t checks = 0;
 constexpr int already_published_exit = 3;
+std::string zlib_version;   // from the SDK's recipe; the shared object's file and DLL names carry it
 void check(bool condition, const std::string& message) { require(condition, "test failed: " + message); ++checks; }
 std::string getenv_or_empty(const char* name) { const char* v = std::getenv(name); return v ? v : ""; }
 std::string error_of(const std::function<void()>& action) { try { action(); } catch (const Error& e) { return e.what(); } return {}; }
@@ -32,7 +33,7 @@ PortAuditRequest audit_of(const fs::path& root, const fs::path& sdk, std::vector
     if (darwin) {
         adapter.layouts["macos"] = {{"lib/libz.1.dylib"}, {"@rpath/libz.1.dylib"}, "lib/libz.a", "lib/libz.dylib"};
     } else if (windows) {
-        adapter.layouts["windows"] = {{"lib/libz.so.1"}, {"libz.so.1.3.1"}, "lib/libz.a", "lib/libz.so"};
+        adapter.layouts["windows"] = {{"lib/libz.so.1"}, {"libz.so." + zlib_version}, "lib/libz.a", "lib/libz.so"};
     } else {
         adapter.expected_files = {"lib/libz.so.1"};
         adapter.expected_sonames = {"libz.so.1"};
@@ -44,13 +45,13 @@ PortAuditRequest audit_of(const fs::path& root, const fs::path& sdk, std::vector
 void make_item(const fs::path& item, const fs::path& library) {
     fs::create_directories(item / "lib");
     if (darwin) {
-        fs::copy_file(library, item / "lib/libz.1.3.1.dylib");
-        fs::create_symlink("libz.1.3.1.dylib", item / "lib/libz.1.dylib");
+        fs::copy_file(library, item / ("lib/libz." + zlib_version + ".dylib"));
+        fs::create_symlink("libz." + zlib_version + ".dylib", item / "lib/libz.1.dylib");
         fs::create_symlink("libz.1.dylib", item / "lib/libz.dylib");
         return;
     }
-    fs::copy_file(library, item / "lib/libz.so.1.3.1");
-    fs::create_symlink("libz.so.1.3.1", item / "lib/libz.so.1");
+    fs::copy_file(library, item / ("lib/libz.so." + zlib_version));
+    fs::create_symlink("libz.so." + zlib_version, item / "lib/libz.so.1");
     fs::create_symlink("libz.so.1", item / "lib/libz.so");
 }
 
@@ -68,9 +69,9 @@ int main(int argc, char** argv) {
         std::printf("port-store-test: skipped (CRT_CLI_TEST_PORT_* not set)\n");
         return 0;
     }
-    std::string here = __FILE__;
-    auto recipe = parse_port_recipe(read_text(fs::path(here).parent_path() / "data" / "zlib.recipe.json"), host_os);
     auto toolchain = Toolchain::load(project);
+    auto recipe = parse_port_recipe(read_text(toolchain.sdk / "porting/recipes/zlib.json"), host_os);
+    zlib_version = recipe.version;
     auto tools = HostTools::load(bundle, pin);
     if (argc == 3 && std::string(argv[1]) == "--publish-worker") {
         try {
@@ -96,9 +97,9 @@ int main(int argc, char** argv) {
     buffer.push_back('\0');
     require(mkdtemp(buffer.data()) != nullptr, "cannot create a scratch directory");
     fs::path scratch = buffer.data();
-    auto library = toolchain.sdk / (darwin ? "lib/libz.1.3.1.dylib" : "lib/libz.so.1.3.1");
+    auto library = toolchain.sdk / (darwin ? "lib/libz." + zlib_version + ".dylib" : "lib/libz.so." + zlib_version);
     check(fs::is_regular_file(library), "the SDK ships its libz shared object (the audit fixture)");
-    const std::string main_library = darwin ? "lib/libz.1.3.1.dylib" : "lib/libz.so.1.3.1";
+    const std::string main_library = darwin ? "lib/libz." + zlib_version + ".dylib" : "lib/libz.so." + zlib_version;
     const std::string alias_name = darwin ? "lib/libz.1.dylib" : "lib/libz.so.1", link_name = darwin ? "lib/libz.dylib" : "lib/libz.so";
 
     if (!darwin && !windows) {
@@ -176,35 +177,35 @@ int main(int argc, char** argv) {
         }
         {
             auto d = fresh("setuid");
-            fs::permissions(d / "lib/libz.so.1.3.1", fs::perms::set_uid, fs::perm_options::add);
+            fs::permissions(d / ("lib/libz.so." + zlib_version), fs::perms::set_uid, fs::perm_options::add);
             check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "special-mode"), "a setuid file is a finding");
         }
         {
             auto d = fresh("runpath");
-            auto data = read_text(d / "lib/libz.so.1.3.1");
+            auto data = read_text(d / ("lib/libz.so." + zlib_version));
             auto at = data.find("$ORIGIN");
             check(at != std::string::npos, "the fixture carries a $ORIGIN runpath string");
-            patch_bytes(d / "lib/libz.so.1.3.1", at, "/tmp/xx");
+            patch_bytes(d / ("lib/libz.so." + zlib_version), at, "/tmp/xx");
             check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "runpath"), "an absolute runpath outside the item and the SDK is a finding");
-            patch_bytes(d / "lib/libz.so.1.3.1", at, "$ORIGIN");
+            patch_bytes(d / ("lib/libz.so." + zlib_version), at, "$ORIGIN");
             check(!has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "runpath"), "$ORIGIN inside the item is accepted");
         }
         {
             auto d = fresh("needed");
-            auto data = read_text(d / "lib/libz.so.1.3.1");
+            auto data = read_text(d / ("lib/libz.so." + zlib_version));
             auto at = data.find("libdl.so");
             check(at != std::string::npos, "the fixture names libdl.so");
-            patch_bytes(d / "lib/libz.so.1.3.1", at, "libXY.so");
+            patch_bytes(d / ("lib/libz.so." + zlib_version), at, "libXY.so");
             check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "needed-not-in-sdk"), "a DT_NEEDED that neither the SDK nor the item provides is a finding");
         }
         {
             auto d = fresh("machine");
-            patch_bytes(d / "lib/libz.so.1.3.1", 18, std::string("\x28\x00", 2));   // EM_ARM
+            patch_bytes(d / ("lib/libz.so." + zlib_version), 18, std::string("\x28\x00", 2));   // EM_ARM
             check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "machine"), "a binary for another machine is a finding");
         }
         {
             auto d = fresh("broken");
-            patch_bytes(d / "lib/libz.so.1.3.1", 4, std::string("\x01", 1));
+            patch_bytes(d / ("lib/libz.so." + zlib_version), 4, std::string("\x01", 1));
             check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "elf-unreadable"), "an ELF the reader cannot account for fails the audit instead of being skipped");
         }
         if (fs::exists("/bin/ls") && read_elf_dynamic("/bin/ls") && !read_elf_dynamic("/bin/ls")->needed.empty()) {
@@ -282,10 +283,10 @@ int main(int argc, char** argv) {
 
             auto fresh = [&](const std::string& name) { auto d = scratch / name; make_item(d, library); return d; };
             auto replace_in = [&](const fs::path& d, const std::string& from, const std::string& to) {
-                auto text = read_text(d / "lib/libz.1.3.1.dylib");
+                auto text = read_text(d / ("lib/libz." + zlib_version + ".dylib"));
                 auto at = text.find(from);
                 check(at != std::string::npos && from.size() == to.size(), "the fixture carries " + from);
-                patch_bytes(d / "lib/libz.1.3.1.dylib", at, to);
+                patch_bytes(d / ("lib/libz." + zlib_version + ".dylib"), at, to);
             };
             { auto d = fresh("absolute"); fs::create_symlink("/etc/passwd", d / "lib/abs"); check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "symlink-absolute"), "an absolute symlink is a finding"); }
             { auto d = fresh("escape"); fs::create_symlink("../../../etc/passwd", d / "lib/out"); check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "symlink-escapes"), "a symlink out of the item is a finding"); }
@@ -311,8 +312,8 @@ int main(int argc, char** argv) {
                 // test still requires the real mode bit and the audit finding, never a skipped assertion.
                 const char* fixture = std::getenv("CRT_CLI_TEST_PORT_SETUID_ITEM");
                 auto d = fixture ? fs::path(fixture) : fresh("setuid");
-                if (!fixture) fs::permissions(d / "lib/libz.1.3.1.dylib", fs::perms::set_uid, fs::perm_options::add);
-                check((fs::status(d / "lib/libz.1.3.1.dylib").permissions() & fs::perms::set_uid) != fs::perms::none,
+                if (!fixture) fs::permissions(d / ("lib/libz." + zlib_version + ".dylib"), fs::perms::set_uid, fs::perm_options::add);
+                check((fs::status(d / ("lib/libz." + zlib_version + ".dylib")).permissions() & fs::perms::set_uid) != fs::perms::none,
                       "the negative fixture really has a setuid mode bit");
                 check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "special-mode"), "a setuid file is a finding");
             }
@@ -345,10 +346,10 @@ int main(int argc, char** argv) {
             {
                 auto d = fresh("machine");
                 const bool arm = native_target().at("arch") == "aarch64";
-                patch_bytes(d / "lib/libz.1.3.1.dylib", 4, arm ? std::string("\x07\x00\x00\x01", 4) : std::string("\x0c\x00\x00\x01", 4));
+                patch_bytes(d / ("lib/libz." + zlib_version + ".dylib"), 4, arm ? std::string("\x07\x00\x00\x01", 4) : std::string("\x0c\x00\x00\x01", 4));
                 check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "machine"), "a binary for another CPU is a finding");
             }
-            { auto d = fresh("broken"); patch_bytes(d / "lib/libz.1.3.1.dylib", 0, std::string("\xce\xfa\xed\xfe", 4));
+            { auto d = fresh("broken"); patch_bytes(d / ("lib/libz." + zlib_version + ".dylib"), 0, std::string("\xce\xfa\xed\xfe", 4));
               check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "macho-unreadable"), "a Mach-O the reader cannot account for fails the audit instead of being skipped"); }
             {
                 auto d = fresh("elf");
@@ -378,7 +379,7 @@ int main(int argc, char** argv) {
             write_text(scratch / "dos.exe", std::string("MZ") + std::string(200, '\0'));
             check(!read_pe_image(scratch / "dos.exe").has_value(), "an MZ file without a PE signature is not a PE image");
             auto info = read_pe_image(library);
-            check(info && info->kind == "shared" && info->dll_name == "libz.so.1.3.1", "the SDK libz is a DLL named libz.so.1.3.1 (the POSIX spelling is kept)");
+            check(info && info->kind == "shared" && info->dll_name == "libz.so." + zlib_version, "the SDK libz is a DLL named libz.so.<version> (the POSIX spelling is kept)");
             check(info && std::find(info->needed.begin(), info->needed.end(), "KERNEL32.dll") != info->needed.end(), "it imports the OS kernel32");
             check(info && info->machine == (arm ? 0xaa64u : 0x8664u), "its machine is the target's");
             for (const auto& name : info ? info->needed : std::vector<std::string>{})
@@ -407,14 +408,14 @@ int main(int argc, char** argv) {
             make_item(item, library);
             auto clean = audit_port_item(audit_of(item, toolchain.sdk));
             check(clean.findings.empty(), "a DLL with the zlib alias layout and the SDK's imports passes" + (clean.findings.empty() ? std::string() : " (" + clean.findings[0].rule + ": " + clean.findings[0].detail + ")"));
-            check(clean.libraries.size() == 1 && clean.libraries[0].at("dll_name") == "libz.so.1.3.1", "the audit lists the library");
+            check(clean.libraries.size() == 1 && clean.libraries[0].at("dll_name") == "libz.so." + zlib_version, "the audit lists the library");
 
             auto fresh = [&](const std::string& name) { auto d = scratch / name; make_item(d, library); return d; };
             auto replace_in = [&](const fs::path& d, const std::string& from, const std::string& to) {
-                auto text = read_text(d / "lib/libz.so.1.3.1");
+                auto text = read_text(d / ("lib/libz.so." + zlib_version));
                 auto at = text.find(from);
                 check(at != std::string::npos && from.size() == to.size(), "the fixture carries " + from);
-                patch_bytes(d / "lib/libz.so.1.3.1", at, to);
+                patch_bytes(d / ("lib/libz.so." + zlib_version), at, to);
             };
             { auto d = fresh("absolute"); fs::create_symlink("C:/Windows/win.ini", d / "lib/abs"); check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "symlink-absolute"), "an absolute symlink is a finding"); }
             { auto d = fresh("escape"); fs::create_symlink("../../../etc/passwd", d / "lib/out"); check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "symlink-escapes"), "a symlink out of the item is a finding"); }
@@ -437,7 +438,10 @@ int main(int argc, char** argv) {
             {
                 // The DLL's export name is what a consumer's import library records; renaming the file is not enough.
                 auto d = fresh("dllname");
-                replace_in(d, "libz.so.1.3.1", "libz.so.9.9.9");
+                // Same length as the real name, with every version digit replaced.
+                std::string other = "libz.so." + zlib_version;
+                for (size_t i = 8; i < other.size(); ++i) if (other[i] != '.') other[i] = '9';
+                replace_in(d, "libz.so." + zlib_version, other);
                 auto audit = audit_port_item(audit_of(d, toolchain.sdk));
                 check(has_rule(audit, "expected-soname") && has_rule(audit, "dll-name-alias"), "a DLL whose export name differs from the layout is a finding");
             }
@@ -463,15 +467,15 @@ int main(int argc, char** argv) {
             }
             {
                 auto d = fresh("machine");
-                auto data = read_text(d / "lib/libz.so.1.3.1");
+                auto data = read_text(d / ("lib/libz.so." + zlib_version));
                 const size_t pe = get32(data, 0x3c);
-                patch_bytes(d / "lib/libz.so.1.3.1", pe + 4, arm ? std::string("\x64\x86", 2) : std::string("\x64\xaa", 2));
+                patch_bytes(d / ("lib/libz.so." + zlib_version), pe + 4, arm ? std::string("\x64\x86", 2) : std::string("\x64\xaa", 2));
                 check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "machine"), "a binary for another CPU is a finding");
             }
             {
                 auto d = fresh("broken");
-                auto data = read_text(d / "lib/libz.so.1.3.1");
-                patch_bytes(d / "lib/libz.so.1.3.1", get32(data, 0x3c) + 24, std::string("\x0b\x01", 2));
+                auto data = read_text(d / ("lib/libz.so." + zlib_version));
+                patch_bytes(d / ("lib/libz.so." + zlib_version), get32(data, 0x3c) + 24, std::string("\x0b\x01", 2));
                 check(has_rule(audit_port_item(audit_of(d, toolchain.sdk)), "pe-unreadable"), "a PE the reader cannot account for fails the audit instead of being skipped");
             }
             {
@@ -628,7 +632,7 @@ int main(int argc, char** argv) {
     auto manifest = read_json(item / "manifest.json");
     check(manifest == published.manifest, "the returned manifest is the stored one");
     check(manifest.at("build_key") == key && manifest.at("key_inputs") == inputs && manifest.at("tests").size() == 2, "the manifest records the key, its inputs and the tests");
-    check(manifest.at("libraries").size() == 1 && manifest.at("libraries")[0].at(darwin ? "install_name" : windows ? "dll_name" : "soname") == (darwin ? "@rpath/libz.1.dylib" : windows ? "libz.so.1.3.1" : "libz.so.1"), "the manifest lists the shared object");
+    check(manifest.at("libraries").size() == 1 && manifest.at("libraries")[0].at(darwin ? "install_name" : windows ? "dll_name" : "soname") == (darwin ? "@rpath/libz.1.dylib" : windows ? "libz.so." + zlib_version : "libz.so.1"), "the manifest lists the shared object");
     check(manifest.dump().find(result.prefix.parent_path().string()) == std::string::npos, "the manifest names no build-job path");
     check(!manifest.at("unsupported_scope").empty() && manifest.at("crt_review") == "approved", "unsupported scope and the CRT review decision are stated");
     check(store.verify(key, toolchain.sdk) == manifest.at("files").size() + 1, "verify accepts the item and counts the manifest too");

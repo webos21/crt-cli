@@ -1,2 +1,3 @@
 # Preserve the producer-reviewed recipe bytes used by the digest-gated test.
 src/test/data/zlib.recipe.json text eol=lf
+src/test/data/zlib-1.4.recipe.json text eol=lf

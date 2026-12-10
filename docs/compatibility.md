@@ -11,6 +11,20 @@ the [request/handoff record](crt_host_tools_publication_request.md#macoswindows-
 prerequisite from consumer adoption. The per-host records below retain their exact scope: closing the request neither promotes integration
 pins nor closes hosted jobs, Windows/arm64 D1 (31/32), or private-DLL qualification. No format or runtime contract changes here.
 
+## Port adapter entry for zlib 1.4 (Dev SDK 0.6.0, 2026-12-10)
+
+Dev SDK `v0.6.0` (CRT `18efe628`) moved its `porting/recipes/zlib.json` to zlib 1.4 (SHA-256
+`0de5e398c7f23f66126c382ea5a9db65416437a58260c10dc40b785977983e44`, source `zlib-1.4.tar.gz`
+`02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584`). The build rules, tests and layouts equal the accepted
+1.3.1 recipe apart from the version. The recipe owner approved a third entry in the CLI's reviewed adapter table on
+2026-12-10; the two 1.3.1 entries are unchanged. **CLI 0.5.0 and earlier refuse `port build zlib` with SDK 0.6.0**
+(`recipe digest ... is not in the reviewed adapter table`): the support is on `main` and needs a CLI built from it.
+
+Local Linux/x86_64 check with LLVM 21.1.8 on Ubuntu 26.04, the same changed source twice through
+`ci_integration.py ports` with local inputs: all five port suites passed 25/25 with SDK `v0.5.0` and zlib 1.3.1, and
+25/25 with SDK `v0.6.0` and zlib 1.4 (35, 90, 23, 33 and 82 checks in both). The 0.6.0 run used the pin values that the
+following pin change records. Other hosts are not covered by this local check.
+
 ## CLI 0.5.0 release artifacts with the public Dev SDK 0.5.0 on five hosts (2026-12-02)
 
 Rows for the exact staged production artifacts. CLI source is `1c94fe350906eb0cf8ed161c10250d3aca0c5a8a`

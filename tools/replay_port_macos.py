@@ -119,10 +119,12 @@ def main():
     home = scratch / 'home'; home.mkdir(exist_ok=True)
     setuid_item = scratch / 'setuid-item'
     (setuid_item / 'lib').mkdir(parents=True, exist_ok=True)
-    setuid_file = setuid_item / 'lib/libz.1.3.1.dylib'
-    shutil.copy2(sdk / 'lib/libz.1.3.1.dylib', setuid_file)
+    # The SDK's versioned dylib name follows its zlib release.
+    [versioned] = [p.name for p in (sdk / 'lib').glob('libz.1.*.dylib') if not p.is_symlink()]
+    setuid_file = setuid_item / 'lib' / versioned
+    shutil.copy2(sdk / 'lib' / versioned, setuid_file)
     setuid_file.chmod(0o4755)
-    for name, target in [('libz.1.dylib', 'libz.1.3.1.dylib'), ('libz.dylib', 'libz.1.dylib')]:
+    for name, target in [('libz.1.dylib', versioned), ('libz.dylib', 'libz.1.dylib')]:
         alias = setuid_file.parent / name
         if not alias.is_symlink(): alias.symlink_to(target)
     assert setuid_file.stat().st_mode & 0o4000

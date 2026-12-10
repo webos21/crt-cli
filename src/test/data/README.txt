@@ -1,1 +1,2 @@
 Exact copy of crt/porting/recipes/zlib.json (last changed in CRT 376f06d; copied at CRT 65a5670), SHA-256 dde944984d799197c0af1553ac7cf38139edc7b2e4e673ef9b4c17dd8c1a349b. Test fixture only; the adapter table pins this digest.
+zlib-1.4.recipe.json is the exact copy of crt/porting/recipes/zlib.json at CRT 18efe628 (Dev SDK 0.6.0), SHA-256 0de5e398c7f23f66126c382ea5a9db65416437a58260c10dc40b785977983e44. Test fixture only.
