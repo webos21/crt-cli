@@ -52,9 +52,11 @@ Do not replace an existing archive, signature or tag when preparing a fix.
 ## 1. Make Windows Ctrl-C a passing native contract (CLI06-01)
 
 Start with a minimal CRT console/signal reproducer and the existing
-`tools/replay_cancellation_windows.py`. Its `console` cases are currently **observations**, so they can report
-surviving jobs while the 36 SIGTERM checks still pass. Promote the required console behaviour to assertions that
-fail the replay, common result judge and CI job. Do not increase a timeout or exclude a case to obtain green results.
+`tools/replay_cancellation_windows.py`. The original `console` observations could report surviving jobs while
+the 36 SIGTERM checks passed. The `windows-cancellation` integration scope now asserts Ctrl-C delivery, exit 130,
+process-tree cleanup and successful reruns. It tests the public SDK by default and takes the exact CRT SDK integration
+run ID and producer commit for candidate verification. Enable the console gate in the regular integration path once
+the corrected public SDK pins are adopted.
 
 The producer increment should bridge a real Windows console event to public SIGINT delivery and establish how
 the CLI forwards cancellation to its owned CRT and native-tool groups. Investigate console-ignore inheritance,

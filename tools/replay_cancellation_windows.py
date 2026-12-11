@@ -420,7 +420,8 @@ def console_cases(h):
             ('C application', app_ready, ['run', '--project', str(app)], False)]
     for index, (label, marker, args, shell_tree) in enumerate(jobs):
         marker.unlink(missing_ok=True)
-        config = {'argv': [str(h.cli), '--json', *args], 'env': h.env, 'cwd': str(h.work), 'out': str(h.out / ('console-%d.out' % index)), 'ready': str(marker),
+        trigger = sources / ('observed-%d' % index)
+        config = {'argv': [str(h.cli), '--json', *args], 'env': h.env, 'cwd': str(h.work), 'out': str(h.out / ('console-%d.out' % index)), 'ready': str(trigger),
                   'err': str(h.out / ('console-%d.err' % index)), 'result': str(h.out / ('console-%d.json' % index))}
         path = sources / ('config-%d.json' % index)
         path.write_text(json.dumps(config), encoding='utf-8')
@@ -439,10 +440,11 @@ def console_cases(h):
                 names = {name.lower().removesuffix('.exe') for _, _, name in running}
                 if shell_tree and children and grandchildren and 'sleep' in names:
                     seen = running
-                    marker.touch()
+                    trigger.touch()
                     break
                 if not shell_tree and marker.exists() and 'console_app' in names:
                     seen = running
+                    trigger.touch()
                     break
                 time.sleep(0.05)
             proc.wait(timeout=max(1, deadline - time.monotonic()))

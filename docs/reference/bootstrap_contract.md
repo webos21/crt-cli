@@ -660,9 +660,14 @@ an exit code, not a signal termination. That choice was made against SDK
 since 2026-11-27; ending by the signal instead can be revisited once the pinned
 SDK contains that change.
 
-The Windows CRT PAL does not yet deliver process-directed signals or Ctrl-C,
-so this behaviour is not accepted there. Broader Windows and interactive
-cancellation acceptance remains open.
+**Windows console cancellation (requires the CRT console bridge).** A CLI built
+with the corrected SDK receives console Ctrl-C as `SIGINT` while it owns a job.
+It forwards `SIGTERM` to the owned Windows group through the CRT child channel,
+then applies the bounded forced group cleanup when needed. The CLI reports the
+original cancellation as exit **130** and emits no final JSON result. Console
+Ctrl-C, programmatic `SIGTERM` from a CRT parent, and an editor stopping a task
+have separate acceptance. See the [CLI 0.6.0 release plan](../guides/cli_0_6_0_release_plan.md)
+for the candidate and runtime gates.
 
 `out/native/last-build.json` records target kinds/linkage, artifact hashes,
 compiler/archive/link argv and outcomes. Bootstrap doctor checks C++ exceptions,
