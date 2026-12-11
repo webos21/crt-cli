@@ -11,6 +11,12 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 [November](docs/history/HISTORY-2026-11.md) are summarized in the
 [monthly archive](docs/history/README.md), with original Git records.
 
+## 2026-12-12
+
+### Locate the ARM64 cancellation replay hang (CLI06-01 follow-up)
+
+The ARM64 full replay of `48771767424` stopped in the rerun of `port build zlib` after a canceled configure; its cause is not known. The replay driver now records a hung command and its processes instead of waiting for the outer limit. A local x64 `port` run passes 13/14; the failure shows that `SIGTERM` between two child jobs ends the CLI by its default action. ARM64 has not been rerun. [Record](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11).
+
 ## 2026-12-11
 
 ### Verify native Windows console Ctrl-C with a corrected SDK (CLI06-01)
@@ -20,7 +26,7 @@ nested shell tree and C app running. CRT `1382161d` queues real console Ctrl-C a
 uses the owned Windows group's SIGTERM channel with bounded forced cleanup and exits 130. Candidates from CRT run
 `48768403460` pass the native console assertions in `48774550834` on x64 and arm64. Each host observes the shell's
 children and grandchildren before the event, requires zero owned survivors and repeats the shell and C app successfully. Local and hosted
-x64 full replays pass 40/40. The release still needs public, signed corrected SDK pins and exact CLI package verification.
+x64 full replays pass 40/40; the ARM64 full replay in `48771767424` later hit its one-hour timeout and is not diagnosed. The release still needs public, signed corrected SDK pins and exact CLI package verification.
 [Results and artifact identities](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11).
 
 ### Prepare the CLI 0.6.0 release plan

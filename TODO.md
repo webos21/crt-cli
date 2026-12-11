@@ -52,6 +52,11 @@ Order, prerequisites and gates are in the [release plan](docs/guides/cli_0_6_0_r
 - [x] **CLI06-00** Synchronize CRT/CLI/VSIX main, review release and native evidence, and record the bounded plan.
 - [x] **CLI06-01** Gate console Ctrl-C and verify owned descendants are reaped and the work can run again on native x64 and arm64
   with the corrected SDK candidate ([negative and positive CI evidence](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11)).
+  The pass covers the console cases. The ARM64 full replay of the same candidate timed out after one hour; diagnose it
+  before CLI06-02 promotes that SDK. It stopped in the rerun of `port build zlib` after a canceled configure
+  ([record](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11)); the cause is open.
+  Also open: a signal that arrives between two child jobs ends the CLI by its default action, and the configure
+  checkpoint can fire there instead of during configure.
 - [ ] **CLI06-02** Publish and verify any corrected producer SDK/Host Tools, then adopt exact consumer pins without replacing existing assets.
 - [ ] **CLI06-03** Prepare version 0.6.0, reviewed notes and a package verifier that builds/consumes zlib 1.4 with the exact extracted executable.
 - [ ] **CLI06-04** Qualify the frozen commit and actual candidate packages across five native hosts, including both Windows Ctrl-C gates.

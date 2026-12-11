@@ -2594,4 +2594,23 @@ package replay occur in the next release steps. The console replay sends the nat
 The Windows Terminal keyboard path, Ctrl-Break and editor Stop Task have their own acceptance.
 The supplemental ARM64 40-case job was still running when the console gate evidence was recorded. The ARM64 pass above
 covers the four console assertions and their recovery checks.
+**That ARM64 full replay then failed.** In [48771767424](https://github.com/webos21/crt-cli/actions/runs/48771767424) the
+`ports (win-arm64)` step started `ci_replay_cancellation_windows.py` at 11:22:23Z and ended at 12:23:42Z with
+`subprocess.TimeoutExpired` (the driver's one-hour limit for `replay_cancellation_windows.py`); the Windows/x64 job of the
+same run finished 40/40 in about five minutes. The ARM64
+programmatic cancellation and recovery cases are therefore **not passing** with the candidate SDK and this CLI source.
+
+The job's artifact (`cancellation-win-arm64-c6fd230…`, kept in ignored `out/cli06-01/hosted-full-arm64/`) ends at record
+032, the store listing after `port build zlib` was canceled during configure. The next invocation, the **rerun of
+`port build zlib`**, did not return. The driver captured it through pipes, so its 900-second limit could not end the wait
+while a grandchild held a handle, and it left no output or process list. Why the rerun stopped is **not known**. The same
+case passed on both x64 runs and on the ARM64 public-SDK run `48768588170`; it has been observed once.
+
+`tools/replay_cancellation_windows.py` now writes each command's output to files and, after a timeout, records the
+running processes in `<record>.hung.json`, ends those of its own directories and continues. A local check ends a command
+with a live grandchild in 5 s, and the tool tests pass 172/172. A local Windows/x64 run of the `port` group (CLI
+`c9f0db4`, public SDK 0.6.0, Host Tools `20261119`) passes 13/14. The failure is a separate finding: the CLI was **ended
+by `SIGTERM` itself** (sender `killed_by: 15`) instead of exiting 143, with nothing left and a successful rerun. The CLI
+installs its cancellation handlers only while it owns a child, and the configure checkpoint (`make.exe` absent) can fire
+between two child jobs, after `make` has already run. The branch does not change that ownership logic.
 Retained CI artifacts and their decision records are in ignored `out/cli06-01/`.

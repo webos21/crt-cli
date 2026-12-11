@@ -100,6 +100,35 @@ class Watch:
             terminate(pid)
 
 
+def descendants(root, table):
+    found, parents = [], {root}
+    while parents:
+        step = [(pid, parent, image.name) for pid, parent, image in table if parent in parents and pid != root and pid not in {x[0] for x in found}]
+        found += step
+        parents = {pid for pid, _, _ in step}
+    return found
+
+
+def run_to_files(argv, base, env, cwd, timeout, watch):
+    """Run to completion with stdout and stderr in files; returns (exit code, None), or (None, running processes) after a timeout.
+
+    Not pipes: after a timeout subprocess.run() waits for them as long as any grandchild holds a handle, so a hung job would
+    hang the harness and lose every result. The processes still running are written next to the output before they are ended."""
+    with base.with_suffix('.out').open('wb') as so, base.with_suffix('.err').open('wb') as se:
+        proc = subprocess.Popen(argv, stdout=so, stderr=se, env=env, cwd=cwd)
+        try:
+            return proc.wait(timeout=timeout), None
+        except subprocess.TimeoutExpired:
+            running = {pid: (pid, parent, name) for pid, parent, name in descendants(proc.pid, processes()) + watch.snapshot()}
+            base.with_suffix('.hung.json').write_text(
+                json.dumps([{'pid': pid, 'parent': parent, 'image': name} for pid, parent, name in sorted(running.values())], indent=1),
+                encoding='utf-8')
+            proc.kill()
+            watch.sweep()  # only processes of the owned directories are ended
+            proc.wait(timeout=30)
+            return None, sorted(set(name for _, _, name in running.values()))
+
+
 # --- the harness ----------------------------------------------------------------------------------------------------------------------------
 class Harness:
     def __init__(self, a):
@@ -129,14 +158,16 @@ class Harness:
 
     def cli_run(self, label, *args, timeout=900):
         base = self.stem(label)
-        done = subprocess.run([str(self.cli), '--json', *map(str, args)], capture_output=True, env=self.env, cwd=self.work, timeout=timeout)
-        base.with_suffix('.out').write_bytes(done.stdout)
-        base.with_suffix('.err').write_bytes(done.stderr)
+        code, hung = run_to_files([str(self.cli), '--json', *map(str, args)], base, self.env, self.work, timeout, self.watch)
+        if hung is not None:
+            return code, {'ok': False, 'data': {'message': 'did not finish within %s s; running: %s' % (timeout, hung)}}
+        stdout = base.with_suffix('.out').read_bytes()
         try:
-            data = json.loads(done.stdout.decode('utf-8', 'replace'))
+            data = json.loads(stdout.decode('utf-8', 'replace'))
         except ValueError:
-            data = {'ok': False, 'data': {'message': done.stdout.decode('utf-8', 'replace')[:300] + done.stderr.decode('utf-8', 'replace')[-300:]}}
-        return done.returncode, data
+            stderr = base.with_suffix('.err').read_bytes()
+            data = {'ok': False, 'data': {'message': stdout.decode('utf-8', 'replace')[:300] + stderr.decode('utf-8', 'replace')[-300:]}}
+        return code, data
 
     def signal_run(self, label, ready, args, signal='TERM', delay_ms=300, limit=30, make_ready=None):
         """Start crt-cli under the sender. Returns the sender's record, the processes seen before the signal and the survivors."""
