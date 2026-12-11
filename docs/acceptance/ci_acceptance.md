@@ -2592,4 +2592,6 @@ Producer [48768403460](https://github.com/webos21/crt/actions/runs/48768403460) 
 checks for both SDK artifacts. Public SDK pin promotion and the final CLI
 package replay occur in the next release steps. The console replay sends the native control event in an isolated Win32 console.
 The Windows Terminal keyboard path, Ctrl-Break and editor Stop Task have their own acceptance.
+The supplemental ARM64 40-case job was still running when the console gate evidence was recorded. The ARM64 pass above
+covers the four console assertions and their recovery checks.
 Retained CI artifacts and their decision records are in ignored `out/cli06-01/`.
