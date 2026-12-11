@@ -29,86 +29,86 @@
   "hosts": {
     "win-x64": {
       "host_tools": {
-        "url": "https://github.com/webos21/crt/releases/download/v0.1.0-hosttools.20261119.windows-x86_64.1/crt-v0.1.0-hosttools.20261119.windows-x86_64.1.tar.xz",
-        "name": "crt-v0.1.0-hosttools.20261119.windows-x86_64.1.tar.xz",
-        "size": 784724,
-        "sha256": "bd65a2b8d1a5b7865110233bb47a1d13ea56724ad76593333cc349bb0980a210",
-        "manifest_sha256": "cd6cb75e91b8f9202cda82876de9898e19fb4aeb01be981ebcfde9eabb7b7e00",
-        "version": "v0.1.0-hosttools.20261119.windows-x86_64.1",
-        "source": "webos21/crt release record (producer 56fc914ff4029a5ef0db8d7050418725a9dafc4b, clean tree, promotion preview); native public-byte replay recorded at CRT 0d9d573b",
+        "url": "https://github.com/webos21/crt/releases/download/v0.6.0-hosttools.20261211.windows-x86_64.1/crt-v0.6.0-hosttools.20261211.windows-x86_64.1.tar.xz",
+        "name": "crt-v0.6.0-hosttools.20261211.windows-x86_64.1.tar.xz",
+        "size": 802396,
+        "sha256": "11a3cd55f03ac4378563230ab584f38f89e2d90aa2c8c30a4c4f1613287d7ab6",
+        "manifest_sha256": "b67e874f6d02f4254c7f483050cc867efb059a62b19ae155d3b56eee89d5f67a",
+        "version": "v0.6.0-hosttools.20261211.windows-x86_64.1",
+        "source": "webos21/crt Host Tools 0.6.0 regular release; assembler 03010530da5e53a905d0afebc0d8c07fdcd6aed5; producer run 48709704123",
         "signature": {
-          "url": "https://github.com/webos21/crt/releases/download/v0.1.0-hosttools.20261119.windows-x86_64.1/crt-v0.1.0-hosttools.20261119.windows-x86_64.1.tar.xz.sig",
-          "name": "crt-v0.1.0-hosttools.20261119.windows-x86_64.1.tar.xz.sig",
+          "url": "https://github.com/webos21/crt/releases/download/v0.6.0-hosttools.20261211.windows-x86_64.1/crt-v0.6.0-hosttools.20261211.windows-x86_64.1.tar.xz.sig",
+          "name": "crt-v0.6.0-hosttools.20261211.windows-x86_64.1.tar.xz.sig",
           "size": 256,
-          "sha256": "72f522291148d0e5fae696d2783eb32153b4513c8c45498d557ed60326896695"
+          "sha256": "257c5968f78c98daf349de6f22db7f21110c277dbf84903efd9adf52592649d2"
         }
       }
     },
     "win-arm64": {
       "host_tools": {
-        "url": "https://github.com/webos21/crt/releases/download/v0.1.0-hosttools.20261119.windows-aarch64.1/crt-v0.1.0-hosttools.20261119.windows-aarch64.1.tar.xz",
-        "name": "crt-v0.1.0-hosttools.20261119.windows-aarch64.1.tar.xz",
-        "size": 697220,
-        "sha256": "c74ad50ea5f5008d515e1aac3581fa5d73d7acba276ae990a9d3df84599706ee",
-        "manifest_sha256": "6f7225ac4ffafe4c5651bf025b47d7b58df0939c520dbf40b7a029aa2892b6f1",
-        "version": "v0.1.0-hosttools.20261119.windows-aarch64.1",
-        "source": "webos21/crt release record (producer 56fc914ff4029a5ef0db8d7050418725a9dafc4b, clean tree, promotion preview); native public-byte replay recorded at CRT 0d9d573b",
+        "url": "https://github.com/webos21/crt/releases/download/v0.6.0-hosttools.20261211.windows-aarch64.1/crt-v0.6.0-hosttools.20261211.windows-aarch64.1.tar.xz",
+        "name": "crt-v0.6.0-hosttools.20261211.windows-aarch64.1.tar.xz",
+        "size": 716772,
+        "sha256": "4e60235d5c57ec506aa797cb28b3deeea06d39ee3d4e383813bbe12c59ece4b1",
+        "manifest_sha256": "3ea657ef95088ae268501c93e48b2701676ab3be8bbef858950989665034edd3",
+        "version": "v0.6.0-hosttools.20261211.windows-aarch64.1",
+        "source": "webos21/crt Host Tools 0.6.0 regular release; assembler 03010530da5e53a905d0afebc0d8c07fdcd6aed5; producer run 48709704123",
         "signature": {
-          "url": "https://github.com/webos21/crt/releases/download/v0.1.0-hosttools.20261119.windows-aarch64.1/crt-v0.1.0-hosttools.20261119.windows-aarch64.1.tar.xz.sig",
-          "name": "crt-v0.1.0-hosttools.20261119.windows-aarch64.1.tar.xz.sig",
+          "url": "https://github.com/webos21/crt/releases/download/v0.6.0-hosttools.20261211.windows-aarch64.1/crt-v0.6.0-hosttools.20261211.windows-aarch64.1.tar.xz.sig",
+          "name": "crt-v0.6.0-hosttools.20261211.windows-aarch64.1.tar.xz.sig",
           "size": 256,
-          "sha256": "2956f38c0621feae16a0c6f02ca8346cc77423c33f8adcc108d92f7d8d46443f"
+          "sha256": "cfba89680ac34fd765abbdb4f1054a06e98e4acc94481629025739de53b0f35a"
         }
       }
     },
     "linux-x64": {
       "host_tools": {
-        "url": "https://github.com/webos21/crt/releases/download/v0.1.0-hosttools.20261116.linux-x86_64.1/crt-v0.1.0-hosttools.20261116.linux-x86_64.1.tar.xz",
-        "name": "crt-v0.1.0-hosttools.20261116.linux-x86_64.1.tar.xz",
-        "size": 626632,
-        "sha256": "811748496ed027339916609fceaee1a78c806d9dbdbb3aaa8b3a035095972155",
-        "manifest_sha256": "9bd3ddf18176c5a875e137846edc4f7e62dc2f178e1f1afcc97533a4cc5f192a",
-        "version": "v0.1.0-hosttools.20261116.linux-x86_64.1",
-        "source": "webos21/crt release record (commit 5fc1a7d, clean tree, promotion preview)",
+        "url": "https://github.com/webos21/crt/releases/download/v0.6.0-hosttools.20261211.linux-x86_64.1/crt-v0.6.0-hosttools.20261211.linux-x86_64.1.tar.xz",
+        "name": "crt-v0.6.0-hosttools.20261211.linux-x86_64.1.tar.xz",
+        "size": 629704,
+        "sha256": "1c21942fa6a878ebfb7f068a4fe7add5e72cdbf27767a74a6c0a1b79bf52cdb9",
+        "manifest_sha256": "4c12ac05b4aeacee49542a6c6bc9e094b198cc27f41b4e22d34e803e515cac2d",
+        "version": "v0.6.0-hosttools.20261211.linux-x86_64.1",
+        "source": "webos21/crt Host Tools 0.6.0 regular release; assembler 03010530da5e53a905d0afebc0d8c07fdcd6aed5; producer run 48709704123",
         "signature": {
-          "url": "https://github.com/webos21/crt/releases/download/v0.1.0-hosttools.20261116.linux-x86_64.1/crt-v0.1.0-hosttools.20261116.linux-x86_64.1.tar.xz.sig",
-          "name": "crt-v0.1.0-hosttools.20261116.linux-x86_64.1.tar.xz.sig",
+          "url": "https://github.com/webos21/crt/releases/download/v0.6.0-hosttools.20261211.linux-x86_64.1/crt-v0.6.0-hosttools.20261211.linux-x86_64.1.tar.xz.sig",
+          "name": "crt-v0.6.0-hosttools.20261211.linux-x86_64.1.tar.xz.sig",
           "size": 256,
-          "sha256": "5721667df869afc64146cafec66c19bd15fcf734643f4cd037e18123cd70e71c"
+          "sha256": "7fb58d42535ca38c148061bec3a16782d95d6f152427df38e2e8779d2c5f7f1b"
         }
       }
     },
     "macos-arm64": {
       "host_tools": {
-        "url": "https://github.com/webos21/crt/releases/download/v0.1.0-hosttools.20261119.macos-aarch64.1/crt-v0.1.0-hosttools.20261119.macos-aarch64.1.tar.xz",
-        "name": "crt-v0.1.0-hosttools.20261119.macos-aarch64.1.tar.xz",
-        "size": 583176,
-        "sha256": "90c7585a92fc020e05ea69e7bcd752a4df67f060706c87f81822cb11b0c676a1",
-        "manifest_sha256": "27fac5efbb6f846041b471d8b0be8e8004608ef5839ce4a2ef23c62aae8e07b8",
-        "version": "v0.1.0-hosttools.20261119.macos-aarch64.1",
-        "source": "webos21/crt release record (commit 19b72f3, clean tree, promotion preview); signed public replay recorded at CRT 84eec17",
+        "url": "https://github.com/webos21/crt/releases/download/v0.6.0-hosttools.20261211.macos-aarch64.1/crt-v0.6.0-hosttools.20261211.macos-aarch64.1.tar.xz",
+        "name": "crt-v0.6.0-hosttools.20261211.macos-aarch64.1.tar.xz",
+        "size": 587908,
+        "sha256": "4e0f9f781e7225f5afa1f78282da95a8d8ae3891cfdd15a3dc42133a7105ceb3",
+        "manifest_sha256": "58227bce9f98e52429e3d35aa0ea4b83bcd632d86c69d9734c0b87a883ccb8fa",
+        "version": "v0.6.0-hosttools.20261211.macos-aarch64.1",
+        "source": "webos21/crt Host Tools 0.6.0 regular release; assembler 03010530da5e53a905d0afebc0d8c07fdcd6aed5; producer run 48709704123",
         "signature": {
-          "url": "https://github.com/webos21/crt/releases/download/v0.1.0-hosttools.20261119.macos-aarch64.1/crt-v0.1.0-hosttools.20261119.macos-aarch64.1.tar.xz.sig",
-          "name": "crt-v0.1.0-hosttools.20261119.macos-aarch64.1.tar.xz.sig",
+          "url": "https://github.com/webos21/crt/releases/download/v0.6.0-hosttools.20261211.macos-aarch64.1/crt-v0.6.0-hosttools.20261211.macos-aarch64.1.tar.xz.sig",
+          "name": "crt-v0.6.0-hosttools.20261211.macos-aarch64.1.tar.xz.sig",
           "size": 256,
-          "sha256": "15c2af47b2de52ccf876a0d1c335ba187a92ff92de8b14c2fb52521b0ac3d451"
+          "sha256": "60cfec26565257cb2fa8adfddab87b7260e546328391beaea7a60e17a70b1e2e"
         }
       }
     },
     "linux-arm64": {
       "host_tools": {
-        "url": "https://github.com/webos21/crt/releases/download/v0.1.0-hosttools.20261116.linux-aarch64.1/crt-v0.1.0-hosttools.20261116.linux-aarch64.1.tar.xz",
-        "name": "crt-v0.1.0-hosttools.20261116.linux-aarch64.1.tar.xz",
-        "size": 589644,
-        "sha256": "7a4c26ada280e8a877d05d3adab9c76df2b6dc181a96cac42e8977030019c75f",
-        "manifest_sha256": "2ea7bff56cd784dd2dd5b6d5a858b59bf41a1585bf3f77e8b09e79c8b4b7b3c2",
-        "version": "v0.1.0-hosttools.20261116.linux-aarch64.1",
-        "source": "webos21/crt release record (commit 5fc1a7d, clean tree, promotion preview)",
+        "url": "https://github.com/webos21/crt/releases/download/v0.6.0-hosttools.20261211.linux-aarch64.1/crt-v0.6.0-hosttools.20261211.linux-aarch64.1.tar.xz",
+        "name": "crt-v0.6.0-hosttools.20261211.linux-aarch64.1.tar.xz",
+        "size": 592000,
+        "sha256": "1b9cf2af2d02b8cef86553a29b466cd0b785c8ed74888af08f3b96e72d31ade9",
+        "manifest_sha256": "9abf654178c1a7969899e7ed20997412066e9698a1400b9ba9137189e6fb71c2",
+        "version": "v0.6.0-hosttools.20261211.linux-aarch64.1",
+        "source": "webos21/crt Host Tools 0.6.0 regular release; assembler 03010530da5e53a905d0afebc0d8c07fdcd6aed5; producer run 48709704123",
         "signature": {
-          "url": "https://github.com/webos21/crt/releases/download/v0.1.0-hosttools.20261116.linux-aarch64.1/crt-v0.1.0-hosttools.20261116.linux-aarch64.1.tar.xz.sig",
-          "name": "crt-v0.1.0-hosttools.20261116.linux-aarch64.1.tar.xz.sig",
+          "url": "https://github.com/webos21/crt/releases/download/v0.6.0-hosttools.20261211.linux-aarch64.1/crt-v0.6.0-hosttools.20261211.linux-aarch64.1.tar.xz.sig",
+          "name": "crt-v0.6.0-hosttools.20261211.linux-aarch64.1.tar.xz.sig",
           "size": 256,
-          "sha256": "bfc7dd328ae2776c6d191fd1c8a176bafe500ca90fcc7235fd73d550edf20485"
+          "sha256": "c384a467cb331a94ca5d20cd67e58d417930bd54c2818df8916838bd34f4a2b8"
         }
       }
     }

@@ -3,7 +3,7 @@ name: Integration
 # Input-gated integration checks that are too slow or too external for the required pull-request gate in ci.yml.
 # Every input is pinned in .github/ci/integration-pins.json; an unpinned input fails the job instead of skipping it,
 # because a skipped suite looks like a pass. This workflow is not a required check and never publishes anything.
-# The independent host-tools bundles are pinned (Linux 20261116 and macOS/Windows 20261119 CRT Previews), so the daily trigger is
+# The independent signed Host Tools bundles are pinned, so the daily trigger is
 # on: a red run now means a real regression or a changed external input, not a known gap. A scheduled run is not a required check.
 
 on:
@@ -12,7 +12,7 @@ on:
       scope:
         description: 'Manual verification scope; schedules always run all jobs'
         type: choice
-        options: [all, redirect]
+        options: [all, redirect, host-tools]
         default: all
   schedule:
     - cron: '23 3 * * *'
@@ -63,6 +63,7 @@ jobs:
 
   redirect:
     name: redirect (${{ matrix.host }})
+    if: github.event_name != 'workflow_dispatch' || inputs.scope != 'host-tools'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -205,6 +206,33 @@ jobs:
         run: |
           python tools/ci_integration.py ports --host $env:REPLAY_HOST --work "$env:RUNNER_TEMP/p" --llvm-bin 'C:/Program Files/LLVM/bin' --oracle-python '${{ steps.oracle.outputs.path }}' --oracle-python-sha256 '${{ steps.oracle.outputs.sha256 }}'
           exit $LASTEXITCODE
+
+      - name: Replay Windows CLI cancellation with the signed Host Tools pin
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.scope == 'host-tools' }}
+        shell: pwsh
+        working-directory: private-inputs
+        env:
+          PYTHONUTF8: '1'
+          REPLAY_HOST: ${{ matrix.host }}
+        run: |
+          if (-not (Get-Command openssl -ErrorAction SilentlyContinue)) {
+            $gitRoot = Split-Path (Split-Path (Get-Command git.exe).Source)
+            $env:PATH = "$(Join-Path $gitRoot 'usr/bin');$env:PATH"
+          }
+          python tools/ci_replay_cancellation_windows.py --host $env:REPLAY_HOST --work "$env:RUNNER_TEMP/c" --llvm-bin 'C:/Program Files/LLVM/bin'
+          exit $LASTEXITCODE
+
+      - name: Upload the Windows cancellation replay
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.scope == 'host-tools' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cancellation-${{ matrix.host }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/c/report/*.json
+            ${{ runner.temp }}/c/report/*.out
+            ${{ runner.temp }}/c/report/*.err
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload the Windows port replay result and failure logs
         if: always()
