@@ -50,15 +50,17 @@ def build_slow_compiler(report, cc, os_sdk, output):
            *([builtins] if builtins.is_file() else [])])
 
 
-def install_sdk_candidate(args, work, report, seed, env):
-    """Consume the external package of one exact successful CRT SDK integration run."""
+def download_sdk_candidate(args, work, report, arch):
+    """Download the external package of one exact successful CRT SDK integration job."""
     repo = 'webos21/crt'
     api = lambda path: json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/{path}']))
     run = api(f'actions/runs/{args.sdk_run}')
     if (run['path'] != '.github/workflows/sdk-integration.yml' or run['head_sha'] != args.sdk_commit or
-            run['event'] != 'workflow_dispatch' or run['conclusion'] != 'success'):
-        raise ReplayError('expected a successful manual CRT SDK integration run at the requested commit')
-    arch = 'aarch64' if args.host == 'win-arm64' else 'x86_64'
+            run['event'] != 'workflow_dispatch'):
+        raise ReplayError('expected a manual CRT SDK integration run at the requested commit')
+    jobs = api(f"actions/runs/{args.sdk_run}/attempts/{run['run_attempt']}/jobs")['jobs']
+    if not any(job['name'] == f'sdk (windows-{arch})' and job['conclusion'] == 'success' for job in jobs):
+        raise ReplayError('the requested Windows SDK job must pass its producer verification')
     name = f'sdk-windows-{arch}-{args.sdk_commit}'
     artifacts = api(f'actions/runs/{args.sdk_run}/artifacts')['artifacts']
     matches = [item for item in artifacts if item['name'] == name and not item['expired']]
@@ -67,6 +69,15 @@ def install_sdk_candidate(args, work, report, seed, env):
     assets = work / 'candidate'
     invoke(report, 'candidate-download', ['gh', 'run', 'download', args.sdk_run, '--repo', repo,
                                          '--name', name, '--dir', assets])
+    return assets, {'producer_run': args.sdk_run, 'artifact': matches[0]}
+
+
+def install_sdk_candidate(args, work, report, seed, env):
+    arch = 'aarch64' if args.host == 'win-arm64' else 'x86_64'
+    if args.sdk_run:
+        assets, origin = download_sdk_candidate(args, work, report, arch)
+    else:
+        assets, origin = args.sdk_assets.resolve(strict=True), {'local_assets': str(args.sdk_assets.resolve())}
     manifests = list(assets.rglob(f'release-manifest-dev-windows-{arch}.json'))
     if len(manifests) != 1:
         raise ReplayError('expected one candidate SDK release manifest')
@@ -85,8 +96,8 @@ def install_sdk_candidate(args, work, report, seed, env):
     identity = json.loads(installed.stdout)['data']['identity']
     if identity['content_sha256'] != asset['install']['content_sha256']:
         raise ReplayError('installed SDK content does not match the candidate manifest')
-    (report / 'candidate-sdk.json').write_text(json.dumps({'producer_run': args.sdk_run, 'commit': args.sdk_commit,
-        'artifact': matches[0], 'manifest_sha256': sha256_file(manifest), 'archive_sha256': asset['sha256'],
+    (report / 'candidate-sdk.json').write_text(json.dumps({**origin, 'commit': args.sdk_commit,
+        'manifest_sha256': sha256_file(manifest), 'archive_sha256': asset['sha256'],
         'installed': identity}, indent=2) + '\n', encoding='utf-8')
     return identity['content_sha256']
 
@@ -96,15 +107,18 @@ def main():
     parser.add_argument('--host', required=True, choices=WINDOWS_IMPORT_ARCH)
     parser.add_argument('--work', required=True, type=Path)
     parser.add_argument('--llvm-bin', required=True, type=Path)
-    parser.add_argument('--sdk-run', type=int, help='CRT SDK integration run for a local-only candidate')
+    candidate = parser.add_mutually_exclusive_group()
+    candidate.add_argument('--sdk-run', type=int, help='CRT SDK integration run for a local-only candidate')
+    candidate.add_argument('--sdk-assets', type=Path, help='external directory of locally verified candidate SDK assets')
     parser.add_argument('--sdk-commit', help='exact CRT producer commit for --sdk-run')
     parser.add_argument('--console', action='store_true', help='also require real console Ctrl-C cases')
     args = parser.parse_args()
     if args.host != host_key():
         parser.error('the replay must run on its native Windows host')
-    if (args.sdk_run is None) != (args.sdk_commit is None) or (args.sdk_run is not None and
-            (args.sdk_run < 1 or not re.fullmatch(r'[0-9a-f]{40}', args.sdk_commit))):
-        parser.error('candidate mode requires a positive --sdk-run and full --sdk-commit')
+    has_candidate = args.sdk_run is not None or args.sdk_assets is not None
+    if (has_candidate != bool(args.sdk_commit) or (args.sdk_commit and not re.fullmatch(r'[0-9a-f]{40}', args.sdk_commit)) or
+            (args.sdk_run is not None and args.sdk_run < 1)):
+        parser.error('candidate mode requires --sdk-run or --sdk-assets and a full --sdk-commit')
     work = args.work.resolve()
     work.mkdir(parents=True, exist_ok=False)
     report = work / 'report'
@@ -116,7 +130,7 @@ def main():
     env = child_env(prepared['home'])
     tools = llvm_tools(args.llvm_bin)
     os_sdk = Path(windows_sdk_path(WINDOWS_IMPORT_ARCH[args.host]))
-    sdk_content = install_sdk_candidate(args, work, report, seed, env) if args.sdk_run else prepared['sdk_content']
+    sdk_content = install_sdk_candidate(args, work, report, seed, env) if has_candidate else prepared['sdk_content']
     flags = ['--sdk', sdk_content, '--os-sdk', os_sdk]
     for name, path in tools.items():
         flags += ['--' + name, path]

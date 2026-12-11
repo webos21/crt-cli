@@ -396,10 +396,14 @@ def console_cases(h):
     helper.write_text(CONSOLE_HELPER, encoding='utf-8')
     script = sources / 'job.sh'
     ready = sources / 'ready'
-    script.write_text("trap '' TERM\n/system/bin/sh -c '/system/bin/sleep 60; :'\n:\n", encoding='utf-8', newline='\n')
+    finish = sources / 'finish'
+    script.write_text("if [ -f '%s' ]; then /system/bin/sh -c 'printf rerun'; exit $?; fi\n"
+                      "trap '' TERM\n/system/bin/sh -c '/system/bin/sleep 60; :'\n:\n" % finish.as_posix(),
+                      encoding='utf-8', newline='\n')
     app = h.new_project('console_app', 'c')
     app_ready = sources / 'app.ready'
-    (app / 'src' / 'main' / 'main.c').write_text(APPS['c'] % ('', app_ready.as_posix()), encoding='utf-8')
+    short_run = 'FILE* done = fopen("%s", "r"); if (done) { fclose(done); return 0; }\n  ' % finish.as_posix()
+    (app / 'src' / 'main' / 'main.c').write_text(APPS['c'] % (short_run, app_ready.as_posix()), encoding='utf-8')
     code, data = h.cli_run('build-console-app', 'build', '--project', app)
     assert code == 0, data
     shell = ['shell', '--host-tools', str(h.tools), '--host-tools-sha256', h.tools_sha,
@@ -451,10 +455,9 @@ def console_cases(h):
         if left:
             h.watch.sweep()
 
-    script.write_text("/system/bin/sh -c 'printf rerun'\n", encoding='utf-8')
+    finish.touch()
     code, data = h.cli_run('console-shell-rerun', *shell, '--work-root', h.work / 'console job rerun')
     record('console Ctrl-C: shell reruns', code == 0 and data.get('ok') and data['data'].get('stdout') == 'rerun', data)
-    (app / 'src/main/main.c').write_text('int main(void) { return 0; }\n', encoding='utf-8')
     code, data = h.cli_run('console-app-rerun', 'run', '--project', app)
     record('console Ctrl-C: application reruns with the same lock', code == 0 and data.get('ok') and state(app) == before, data)
 

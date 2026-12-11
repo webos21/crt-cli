@@ -101,7 +101,10 @@ ProcessResult execute_child(const std::vector<std::string>& argv, const ChildEnv
         close(descriptors[0]); close(descriptors[1]);
         throw;
     }
-    int launch = prepared ? posix_spawn(&pid, raw[0], &actions, &attributes, raw.data(), environment.data()) : EINVAL;
+    int launch = ECANCELED;
+    if (canceled_by.load() == 0) {
+        launch = prepared ? posix_spawn(&pid, raw[0], &actions, &attributes, raw.data(), environment.data()) : EINVAL;
+    }
     posix_spawn_file_actions_destroy(&actions);
     posix_spawnattr_destroy(&attributes);
     if (launch != 0) { close(descriptors[0]); close(descriptors[1]); throw Error("cannot start process: " + argv.front() + " (error " + std::to_string(launch) + ")"); }
