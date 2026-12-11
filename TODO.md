@@ -46,7 +46,7 @@ under an active tranche only to make its execution order legible.
 
 ### Dev SDK 0.6.0 adoption
 
-- [ ] **D7-02 (0.6.0 scope)** After
+- [x] **D7-02 (0.6.0 scope)** After
   [CRT public-byte verification](https://github.com/webos21/crt/blob/main/TODO.md#dev-sdk-060-qualification-and-release),
   adopt the signed Dev SDK 0.6.0 pins, replay the native C/C++ workflow on the
   five existing hosts, and record the exact exercised SDK, CLI and Host Tools
@@ -61,7 +61,8 @@ under an active tranche only to make its execution order legible.
   ([record](docs/acceptance/lifecycle_acceptance.md#macosarm64-dev-sdk-060-replay-2026-12-10)).
   The published 0.5.0 replay on Windows x64 passes
   ([record](docs/acceptance/lifecycle_acceptance.md#windowsx64-dev-sdk-060-replay-2026-12-10)).
-  Remaining: the published 0.5.0 replay on Windows arm64.
+  The published 0.5.0 replay on Windows arm64 passes
+  ([record](docs/acceptance/lifecycle_acceptance.md#windowsarm64-dev-sdk-060-replay-2026-12-11)).
 - [ ] **Windows cancellation (CRT SDK-04)** Prepare the native replay tool
   before SDK publication. After adoption, build `crt-cli.exe` with the signed
   SDK and verify cancellation of a running job and no surviving child
@@ -70,7 +71,9 @@ under an active tranche only to make its execution order legible.
   Do not advertise Windows cancellation until this replay passes.
   Windows x64: the replay tool (`tools/replay_cancellation_windows.py`) passes 36/36 for `SIGTERM` from a CRT parent
   ([record](docs/acceptance/lifecycle_acceptance.md#windowsx64-dev-sdk-060-replay-2026-12-10)). **Console Ctrl-C leaves the job running**, so decide
-  before advertising anything: handle it in the CLI or CRT, or state that only programmatic `SIGTERM` cancels. arm64 is open.
+  before advertising anything: handle it in the CLI or CRT, or state that only programmatic `SIGTERM` cancels.
+  Windows arm64: the same 36/36 and the same console Ctrl-C limit
+  ([record](docs/acceptance/lifecycle_acceptance.md#windowsarm64-dev-sdk-060-replay-2026-12-11)). The decision on Ctrl-C is the only part still open.
 
 ## Planned
 

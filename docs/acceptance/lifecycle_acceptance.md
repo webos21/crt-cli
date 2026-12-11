@@ -634,5 +634,47 @@ The remaining checks are preparation builds, unchanged-state and recovery assert
 
 ### Evidence and limits
 
-Windows/x64 only; Windows/arm64 and SDK-04 on arm64 are open. The sender is a CRT parent of `crt-cli`: nothing here shows what an editor, a terminal or a task runner does on Windows (VS Code's task termination was not exercised). Liveness is judged by process image paths in directories the run owns. The CLI under test is a source build, not a release.
+Windows/x64 only; Windows/arm64 has its [own record](#windowsarm64-dev-sdk-060-replay-2026-12-11). The sender is a CRT parent of `crt-cli`: nothing here shows what an editor, a terminal or a task runner does on Windows (VS Code's task termination was not exercised). Liveness is judged by process image paths in directories the run owns. The CLI under test is a source build, not a release.
 Evidence is in the ignored `out/windows-x64-sdk060-20261210/`, including the earlier driver attempts (a make-phase case that reused the item the configure case had published, and a console observation without a working control).
+
+## Windows/arm64 Dev SDK 0.6.0 replay (2026-12-11)
+
+The Windows/arm64 counterpart of the [Windows/x64 replay](#windowsx64-dev-sdk-060-replay-2026-12-10), run natively on Windows 11 Pro 10.0.26300 arm64 with LLVM 22.1.8 (the native ARM64 build) and the Windows SDK import libraries `10.0.28000.0/um/arm64`. The SDK is the signed public
+`v0.6.0+windows.arm64` (content `6edf33f78239f4333a4a3c93a9737e8898421a936cb2eb142d2ad68addb5becf`, manifest `90b01b5e...2fd1`), Host Tools `20261119.windows-aarch64.1` (manifest `6f7225ac...b6f1`), zlib 1.4 (`02dd1597...a584`). As on the other hosts, there is no CLI 0.6.0
+and two CLI inputs ran separately.
+
+### Published CLI 0.5.0 (D7-02)
+
+| Replay | Result |
+| --- | --- |
+| `ci_release.py verify --production` on the re-downloaded archive `f35b4f62...f749` (archive and checksum signatures also verified with the pinned key) | Pass: SDK-free version and pinned self Doctor, wrong resource pin refused, `sdk acquire` with `signature_verified`, C and C++ build (3 commands), test, run and warm reuse (0 executed, 3 reused); PE imports `kernel32.dll` and `api-ms-win-core-synch-l1-2-0.dll` only |
+| SDK-free execution under a restricted token (`replay_lifecycle_windows.py sdk-free`) | 16/16 (`results.json` `1484da8d...8738`) |
+| Missing-input diagnostics (`diagnostics`) | 37/39, and 40/42 with two installed SDKs (0.6.0 and 0.5.0); the two failures are the relative-path wording of the published archive (corrected in source, [#67](https://github.com/webos21/crt-cli/pull/67)) |
+| Install, tamper, interruption, recovery and concurrency (`replay_sdk_install_windows.py`) | 101/101 (`result.json` `99be8ad2...6f08`) |
+| `port build zlib` | Refused before a build starts: `recipe digest 0de5e398... is not in the reviewed adapter table`; the port store stays empty and the project lock unchanged (the documented unsupported pair) |
+
+The boundary probe (`adbcd22b...ea6e`) was compiled with the SDK under test from the source in CRT's `replay_cli_contract_windows.py`.
+
+### Source CLI and Windows cancellation (CRT SDK-04)
+
+The published 0.5.0 CLI built current source `4be50c0` against the signed SDK 0.6.0 (22 commands executed; `crt-cli.exe` `464f24cd...22db`). `tools/replay_cancellation_windows.py` drives it with the CRT signal sender built with the same SDK (`9e37f741...ce26`) and the native
+stand-in compiler (`1d9672a4...55d3`). **36/36** (`results.json` `072364c7...389f`), all job processes gone and project state unchanged:
+
+| Running job at the signal | Cases | Time from `SIGTERM` to exit |
+| --- | --- | --- |
+| `run` of a C or C++ program built with SDK 0.6.0 (default action) | 2 | 31-32 ms: the program takes the signal itself |
+| `run` of a C program that ignores `SIGTERM` | 1 | 2.8 s: group `SIGKILL` after the 2 s grace |
+| `shell` jobs: a command, nested shells, a `trap` on `TERM`, a tree ignoring it | 4 | 2.6-2.9 s: after the grace; the `trap` handler did not run |
+| `build` canceled while compiling (C and C++, first and rebuild), no object file left, next build succeeds | 4 | 2.1-2.9 s: the compiler is native and takes no `SIGTERM` |
+| `port build zlib` canceled during configure and during make; nothing published, rerun publishes, `port verify` passes | 2 | 2.2 s (configure), 2.8 s (make) |
+
+**What does not work (observations, not passes).** The same as on x64: **console Ctrl-C leaves the job running** (with the positive control `ping.exe` ended by `0xC000013A` in the same console, `crt-cli.exe` ended the same way while `mksh.exe` and `sleep`, or the running program, stayed);
+`SIGINT`, `SIGHUP` and `SIGQUIT` from another process fail with `ENOSYS`; a `shell` job's own `trap` never runs because the Host Tools `20261119` shells take no signal; `SIGKILL` of `crt-cli` alone was not exercised. **Do not describe Windows as supporting Ctrl-C cancellation.**
+
+### Harness note and limits
+
+This host's MSVC Build Tools carry no arm64 C runtime libraries (no `libcmt.lib`), so the stand-in compiler, which the x64 replay built with the default runtime, was built from the unchanged `tools/native/slow_compiler_windows.c` with the new startup in `tools/native/windows_start_nocrt.c` against the Universal CRT (the build
+command is in that file). It is a native ARM64 PE, and its pass-through, exit-code propagation, hold/alive behavior and release were checked before the replay. It is a test tool, not a product input.
+
+Windows/arm64 only. The sender is a CRT parent of `crt-cli`: nothing here shows what an editor, a terminal or a task runner does on Windows (VS Code's task termination was not exercised). Liveness is judged by process image paths in directories the run owns. The CLI under test is a source build, not a release.
+Evidence is kept outside the repository (`cw/m1`, `cw/m2*`, `cw/m3-inst`, `cw/m4`, `cw/cx-out`).

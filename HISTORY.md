@@ -11,6 +11,14 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 [November](docs/history/HISTORY-2026-11.md) are summarized in the
 [monthly archive](docs/history/README.md), with original Git records.
 
+## 2026-12-11
+
+### Replay the Dev SDK 0.6.0 on Windows/arm64 and test cancellation (D7-02, CRT SDK-04)
+
+Published CLI 0.5.0 with the signed `v0.6.0+windows.arm64` SDK passes the C/C++ workflow, SDK-free execution (16/16), diagnostics (37/39 and 40/42, the two known relative-path wording cases) and the installer replay (101/101), and refuses `port build zlib` as documented. A CLI built from `4be50c0`
+against the same SDK passes 36/36 cancellation cases; console Ctrl-C leaves the job running, as on x64. The stand-in compiler needed a Universal-CRT startup (`tools/native/windows_start_nocrt.c`) because this host's Build Tools carry no arm64 C runtime. With it the published replay is complete on all five hosts, so the
+Dev SDK 0.6.0 adoption item is checked. The Ctrl-C decision is open. [Record](docs/acceptance/lifecycle_acceptance.md#windowsarm64-dev-sdk-060-replay-2026-12-11).
+
 ## 2026-12-10
 
 ### Replay the Dev SDK 0.6.0 on Windows/x64 and test cancellation (CRT SDK-04)
