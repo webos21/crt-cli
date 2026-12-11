@@ -44,6 +44,20 @@ under an active tranche only to make its execution order legible.
 
 ## In Progress
 
+### CLI 0.6.0 release
+
+Scope: zlib 1.4 source builds **and Windows console Ctrl-C on x64/arm64**.
+Order, prerequisites and gates are in the [release plan](docs/guides/cli_0_6_0_release_plan.md).
+
+- [x] **CLI06-00** Synchronize CRT/CLI/VSIX main, review release and native evidence, and record the bounded plan.
+- [ ] **CLI06-01** Fix console Ctrl-C delivery/owned-job cancellation and make native x64/arm64 cleanup/recovery a failing CI gate;
+  link the producer correction and CRT SDK-04 evidence.
+- [ ] **CLI06-02** Publish and verify any corrected producer SDK/Host Tools, then adopt exact consumer pins without replacing existing assets.
+- [ ] **CLI06-03** Prepare version 0.6.0, reviewed notes and a package verifier that builds/consumes zlib 1.4 with the exact extracted executable.
+- [ ] **CLI06-04** Qualify the frozen commit and actual candidate packages across five native hosts, including both Windows Ctrl-C gates.
+- [ ] **CLI06-05** Stage, obtain offline signatures, finalize and replay the public assets after explicit publication authorization.
+- [ ] **CLI06-06** Record compatibility, perform separate consumer pin promotion and installed-VSIX replay before advertising the new editor combination.
+
 ### Dev SDK 0.6.0 adoption
 
 - [x] **D7-02 (0.6.0 scope)** After
@@ -70,10 +84,11 @@ under an active tranche only to make its execution order legible.
   [CRT SDK-04](https://github.com/webos21/crt/blob/main/TODO.md#windows-cli-cancellation).
   Do not advertise Windows cancellation until this replay passes.
   Windows x64: the replay tool (`tools/replay_cancellation_windows.py`) passes 36/36 for `SIGTERM` from a CRT parent
-  ([record](docs/acceptance/lifecycle_acceptance.md#windowsx64-dev-sdk-060-replay-2026-12-10)). **Console Ctrl-C leaves the job running**, so decide
-  before advertising anything: handle it in the CLI or CRT, or state that only programmatic `SIGTERM` cancels.
+  ([record](docs/acceptance/lifecycle_acceptance.md#windowsx64-dev-sdk-060-replay-2026-12-10)). **Console Ctrl-C leaves the job running**;
+  CLI06-01 must fix it in the CLI/CRT and pass native validation before CLI 0.6.0 publication.
   Windows arm64: the same 36/36 and the same console Ctrl-C limit
-  ([record](docs/acceptance/lifecycle_acceptance.md#windowsarm64-dev-sdk-060-replay-2026-12-11)). The decision on Ctrl-C is the only part still open.
+  ([record](docs/acceptance/lifecycle_acceptance.md#windowsarm64-dev-sdk-060-replay-2026-12-11)). Console Ctrl-C support is now a mandatory
+  CLI 0.6.0 release gate under CLI06-01; the existing SIGTERM passes do not close it.
   With Host Tools `20261211` both hosts pass 36/36 again and shells now take `SIGTERM`; the Ctrl-C limit is unchanged
   ([record](docs/acceptance/ci_acceptance.md#host-tools-060-pin-adoption-2026-12-11)).
 

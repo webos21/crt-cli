@@ -32,6 +32,9 @@ from the SDK build baseline:
 
 ## Development and Usage Guides
 
+- [CLI 0.6.0 release plan](guides/cli_0_6_0_release_plan.md): zlib 1.4, mandatory native Windows Ctrl-C,
+  producer-first inputs, exact-package verification, signing and consumer/editor adoption. Planned gates are not release evidence.
+
 - [Windows/x64 CLI Preview](guides/windows_preview.md): package integrity, caller CA, GitHub SDK acquisition and C/C++ first build.
 
 - [Development and Bootstrap Guide](guides/development.md): how to approach the

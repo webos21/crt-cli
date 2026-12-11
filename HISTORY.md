@@ -13,6 +13,16 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-11
 
+### Prepare the CLI 0.6.0 release plan
+
+Synchronize the clean CRT `854bee34`, CLI `4d82db9` and VSIX `182058a` main checkouts with fast-forward-only pulls and review their
+release histories, signed public assets and existing native evidence. Record the gap between the implemented zlib 1.4 adapter and published
+CLI 0.5.0, and between source port suites and the packaged executable's C/C++-only release verification. The owner requires working Windows
+console Ctrl-C on both architectures: keep it as a release blocker, require linked CRT/PAL and consumer tests, and promote corrected immutable
+producer inputs before freezing the CLI candidate. The plan covers exact-package zlib verification, five-host qualification, offline signing,
+public-byte replay and separate editor/pin adoption. This completes planning only; no runtime test, hosted dispatch, release or pin change is claimed.
+[Ordered work and acceptance gates](docs/guides/cli_0_6_0_release_plan.md).
+
 ### Adopt the signed CRT Host Tools 0.6.0 pins
 
 The five integration pins moved to `v0.6.0-hosttools.20261211` ([crt-cli#76](https://github.com/webos21/crt-cli/pull/76), merged as `4d25097`). Source `b7953f4` passes all five native port suites on all five hosts, and Windows
