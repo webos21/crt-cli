@@ -47,7 +47,7 @@ under an active tranche only to make its execution order legible.
 ### Dev SDK 0.6.0 adoption
 
 - [x] **D7-02 (0.6.0 scope)** After
-  [CRT public-byte verification](https://github.com/webos21/crt/blob/main/TODO.md#dev-sdk-060-qualification-and-release),
+  [CRT public-byte verification](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#dev-sdk-060-public-releases-r06-03-r06-04-2026-12-10),
   adopt the signed Dev SDK 0.6.0 pins, replay the native C/C++ workflow on the
   five existing hosts, and record the exact exercised SDK, CLI and Host Tools
   combinations in [compatibility](docs/compatibility.md). The broader D7-02
