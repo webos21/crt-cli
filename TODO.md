@@ -74,6 +74,8 @@ under an active tranche only to make its execution order legible.
   before advertising anything: handle it in the CLI or CRT, or state that only programmatic `SIGTERM` cancels.
   Windows arm64: the same 36/36 and the same console Ctrl-C limit
   ([record](docs/acceptance/lifecycle_acceptance.md#windowsarm64-dev-sdk-060-replay-2026-12-11)). The decision on Ctrl-C is the only part still open.
+  With Host Tools `20261211` both hosts pass 36/36 again and shells now take `SIGTERM`; the Ctrl-C limit is unchanged
+  ([record](docs/acceptance/ci_acceptance.md#host-tools-060-pin-adoption-2026-12-11)).
 
 ## Planned
 

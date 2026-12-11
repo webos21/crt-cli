@@ -44,6 +44,25 @@ limit ([record](acceptance/lifecycle_acceptance.md#windowsarm64-dev-sdk-060-repl
 **Unsupported:** published CLI 0.5.0 with SDK 0.6.0 refuses `port build zlib` (observed on Linux/x86_64, Windows/x64 and Windows/arm64; the refusal comes
 from the CLI's reviewed adapter table, see below). Port builds with SDK 0.6.0 need a CLI built from `main`.
 
+## Host Tools 0.6.0 adoption (2026-12-11)
+
+The integration pins moved to the signed Host Tools `v0.6.0-hosttools.20261211` releases
+([crt-cli#76](https://github.com/webos21/crt-cli/pull/76)); the table above records the Dev SDK adoption with the earlier
+`20261116` and `20261119` bundles and stays as that record. Source `b7953f4` with Dev SDK 0.6.0 and these manifests passes
+all five native port suites on each host:
+
+| Host | Host Tools, manifest SHA-256 |
+| --- | --- |
+| Linux/x86_64 | `20261211.linux-x86_64.1`, `4c12ac05…ac2d` |
+| Linux/aarch64 | `20261211.linux-aarch64.1`, `9abf6541…71c2` |
+| macOS/arm64 | `20261211.macos-aarch64.1`, `58227bce…b8fa` |
+| Windows/x64 | `20261211.windows-x86_64.1`, `b67e874f…f67a` |
+| Windows/arm64 | `20261211.windows-aarch64.1`, `3ea657ef…edd3` |
+
+On Windows x64 and arm64 these shells take `SIGTERM` from a CRT parent and run their `trap` handlers, unlike `20261119`.
+Console Ctrl-C is still not supported. [Runs and timings](acceptance/ci_acceptance.md#host-tools-060-pin-adoption-2026-12-11).
+Published CLI 0.5.0 is not replayed with these bundles.
+
 ## Port adapter entry for zlib 1.4 (Dev SDK 0.6.0, 2026-12-10)
 
 Dev SDK `v0.6.0` (CRT `18efe628`) moved its `porting/recipes/zlib.json` to zlib 1.4 (SHA-256

@@ -2506,3 +2506,30 @@ merged as `3c9a172`) passed all 15 jobs: redirect 54/54 on each host, and the po
 
 The published CLI 0.5.0 replay with this SDK is recorded in
 [compatibility](../compatibility.md#dev-sdk-060-adoption-exercised-combinations-d7-02-2026-12-10).
+
+## Host Tools 0.6.0 pin adoption (2026-12-11)
+
+The five integration Host Tools pins move to the signed regular releases
+`v0.6.0-hosttools.20261211.<os>-<machine>.1` (assembler `03010530da5e53a905d0afebc0d8c07fdcd6aed5`, producer run
+48709704123) in [crt-cli#76](https://github.com/webos21/crt-cli/pull/76), merged as `4d25097`. SDK, bootstrap CLI,
+zlib and publisher pins are unchanged. The change also adds a manual `host-tools` scope to the integration workflow
+and `tools/ci_replay_cancellation_windows.py`, which provisions the signed inputs, builds the CLI, signal sender and
+slow compiler natively, and runs the [Windows cancellation replay](lifecycle_acceptance.md#windowsx64-dev-sdk-060-replay-2026-12-10).
+
+The manual run [48715884043](https://github.com/webos21/crt-cli/actions/runs/48715884043) on `b7953f4` passed: five
+`pins` jobs with redirect 54/54 each, and all five native port suites on each of the five hosts (the redirect matrix job
+was skipped by the scope). The per-suite case counts are in the run's artifacts and are not copied here. The
+pull-request CI run [48715889721](https://github.com/webos21/crt-cli/actions/runs/48715889721) passed on the same commit.
+
+Windows cancellation with these pins passed 36/36 with 9 observations on each Windows host. Shell jobs now end on
+`SIGTERM` itself, where the `20261119` shells ran until the group `SIGKILL` after the grace period:
+
+| Shell case, time to exit after `SIGTERM` | win-x64 | win-arm64 | `trap` handler ran |
+| --- | --- | --- | --- |
+| default action | 49 ms | 86 ms | not applicable |
+| nested shells | 26 ms | 136 ms | not applicable |
+| shell that traps `SIGTERM` | 124 ms | 115 ms | yes |
+| shell tree that ignores `SIGTERM` | 2884 ms | 2355 ms | not applicable |
+
+Unchanged on both hosts: `SIGINT`, `SIGHUP` and `SIGQUIT` cannot be sent (`ENOSYS`), and console Ctrl-C ends the CLI
+but leaves the job's processes running. This run claims no editor or console cancellation support.

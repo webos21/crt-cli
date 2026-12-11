@@ -13,6 +13,11 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-11
 
+### Adopt the signed CRT Host Tools 0.6.0 pins
+
+The five integration pins moved to `v0.6.0-hosttools.20261211` ([crt-cli#76](https://github.com/webos21/crt-cli/pull/76), merged as `4d25097`). Source `b7953f4` passes all five native port suites on all five hosts, and Windows
+programmatic cancellation passes 36/36 on x64 and arm64, now with shells that take `SIGTERM` and run `trap` handlers. Console Ctrl-C still leaves the job running, and published CLI 0.5.0 was not replayed with these bundles. [Record](docs/acceptance/ci_acceptance.md#host-tools-060-pin-adoption-2026-12-11).
+
 ### Replay the Dev SDK 0.6.0 on Windows/arm64 and test cancellation (D7-02, CRT SDK-04)
 
 Published CLI 0.5.0 with the signed `v0.6.0+windows.arm64` SDK passes the C/C++ workflow, SDK-free execution (16/16), diagnostics (37/39 and 40/42, the two known relative-path wording cases) and the installer replay (101/101), and refuses `port build zlib` as documented. A CLI built from `4be50c0`
