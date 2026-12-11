@@ -1,4 +1,5 @@
 #include <crtcli/core.h>
+#include <crt/platform.h>
 #include <cerrno>
 #include <cstdio>
 #include <crtcli/environment.h>
@@ -152,7 +153,13 @@ ProcessResult execute_child(const std::vector<std::string>& argv, const ChildEnv
             // Forward once so the child can end cleanly; kill the whole group if it is still there after the grace period.
             if (!forwarded) {
                 forwarded = true; forwarded_at = now;
-                kill(-pid, number); kill(pid, number);
+                int child_signal = number;
+                if (number == SIGINT && std::string(crt_get_platform_info()->os) == "windows") {
+                    // Windows console Ctrl-C reaches the CLI as SIGINT. Detached CRT jobs have a
+                    // cooperative SIGTERM channel. The CLI still reports the original SIGINT.
+                    child_signal = SIGTERM;
+                }
+                if (kill(-pid, child_signal) != 0) kill(pid, child_signal);
             } else if (now.tv_sec - forwarded_at.tv_sec > static_cast<time_t>(cancel_grace_seconds)) {
                 kill(-pid, SIGKILL); kill(pid, SIGKILL);
             }

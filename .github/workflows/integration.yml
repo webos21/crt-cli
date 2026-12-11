@@ -12,13 +12,22 @@ on:
       scope:
         description: 'Manual verification scope; schedules always run all jobs'
         type: choice
-        options: [all, redirect, host-tools]
+        options: [all, redirect, host-tools, windows-cancellation]
         default: all
+      crt_sdk_run:
+        description: CRT SDK integration run ID for Windows cancellation candidate testing
+        type: string
+        default: ''
+      crt_sdk_commit:
+        description: Full CRT producer commit for the candidate SDK run
+        type: string
+        default: ''
   schedule:
     - cron: '23 3 * * *'
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: integration-${{ github.workflow }}-${{ github.ref }}
@@ -63,7 +72,7 @@ jobs:
 
   redirect:
     name: redirect (${{ matrix.host }})
-    if: github.event_name != 'workflow_dispatch' || inputs.scope != 'host-tools'
+    if: github.event_name != 'workflow_dispatch' || (inputs.scope != 'host-tools' && inputs.scope != 'windows-cancellation')
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -198,6 +207,7 @@ jobs:
           "sha256=$digest" >> $env:GITHUB_OUTPUT
 
       - name: Port suites (all five, real symlinks required, none skipped)
+        if: inputs.scope != 'windows-cancellation'
         shell: pwsh
         working-directory: private-inputs
         env:
@@ -208,22 +218,33 @@ jobs:
           exit $LASTEXITCODE
 
       - name: Replay Windows CLI cancellation with the signed Host Tools pin
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.scope == 'host-tools' }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.scope == 'host-tools' || inputs.scope == 'windows-cancellation') }}
         shell: pwsh
         working-directory: private-inputs
         env:
           PYTHONUTF8: '1'
           REPLAY_HOST: ${{ matrix.host }}
+          REPLAY_SCOPE: ${{ inputs.scope }}
+          CRT_SDK_RUN: ${{ inputs.crt_sdk_run }}
+          CRT_SDK_COMMIT: ${{ inputs.crt_sdk_commit }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if (-not (Get-Command openssl -ErrorAction SilentlyContinue)) {
             $gitRoot = Split-Path (Split-Path (Get-Command git.exe).Source)
             $env:PATH = "$(Join-Path $gitRoot 'usr/bin');$env:PATH"
           }
-          python tools/ci_replay_cancellation_windows.py --host $env:REPLAY_HOST --work "$env:RUNNER_TEMP/c" --llvm-bin 'C:/Program Files/LLVM/bin'
+          $candidateArgs = @()
+          if ($env:REPLAY_SCOPE -eq 'windows-cancellation') {
+            $candidateArgs += '--console'
+            if ($env:CRT_SDK_RUN -or $env:CRT_SDK_COMMIT) {
+              $candidateArgs += @('--sdk-run', $env:CRT_SDK_RUN, '--sdk-commit', $env:CRT_SDK_COMMIT)
+            }
+          }
+          python tools/ci_replay_cancellation_windows.py --host $env:REPLAY_HOST --work "$env:RUNNER_TEMP/c" --llvm-bin 'C:/Program Files/LLVM/bin' @candidateArgs
           exit $LASTEXITCODE
 
       - name: Upload the Windows cancellation replay
-        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.scope == 'host-tools' }}
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && (inputs.scope == 'host-tools' || inputs.scope == 'windows-cancellation') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cancellation-${{ matrix.host }}-${{ github.sha }}
@@ -235,7 +256,7 @@ jobs:
           retention-days: 14
 
       - name: Upload the Windows port replay result and failure logs
-        if: always()
+        if: ${{ always() && inputs.scope != 'windows-cancellation' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ports-${{ matrix.host }}-${{ github.sha }}
@@ -256,7 +277,7 @@ jobs:
 
   ports:
     name: ports (${{ matrix.host }})
-    if: github.event_name != 'workflow_dispatch' || inputs.scope != 'redirect'
+    if: github.event_name != 'workflow_dispatch' || (inputs.scope != 'redirect' && inputs.scope != 'windows-cancellation')
     needs: pins
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
