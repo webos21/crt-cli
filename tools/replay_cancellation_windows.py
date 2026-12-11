@@ -365,7 +365,9 @@ kernel = ctypes.WinDLL('kernel32')
 if not kernel.SetConsoleCtrlHandler(None, False):
     raise OSError('could not enable console Ctrl-C')
 # Positive control: an ordinary native console program of the same console, which Ctrl-C must end.
-control = subprocess.Popen([os.path.join(os.environ['SystemRoot'], 'System32', 'ping.exe'), '-n', '60', '127.0.0.1'], stdout=subprocess.DEVNULL)
+ping = [os.path.join(os.environ['SystemRoot'], 'System32', 'ping.exe'), '-n', '180', '127.0.0.1']
+control = subprocess.Popen(ping, stdout=subprocess.DEVNULL)
+sibling = subprocess.Popen(ping, stdout=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
 proc = subprocess.Popen(config['argv'], env=config['env'], cwd=config['cwd'], stdout=open(config['out'], 'wb'), stderr=open(config['err'], 'wb'))
 deadline = time.time() + 120
 while proc.poll() is None and time.time() < deadline and not os.path.exists(config['ready']):
@@ -384,7 +386,12 @@ try:
 except subprocess.TimeoutExpired:
     control_code = None
     control.kill()
-json.dump({'ready': os.path.exists(config['ready']), 'sent': sent, 'exit': code, 'control_exit': control_code},
+unrelated_alive = sibling.poll() is None
+if unrelated_alive:
+    sibling.terminate()
+    sibling.wait(timeout=10)
+json.dump({'ready': os.path.exists(config['ready']), 'sent': sent, 'exit': code, 'control_exit': control_code,
+           'unrelated_alive': unrelated_alive},
           open(config['result'], 'w', encoding='utf-8'))
 '''
 
@@ -450,7 +457,8 @@ def console_cases(h):
         result.update({'during': seen, 'left': left})
         Path(config['result']).write_text(json.dumps(result, indent=2), encoding='utf-8')
         record('console Ctrl-C: ' + label, result.get('ready') and result.get('sent') and
-               result.get('control_exit') == 0xC000013A and result.get('exit') == 130 and seen and not left and
+               result.get('control_exit') == 0xC000013A and result.get('unrelated_alive') and
+               result.get('exit') == 130 and seen and not left and
                not Path(config['out']).read_bytes() and state(app) == before, result)
         if left:
             h.watch.sweep()
