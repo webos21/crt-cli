@@ -63,6 +63,7 @@ jobs:
 
   redirect:
     name: redirect (${{ matrix.host }})
+    if: github.event_name != 'workflow_dispatch' || inputs.scope != 'host-tools'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -215,7 +216,8 @@ jobs:
           REPLAY_HOST: ${{ matrix.host }}
         run: |
           if (-not (Get-Command openssl -ErrorAction SilentlyContinue)) {
-            $env:PATH = "C:\Program Files\Git\usr\bin;$env:PATH"
+            $gitRoot = Split-Path (Split-Path (Get-Command git.exe).Source)
+            $env:PATH = "$(Join-Path $gitRoot 'usr/bin');$env:PATH"
           }
           python tools/ci_replay_cancellation_windows.py --host $env:REPLAY_HOST --work "$env:RUNNER_TEMP/c" --llvm-bin 'C:/Program Files/LLVM/bin'
           exit $LASTEXITCODE
