@@ -50,8 +50,8 @@ Scope: zlib 1.4 source builds **and Windows console Ctrl-C on x64/arm64**.
 Order, prerequisites and gates are in the [release plan](docs/guides/cli_0_6_0_release_plan.md).
 
 - [x] **CLI06-00** Synchronize CRT/CLI/VSIX main, review release and native evidence, and record the bounded plan.
-- [ ] **CLI06-01** Fix console Ctrl-C delivery/owned-job cancellation and make native x64/arm64 cleanup/recovery a failing CI gate;
-  link the producer correction and CRT SDK-04 evidence.
+- [x] **CLI06-01** Gate console Ctrl-C and verify owned descendants are reaped and the work can run again on native x64 and arm64
+  with the corrected SDK candidate ([negative and positive CI evidence](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11)).
 - [ ] **CLI06-02** Publish and verify any corrected producer SDK/Host Tools, then adopt exact consumer pins without replacing existing assets.
 - [ ] **CLI06-03** Prepare version 0.6.0, reviewed notes and a package verifier that builds/consumes zlib 1.4 with the exact extracted executable.
 - [ ] **CLI06-04** Qualify the frozen commit and actual candidate packages across five native hosts, including both Windows Ctrl-C gates.
@@ -85,7 +85,7 @@ Order, prerequisites and gates are in the [release plan](docs/guides/cli_0_6_0_r
   Do not advertise Windows cancellation until this replay passes.
   Windows x64: the replay tool (`tools/replay_cancellation_windows.py`) passes 36/36 for `SIGTERM` from a CRT parent
   ([record](docs/acceptance/lifecycle_acceptance.md#windowsx64-dev-sdk-060-replay-2026-12-10)). **Console Ctrl-C leaves the job running**;
-  CLI06-01 must fix it in the CLI/CRT and pass native validation before CLI 0.6.0 publication.
+  CLI06-01 passes with the [corrected candidate SDKs](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11).
   Windows arm64: the same 36/36 and the same console Ctrl-C limit
   ([record](docs/acceptance/lifecycle_acceptance.md#windowsarm64-dev-sdk-060-replay-2026-12-11)). Console Ctrl-C support is now a mandatory
   CLI 0.6.0 release gate under CLI06-01; the existing SIGTERM passes do not close it.

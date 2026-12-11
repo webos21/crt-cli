@@ -13,6 +13,16 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-11
 
+### Verify native Windows console Ctrl-C with a corrected SDK (CLI06-01)
+
+The new console assertions fail on both public-SDK runners in `48768588170`: Windows terminates the CLI and leaves the
+nested shell tree and C app running. CRT `1382161d` queues real console Ctrl-C as `SIGINT` into the signal pump. The CLI
+uses the owned Windows group's SIGTERM channel with bounded forced cleanup and exits 130. Candidates from CRT run
+`48768403460` pass the native console assertions in `48774550834` on x64 and arm64. Each host observes the shell's
+children and grandchildren before the event, requires zero owned survivors and repeats the shell and C app successfully. Local and hosted
+x64 full replays pass 40/40. The release still needs public, signed corrected SDK pins and exact CLI package verification.
+[Results and artifact identities](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11).
+
 ### Prepare the CLI 0.6.0 release plan
 
 Synchronize the clean CRT `854bee34`, CLI `4d82db9` and VSIX `182058a` main checkouts with fast-forward-only pulls and review their

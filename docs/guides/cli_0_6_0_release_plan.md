@@ -226,7 +226,7 @@ editor architectures are outside this release increment. They do not replace eit
 
 ## Current decision and next executable increment
 
-The Windows Ctrl-C requirement is accepted, not deferred. Start with **CLI06-01**: make the console failure a
-fail-closed native test, prepare the linked producer correction and prove cleanup/recovery on x64 and arm64.
-Select immutable corrected producer identities before freezing CLI 0.6.0. This planning change runs no build,
-new hosted workflow, staging, signing or publication, and promotes no pin.
+**CLI06-01** has [native console-event evidence for both Windows architectures](../acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11).
+The current correction uses CRT `1382161d` and candidate SDK integration artifacts. Under **CLI06-02**, select and qualify
+the signed public replacement SDK identities before freezing CLI 0.6.0. The final CLI package gate repeats the console
+cases with the actual release executable.

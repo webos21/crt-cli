@@ -111,7 +111,7 @@ def main():
     candidate.add_argument('--sdk-run', type=int, help='CRT SDK integration run for a local-only candidate')
     candidate.add_argument('--sdk-assets', type=Path, help='external directory of locally verified candidate SDK assets')
     parser.add_argument('--sdk-commit', help='exact CRT producer commit for --sdk-run')
-    parser.add_argument('--console', action='store_true', help='also require real console Ctrl-C cases')
+    parser.add_argument('--console', action='store_true', help='select the native console Ctrl-C gate')
     args = parser.parse_args()
     if args.host != host_key():
         parser.error('the replay must run on its native Windows host')
