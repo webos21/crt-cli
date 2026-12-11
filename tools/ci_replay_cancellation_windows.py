@@ -163,7 +163,7 @@ def main():
                       '--host-tools-sha256', prepared['host_tools_manifest_sha256'], '--zlib', prepared['zlib'],
                       '--sdk', sdk_content, '--home', prepared['home'], '--llvm-bin', args.llvm_bin,
                       '--os-sdk', os_sdk, '--work', work / 'jobs', '--out', logs,
-                      '--groups', *(['console'] if args.console else ['shell', 'run', 'build', 'port', 'unsupported'])], check=False)
+                      '--groups', 'shell', 'run', 'build', 'port', 'unsupported', *(['console'] if args.console else [])], check=False)
     finally:
         for path in logs.glob('*'):
             if path.suffix in ('.out', '.err', '.json'):
