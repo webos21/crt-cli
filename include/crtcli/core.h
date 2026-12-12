@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 namespace crtcli {
-inline constexpr char cli_version[] = "0.5.0";
+inline constexpr char cli_version[] = "0.6.0";
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
 struct Error : std::runtime_error {

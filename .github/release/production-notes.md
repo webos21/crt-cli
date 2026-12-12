@@ -1,7 +1,7 @@
-# crt-cli 0.5.0
+# crt-cli 0.6.0
 
 This release contains the standalone CRT CLI for the host named in
-`{{TAG}}`, built from commit `{{COMMIT}}`. It reports `crt-cli 0.5.0`
+`{{TAG}}`, built from commit `{{COMMIT}}`. It reports `crt-cli 0.6.0`
 and provides [Editor API 1](https://github.com/webos21/crt-cli/blob/main/docs/reference/bootstrap_contract.md#public-editor-api-version-1).
 
 The attached archive is {{ARCHIVE_BYTES}} bytes with SHA-256
@@ -29,10 +29,16 @@ for the exercised SDK, Host Tools, compiler and OS versions.
   native tests exercise SIGINT, SIGTERM and SIGHUP. The wider replay (run,
   build and port-build cancellation, and interrupted SDK installation) was
   performed on macOS/arm64 with an SDK release candidate.
-- **Cancellation on Windows.** Canceling the CLI, including with Ctrl-C, is
-  not verified: the CRT platform layer does not yet deliver these signals, so
-  processes started by the CLI may keep running.
+- **Cancellation on Windows.** On x64 and arm64, console Ctrl-C interrupts an
+  active owned job. The CLI cleans up the owned process group and exits 130.
+  The release verifier exercises the native console event with the executable
+  extracted from the archive. Windows Terminal and ConPTY keyboard coverage is
+  recorded separately.
   [Cancellation contract](https://github.com/webos21/crt-cli/blob/main/docs/reference/bootstrap_contract.md).
+- **zlib 1.4.** Use the reviewed recipe with the exact zlib source archive and
+  signed Host Tools. The Windows package verifier cancels a native port build
+  and checks that a retry publishes zlib 1.4, passes static and shared round-trip
+  tests, and reuses the verified item on the next build.
 - **Trust.** Publisher signatures cover the individual release files. There is
   no platform code signing or notarization, and no built-in default trust or
   download URL.

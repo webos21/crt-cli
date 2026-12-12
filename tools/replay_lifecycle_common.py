@@ -195,6 +195,31 @@ def extract_cli(archive, destination):
     return found[0]
 
 
+def prepare_port_inputs(host_tools, zlib, key, inputs):
+    """Fetch the signed Host Tools and the pinned zlib source into a fresh input directory."""
+    inputs.mkdir(parents=True, exist_ok=True)
+    archive = fetch(host_tools['url'], inputs / host_tools['name'])
+    if archive.stat().st_size != host_tools['size'] or sha256_file(archive) != host_tools['sha256']:
+        raise ReplayError('the host-tools archive does not match its pin')
+    signature = host_tools.get('signature')
+    if not signature:
+        raise ReplayError('the host-tools pin has no publisher signature')
+    fetch(signature['url'], inputs / signature['name'])
+    verify_signature(archive, inputs / signature['name'], key)
+    target = inputs / 'host-tools'
+    target.mkdir(exist_ok=True)
+    with tarfile.open(archive) as bundle:
+        bundle.extractall(target, filter='data')
+    roots = [p for p in target.iterdir() if (p / 'manifest.json').is_file()]
+    if len(roots) != 1 or sha256_file(roots[0] / 'manifest.json') != host_tools['manifest_sha256']:
+        raise ReplayError('the extracted host-tools manifest does not match its pin')
+    zip_path = fetch(zlib['url'], inputs / zlib['name'])
+    if zip_path.stat().st_size != zlib['size'] or sha256_file(zip_path) != zlib['sha256']:
+        raise ReplayError('the zlib source does not match its pin')
+    return {'host_tools': str(roots[0]), 'host_tools_manifest_sha256': host_tools['manifest_sha256'],
+            'zlib': str(zip_path)}
+
+
 def prepare(host, work, version='0.5.0', run=subprocess.run, with_ports=True):
     """Download, verify and install everything a replay needs under `work`; returns the facts a probe needs. Fails closed at the first mismatch."""
     work = Path(work).resolve()
@@ -248,24 +273,6 @@ def prepare(host, work, version='0.5.0', run=subprocess.run, with_ports=True):
     result = {'host': host, 'tag': tag, 'cli': str(executable), 'cli_archive_sha256': cli_digest, 'sdk_content': sdk['content_sha256'], 'sdk_directory': identity['directory'],
               'sdk_manifest_sha256': sdk['manifest']['sha256'], 'key': str(key), 'home': str(home), 'sdk_dir': str(sdk_dir)}
     if host_tools and with_ports:
-        archive = fetch(host_tools['url'], inputs / host_tools['name'])
-        if archive.stat().st_size != host_tools['size'] or sha256_file(archive) != host_tools['sha256']:
-            raise ReplayError('the host-tools archive does not match its pin')
-        signature = host_tools.get('signature')
-        if not signature:
-            raise ReplayError('the host-tools pin has no publisher signature')
-        fetch(signature['url'], inputs / signature['name'])
-        verify_signature(archive, inputs / signature['name'], key)
-        target = inputs / 'host-tools'
-        target.mkdir(exist_ok=True)
-        with tarfile.open(archive) as bundle:
-            bundle.extractall(target, filter='data')
-        roots = [p for p in target.iterdir() if (p / 'manifest.json').is_file()]
-        if len(roots) != 1 or sha256_file(roots[0] / 'manifest.json') != host_tools['manifest_sha256']:
-            raise ReplayError('the extracted host-tools manifest does not match its pin')
-        zip_path = fetch(zlib['url'], inputs / zlib['name'])
-        if zip_path.stat().st_size != zlib['size'] or sha256_file(zip_path) != zlib['sha256']:
-            raise ReplayError('the zlib source does not match its pin')
-        result.update({'host_tools': str(roots[0]), 'host_tools_manifest_sha256': host_tools['manifest_sha256'], 'zlib': str(zip_path)})
+        result.update(prepare_port_inputs(host_tools, zlib, key, inputs))
     (work / 'prepared.json').write_text(json.dumps(result, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     return result

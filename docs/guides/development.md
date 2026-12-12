@@ -390,15 +390,22 @@ records five-host integration. [CI monitoring and pin promotion](https://github.
 Dispatch `release.yml` from `main` with the full tested CLI commit,
 `channel: production`, the native `host`, a serial and
 `.github/release/production-notes.md`. Leave the Preview date empty.
-The executable reports `0.5.0`. The first tag uses
-`v0.5.0+<os>.<architecture>` in the CLI repository, for example
-`v0.5.0+linux.x64`. Later serials append `.2`, `.3` and so on.
-The archive uses `crt-cli-0.5.0-<os>-<machine>.tar.xz`.
+The 0.6.0 candidate reports `0.6.0`. The first tag uses
+`v0.6.0+<os>.<architecture>` in the CLI repository, for example
+`v0.6.0+linux.x64`. Later serials append `.2`, `.3` and so on.
+The archive uses `crt-cli-0.6.0-<os>-<machine>.tar.xz`.
 
 Production packaging requires an exact signed public SDK pin for the
 selected host and a signature-aware bootstrap. The verification job
 authenticates that SDK again with the packaged CLI before building, testing
-and running C and C++ projects. Use `dry_run: true` to rehearse and
+and running C and C++ projects. On Windows, it matches the extracted executable
+to the package job's `release.json` and replays native console Ctrl-C, owned
+process cleanup and rerun. It also cancels zlib builds with SIGTERM, verifies
+static and shared zlib 1.4 round-trip tests on the successful reruns and checks
+that the warm builds reuse the verified store items. The verification artifact
+retains the executable, SDK, Host Tools and zlib source identities and replay logs.
+Retain `release.json` to repeat the packaged check from downloaded public bytes.
+Use `dry_run: true` to rehearse and
 `dry_run: false` to stage a finalizable draft. The same offline signing
 and finalizer procedure below applies to both channels.
 

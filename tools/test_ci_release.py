@@ -7,9 +7,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from ci_release import (ReleaseError, command_package, command_stage, command_verify, locate_executable, locate_sdk, names, parse_sums,
+from ci_release import (ReleaseError, WINDOWS_REPLAY_CASES, WINDOWS_REPLAY_GROUPS, command_package, command_stage,
+                        command_verify, locate_executable, locate_sdk, names, parse_sums,
                         production_sdk_publisher, render_notes, require_artifact_match, require_commit, ROOT, sums_line,
-                        windows_image_identity)
+                        verify_windows_replay, windows_image_identity, windows_package_identity)
 
 
 class StageReceiptTest(unittest.TestCase):
@@ -53,7 +54,7 @@ class StageReceiptTest(unittest.TestCase):
         self.args.production = True
         self.write_verified_payload()
         command_stage(self.args)
-        self.assertEqual(stage.call_args.args[1], 'v0.5.0+linux.x64')
+        self.assertEqual(stage.call_args.args[1], 'v0.6.0+linux.x64')
         self.assertEqual(stage.call_args.args[5], [self.archive, self.sums])
         self.assertIs(stage.call_args.kwargs['prerelease'], False)
 
@@ -78,6 +79,16 @@ class StageReceiptTest(unittest.TestCase):
             command_stage(self.args)
         stage.assert_not_called()
 
+    @patch('ci_release.release_signing.stage')
+    def test_windows_production_stage_requires_the_exact_package_replay(self, stage):
+        self.args.host = 'win-x64'
+        self.args.date = None
+        self.args.production = True
+        self.write_verified_payload()
+        with self.assertRaisesRegex(ReleaseError, 'full Windows package cancellation and zlib replay'):
+            command_stage(self.args)
+        stage.assert_not_called()
+
 
 class NativeRunnerTest(unittest.TestCase):
     def test_macos_release_rejects_a_linux_runner_before_using_artifacts(self):
@@ -93,6 +104,41 @@ class NativeRunnerTest(unittest.TestCase):
                 with self.subTest(command=command.__name__):
                     with self.assertRaisesRegex(ReleaseError, 'win-x64 requires a native runner, found linux-x64'):
                         command(SimpleNamespace(host='win-x64'))
+
+
+class WindowsPackageReplayTest(unittest.TestCase):
+    def test_windows_package_receipt_rejects_foreign_host_and_bad_executable_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / 'candidate.tar.xz'
+            archive.write_bytes(b'candidate')
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            n = names('win-arm64', None, 2, production=True)
+            sdk = {'content_sha256': 'b' * 64, 'publisher_authentication': 'signature_verified'}
+            package = {'host': 'win-arm64', 'commit': 'a' * 40, 'names': n, 'archive_sha256': digest,
+                       'archive_bytes': archive.stat().st_size, 'executable_sha256': 'c' * 64, 'sdk': sdk}
+            expected = {'host': 'win-arm64', 'commit': 'a' * 40, 'names': n, 'archive': archive, 'digest': digest, 'sdk': sdk}
+            self.assertEqual(windows_package_identity(package, **expected), 'c' * 64)
+            for field, value in [('host', 'win-x64'), ('commit', 'b' * 40), ('executable_sha256', ''),
+                                 ('archive_sha256', 'd' * 64), ('sdk', {})]:
+                with self.subTest(field=field), self.assertRaises(ReleaseError):
+                    windows_package_identity({**package, field: value}, **expected)
+
+    def test_replay_requires_correct_artifact_complete_cases_and_zlib_version(self):
+        cases = ['console Ctrl-C: shell reruns', 'console Ctrl-C: application reruns with the same lock']
+        for phase in ('configure', 'make'):
+            cases.extend('port build zlib canceled during ' + phase + ': ' + ending
+                         for ending in ('the rerun publishes into the store', 'port verify passes',
+                                        'the warm build verifies and reuses the same item'))
+        cases.extend('other case %d' % i for i in range(WINDOWS_REPLAY_CASES - len(cases)))
+        records = [{'case': case, 'ok': True} for case in cases]
+        result = {'cli': 'packaged.exe', 'sdk': 'signed-sdk', 'zlib_version': '1.4', 'groups': WINDOWS_REPLAY_GROUPS,
+                  'cases': records, 'passed': True}
+        verify_windows_replay(result, Path('packaged.exe'), 'signed-sdk')
+        for field, value in [('cli', 'some-other.exe'), ('sdk', 'different-sdk'), ('zlib_version', '1.3.1'),
+                             ('groups', ['port']), ('cases', records[1:]), ('cases', records[1:] + [records[1]]),
+                             ('cases', [{**records[0], 'ok': False}, *records[1:]]), ('passed', False)]:
+            with self.subTest(field=field), self.assertRaises(ReleaseError):
+                verify_windows_replay({**result, field: value}, Path('packaged.exe'), 'signed-sdk')
 
 
 class WindowsImageIdentityTest(unittest.TestCase):
@@ -124,11 +170,11 @@ class WindowsImageIdentityTest(unittest.TestCase):
 class NamesTest(unittest.TestCase):
     def test_production_uses_a_host_tag_and_stable_machine_archive(self):
         linux = names('linux-x64', None, 1, production=True)
-        self.assertEqual(linux['tag'], 'v0.5.0+linux.x64')
-        self.assertEqual(linux['archive'], 'crt-cli-0.5.0-linux-x86_64.tar.xz')
+        self.assertEqual(linux['tag'], 'v0.6.0+linux.x64')
+        self.assertEqual(linux['archive'], 'crt-cli-0.6.0-linux-x86_64.tar.xz')
         windows = names('win-arm64', '', 2, production=True)
-        self.assertEqual(windows['tag'], 'v0.5.0+windows.arm64.2')
-        self.assertEqual(windows['archive'], 'crt-cli-0.5.0-windows-aarch64.tar.xz')
+        self.assertEqual(windows['tag'], 'v0.6.0+windows.arm64.2')
+        self.assertEqual(windows['archive'], 'crt-cli-0.6.0-windows-aarch64.tar.xz')
 
     def test_production_rejects_a_preview_date(self):
         with self.assertRaisesRegex(ReleaseError, 'do not take a Preview date'):

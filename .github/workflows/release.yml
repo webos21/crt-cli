@@ -221,6 +221,7 @@ jobs:
           DATE: ${{ inputs.date }}
           CHANNEL: ${{ inputs.channel }}
           SERIAL: ${{ inputs.serial }}
+          PYTHONUTF8: '1'
         run: |
           set -euo pipefail
           args=(--host "$HOST" --date "$DATE" --serial "$SERIAL" --release-dir "$RUNNER_TEMP/release-files"
@@ -236,6 +237,15 @@ jobs:
           name: release-verify-${{ inputs.host }}-${{ inputs.date || 'production' }}-${{ inputs.serial }}
           path: ${{ runner.temp }}/verify-work/verify.json
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows cancellation and zlib replay evidence
+        if: ${{ !cancelled() && inputs.channel == 'production' && startsWith(inputs.host, 'win-') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-windows-replay-${{ inputs.host }}-${{ inputs.serial }}
+          path: ${{ runner.temp }}/verify-work/windows-replay/report/*
+          if-no-files-found: ignore
           retention-days: 14
 
   stage:

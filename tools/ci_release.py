@@ -45,7 +45,9 @@ WINDOWS_MACHINES = {
     'win-arm64': ('IMAGE_FILE_MACHINE_ARM64 (0xAA64)', '0xAA64', 'ARM64'),
 }
 PREVIEW_VERSION = '0.1.0-dev'
-PRODUCTION_VERSION = '0.5.0'
+PRODUCTION_VERSION = '0.6.0'
+WINDOWS_REPLAY_GROUPS = ['shell', 'run', 'build', 'port', 'unsupported', 'console']
+WINDOWS_REPLAY_CASES = 42
 HOST_NAMES = {'linux-x64': 'Linux x86_64', 'linux-arm64': 'Linux aarch64',
               'macos-arm64': 'macOS arm64', 'win-x64': 'Windows x86_64', 'win-arm64': 'Windows aarch64'}
 DATE = re.compile(r'^20\d{6}$')
@@ -257,6 +259,64 @@ def command_package(args):
     log('packaged %s (%d bytes) sha256=%s' % (n['archive'], archive.stat().st_size, digest))
 
 
+def windows_package_identity(package, *, host, commit, names, archive, digest, sdk):
+    """Tie the Windows package to its builder receipt and the public SDK pin."""
+    if (package.get('host'), package.get('commit'), package.get('names'), package.get('archive_sha256'),
+            package.get('archive_bytes'), package.get('sdk', {}).get('content_sha256'),
+            package.get('sdk', {}).get('publisher_authentication')) != (
+            host, commit, names, digest, archive.stat().st_size, sdk['content_sha256'], 'signature_verified'):
+        raise ReleaseError('the package receipt differs from the requested Windows build or signed SDK pin')
+    executable = package.get('executable_sha256')
+    if not re.fullmatch(r'[0-9a-f]{64}', str(executable)):
+        raise ReleaseError('the Windows package receipt lacks the executable SHA-256')
+    return executable
+
+
+def verify_windows_replay(results, exe, sdk_content):
+    cases = results.get('cases', [])
+    case_names = {case.get('case') for case in cases}
+    required = {'console Ctrl-C: shell reruns', 'console Ctrl-C: application reruns with the same lock'}
+    for phase in ('configure', 'make'):
+        label = 'port build zlib canceled during ' + phase + ': '
+        required.update(label + ending for ending in ('the rerun publishes into the store', 'port verify passes',
+                                                       'the warm build verifies and reuses the same item'))
+    if (results.get('passed') is not True or results.get('cli') != str(exe) or results.get('sdk') != sdk_content
+            or results.get('groups') != WINDOWS_REPLAY_GROUPS or results.get('zlib_version') != '1.4'
+            or len(cases) != WINDOWS_REPLAY_CASES or len(case_names) != len(cases) or not required <= case_names
+            or not all(case.get('ok') is True for case in cases)):
+        raise ReleaseError('the Windows cancellation and zlib 1.4 replay did not pass all required cases')
+
+
+def replay_windows_package(host, exe, sdk_content, llvm_bin, work, home, executable_sha256):
+    from ci_replay_cancellation_windows import run_replay
+    from replay_lifecycle_common import ReplayError, pins, prepare_port_inputs, spki_sha256
+
+    if release_signing.sha256(exe) != executable_sha256:
+        raise ReleaseError('the extracted Windows executable differs from the package receipt')
+    ci, host_tools, zlib, key, spki = pins(host)
+    if ci['sdk']['content_sha256'] != sdk_content or not host_tools or zlib.get('name') != 'zlib-1.4.tar.gz':
+        raise ReleaseError('the replay requires the selected SDK, signed Host Tools and pinned zlib 1.4 source')
+    if spki_sha256(key) != spki:
+        raise ReleaseError('the replay publisher key differs from its pin')
+    report = work / 'report'
+    report.mkdir(parents=True)
+    try:
+        inputs = prepare_port_inputs(host_tools, zlib, key, work / 'inputs')
+        prepared = {**inputs, 'cli': exe, 'home': home}
+        if run_replay(host, exe, sdk_content, llvm_bin, work, report, prepared, console=True, zlib_version='1.4'):
+            raise ReleaseError('the Windows cancellation and zlib 1.4 replay was unsuccessful')
+    except ReplayError as error:
+        raise ReleaseError(str(error)) from error
+    results_path = report / 'results.json'
+    verify_windows_replay(json.loads(results_path.read_text(encoding='utf-8')), exe, sdk_content)
+    if release_signing.sha256(exe) != executable_sha256:
+        raise ReleaseError('the Windows executable changed during replay')
+    return {'host': host, 'executable_sha256': executable_sha256, 'sdk_content_sha256': sdk_content,
+            'host_tools_manifest_sha256': host_tools['manifest_sha256'], 'zlib_version': '1.4',
+            'zlib_source_sha256': zlib['sha256'], 'passed_cases': WINDOWS_REPLAY_CASES,
+            'results_sha256': release_signing.sha256(results_path)}
+
+
 def command_verify(args):
     """Independent check of the packed archive on a fresh runner: only the archive, its sums file and the pinned SDK source."""
     require_native_host(args.host)
@@ -286,6 +346,14 @@ def command_verify(args):
                            '(docs/guides/development.md#ci-pin-promotion, item 7)' % args.host)
     host_pins = all_pins[args.host]
     publisher = production_sdk_publisher(args.host, host_pins, ci_pins.get('publisher')) if args.production else None
+    package_replay = args.production and windows
+    if package_replay:
+        package = json.loads((release / 'release.json').read_text(encoding='utf-8'))
+        head = run('verification-source', ['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        executable_sha256 = windows_package_identity(package, host=args.host, commit=require_commit(head),
+                                                     names=n, archive=archive, digest=digest, sdk=host_pins['sdk'])
+        if release_signing.sha256(exe) != executable_sha256:
+            raise ReleaseError('the extracted Windows executable differs from the package receipt')
     binary = {}
     child_options = {}
     if args.host == 'macos-arm64':
@@ -360,6 +428,10 @@ def command_verify(args):
             raise ReleaseError('%s: warm build did not fully reuse the project lock and outputs' % language)
         projects[language] = {'cold_commands': cold['cache']['executed'], 'warm_commands': warm['cache']['executed'],
                               'warm_reused': warm['cache']['reused'], 'lock_sha256': hashlib.sha256(lock).hexdigest()}
+    replay = {}
+    if package_replay:
+        replay['windows_replay'] = replay_windows_package(args.host, exe, pins['content_sha256'], llvm, work / 'windows-replay',
+                                                          Path(env['HOME']), executable_sha256)
     log('archive %s verified: sha256=%s manifest=%s' % (n['archive'], digest, pin))
     (work / 'verify.json').write_text(json.dumps({'host': args.host, 'tag': n['tag'], 'archive_sha256': digest,
                                                   'sums_sha256': release_signing.sha256(sums),
@@ -367,7 +439,7 @@ def command_verify(args):
                                                   'executable_version': version.strip(), 'sdk': acquired['identity'],
                                                   'sdk_acquisition': acquired.get('acquisition', {}),
                                                   'tools': {flag: str(path) for flag, path in tools.items()},
-                                                  'projects': projects, **({'binary': binary} if windows else {})},
+                                                  'projects': projects, **({'binary': binary} if windows else {}), **replay},
                                                  indent=2) + '\n', encoding='utf-8')
 
 
@@ -392,6 +464,17 @@ def command_stage(args):
     if args.production and (verified.get('executable_version') != 'crt-cli ' + n['version'] or
                             verified.get('sdk_acquisition', {}).get('publisher_authentication') != 'signature_verified'):
         raise ReleaseError('the verification receipt lacks the production CLI version or the verified SDK signature')
+    if args.production and args.host in WINDOWS_MACHINES:
+        replay = verified.get('windows_replay', {})
+        sdk = json.loads((ROOT / '.github/ci/pins.json').read_text(encoding='utf-8'))['hosts'][args.host]['sdk']
+        if (replay.get('host'), replay.get('sdk_content_sha256'), replay.get('zlib_version'), replay.get('passed_cases')) != (
+                args.host, sdk['content_sha256'], '1.4', WINDOWS_REPLAY_CASES):
+            raise ReleaseError('the verification receipt lacks the full Windows package cancellation and zlib replay')
+        package = json.loads((release / 'release.json').read_text(encoding='utf-8'))
+        expected = windows_package_identity(package, host=args.host, commit=commit, names=n,
+                                            archive=archive, digest=digest, sdk=sdk)
+        if replay.get('executable_sha256') != expected or not re.fullmatch(r'[0-9a-f]{64}', str(replay.get('results_sha256'))):
+            raise ReleaseError('the Windows replay does not identify the staged executable and result')
     repo = args.repo
     if gh('release', 'view', n['tag'], '--repo', repo, check=False).returncode == 0:
         raise ReleaseError('a release for %s already exists; releases are never overwritten' % n['tag'])
@@ -444,7 +527,7 @@ def main():
         elif args.command == 'stage':
             command_stage(args)
     except (ReleaseError, CiError, release_signing.SigningError, publisher_signature.SignatureError,
-            OSError, ValueError, KeyError, TypeError) as error:
+            OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         log('RELEASE FAIL: %s' % error)
         return 1
     return 0
