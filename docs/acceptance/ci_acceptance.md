@@ -2635,3 +2635,80 @@ The earlier ARM64 hang did not recur.
 | arm64 | `e7d8a5c5d51a4ba96e040ff45f72e3c74f93829a4da80fc83a83baec1fc15e7c` | `74f099b7cbb2534ac87e7b258092d2861c0d1944b984b7ca97f5b835e0c49f4a` |
 
 Retained CI artifacts and their decision records are in ignored `out/cli06-01/`.
+
+## Signed Windows Dev SDK replacements for console Ctrl-C (CLI06-02, 2026-12-12)
+
+The Windows `dev` SDK replacements both come from CRT
+`3d051f66e499b5d87d2c493d10a5165353a767c0`. Each release was checked by independently downloading
+12 public files and verifying six detached publisher signatures. See the CRT public acceptance records
+for [x64](https://github.com/webos21/crt/blob/25dd169cc14f35d544892c045edbb7e6436225cf/docs/acceptance/release_qualification.md#windows-x64-console-ctrl-c-dev-sdk-replacement-2026-12-12)
+and [ARM64](https://github.com/webos21/crt/blob/25dd169cc14f35d544892c045edbb7e6436225cf/docs/acceptance/release_qualification.md#windows-arm64-console-ctrl-c-dev-sdk-replacement-2026-12-12).
+
+| Host | SDK tag | Manifest SHA-256 | Installed SDK content SHA-256 |
+| --- | --- | --- | --- |
+| Windows/x64 | `v0.6.0+windows.x64.2` | `4b5d33b217795f0a4f9aa8e806680d3247242dabb4b2b82b1677e0b4549c8988` | `0f6e1a9c8fc4ebd256aaa2db30fe3840b4acb32e404bc265dbb2a80215035bf0` |
+| Windows/arm64 | `v0.6.0+windows.arm64.2` | `2830e2caef8741519324e9ebd6e4200cb749797c77ee23c0f0713efe09a6c854` | `777b0f1cbfb8f8a7fff2ae028c3b8d89b9669ddbbf7722c7a9ee51f3161aa352` |
+
+[PR #80](https://github.com/webos21/crt-cli/pull/80) and [PR #81](https://github.com/webos21/crt-cli/pull/81)
+adopted the x64 and arm64 SDK pins respectively. The five-host `check_ci_pins.py` check passed for both pin sets.
+The affected native redirect replays passed all 54 cases each
+([x64](https://github.com/webos21/crt-cli/actions/runs/48948638086) and
+[ARM64](https://github.com/webos21/crt-cli/actions/runs/48948648551)).
+The root project lock remains unresolved. The independent Host Tools still use the previously qualified
+`v0.6.0-hosttools.20261211.windows-<machine>.1` pins.
+
+[Integration 48950434372](https://github.com/webos21/crt-cli/actions/runs/48950434372) at
+`9b3955d2c92fc548a0854f4fef9081ceaf39f775` passed the five port suites on all five native hosts.
+On each Windows host, `port-build`, `port-store`, `port-oracle`, `port-command` and `port-project`
+passed 36, 97, 21, 33 and 83 checks, respectively. All five suites ran, and each result's SDK contract SHA-256
+matched the adopted pin.
+The combined [main CI](https://github.com/webos21/crt-cli/actions/runs/48950414855) passed all six native rows.
+
+## Observe the configure job before cancellation (CLI06-04, 2026-12-12)
+
+The initial local Windows/x64 package check reached 41/42. The old configure checkpoint observed `make.exe`
+and sent SIGTERM between owned jobs. Both Ctrl-C controls and both zlib reruns passed. A stale local fixture
+checkout also contained CRLF bytes on the first bootstrap attempt. The original tracked LF bytes were restored
+and the port recipe test passed in a fresh package build.
+
+[PR #82](https://github.com/webos21/crt-cli/pull/82) makes the configure test hold a compiler probe until the signal.
+The check requires the compiler and mksh, an observed configure log, and no evidence that configure has finished
+or make has started. After the signal, the hold flag is removed and the same job inputs are used to rebuild.
+The local archive SHA-256 was `d1b1f1471d620ec3f1526477c98fd347b3456ebe12f829ed56aef981647ca386`.
+The extracted executable SHA-256 `ebaf09b0a02245f8af4da39d41c584461df6a86fc5f4efae0fbc13853ede7e0b`
+passed 42/42 with the corrected replay.
+
+[Native replay 48952849118](https://github.com/webos21/crt-cli/actions/runs/48952849118) used the two adopted
+SDK pins on CLI `415cd0b687abdf3b340cbb070e59863ab9352267`. Both source-built CLI executables passed
+40/40 with seven observations. The compiler probe and mksh were present before configure cancellation,
+the CLI exited 143 and no owned process survived on either host. The first ARM64 rerun hang remains open.
+
+## Native Windows 0.6.0 candidate archives (CLI06-04, 2026-12-12)
+
+The production workflow built both Windows candidates from `415cd0b687abdf3b340cbb070e59863ab9352267`.
+Its tree matches the [main merge](https://github.com/webos21/crt-cli/pull/82) at
+`05e67ea81fae35cbc211ff67cf25afbfd6a84677`. The six native rows and [main CI gate](https://github.com/webos21/crt-cli/actions/runs/48966331586)
+passed. Both production runs used `verify_only: true` and passed on a fresh native verifier.
+The extracted executables acquired their respective signed `.2` SDKs and passed the cold and warm C/C++ workflows.
+
+| Host and verifier | Run | Archive bytes and SHA-256 | Extracted executable SHA-256 | Replay |
+| --- | --- | --- | --- | --- |
+| Windows/x64, `windows-2022` | [48966373770](https://github.com/webos21/crt-cli/actions/runs/48966373770) | 5765584, `fba1a631e249456b8d77a21a14ad7ca2bcb78059caceabea5faf1f8cc5f02c36` | `bc523538545a48667dc41f848305b32b8df705ad8d49f247ec5606625eebdd07` | 42/42 |
+| Windows/arm64, `windows-11-arm` | [48966372448](https://github.com/webos21/crt-cli/actions/runs/48966372448) | 5530264, `ebc85941a7db45d4b0dae10a1be330606f93f2e78a6ba7d1ba2bb98a6e1e0e18` | `206f2dd4abc83f5ad42c28a7ea1055f2f2503c1ff2f56c61cf7774374381065d` | 42/42 |
+
+The independent download audit unpacked both archives, matched the executable hashes to `release.json`,
+matched the replay report hashes to `verify.json`, and checked the console and zlib records.
+On each host, CTRL_C_EVENT canceled the nested shell and the C application and exited 130 with zero
+owned survivors. The unrelated process lived, and the shell and C application reran successfully.
+SIGTERM interrupted the held configure probe and the make job. The CLI exited 143 in both cases,
+published no partial item, rebuilt zlib 1.4 with both static and shared round-trip tests, passed
+`port verify` and reused the verified item on a warm build. Each report has seven observations and zero timeouts.
+
+| Host | Host Tools manifest SHA-256 | Replay report SHA-256 |
+| --- | --- | --- |
+| Windows/x64 | `b67e874f6d02f4254c7f483050cc867efb059a62b19ae155d3b56eee89d5f67a` | `0fee89800ee5c355c4942504ccf51f3c806135b84001c74cd51a378e6619bca7` |
+| Windows/arm64 | `3ea657ef95088ae268501c93e48b2701676ab3be8bbef858950989665034edd3` | `ee8f1b0969cbaebdf64dc4d219d44095f28f03f7e4e037ff584670c633664864` |
+
+The first ARM64 zlib rerun hang remains open. The new candidate replay completed both rebuilds.
+Windows Terminal and ConPTY keyboard input remain separate qualification work. The archive and raw receipts
+are retained under the ignored `out/cli06-04/hosted-*` directories.

@@ -59,9 +59,13 @@ Order, prerequisites and gates are in the [release plan](docs/guides/cli_0_6_0_r
   the separately verified public SDK on each Windows host. Retain diagnostics if the hang recurs.
   Also open: a signal that arrives between two child jobs ends the CLI by its default action, and the configure
   checkpoint can fire there instead of during configure.
-- [ ] **CLI06-02** Publish and verify any corrected producer SDK/Host Tools, then adopt exact consumer pins without replacing existing assets.
+- [x] **CLI06-02** Publish, verify and adopt the signed Windows x64 and arm64 SDK replacements
+  ([SDK pins and native integration evidence](docs/acceptance/ci_acceptance.md#signed-windows-dev-sdk-replacements-for-console-ctrl-c-cli06-02-2026-12-12)).
 - [ ] **CLI06-03** Prepare version 0.6.0, reviewed notes and a package verifier that builds/consumes zlib 1.4 with the exact extracted executable.
 - [ ] **CLI06-04** Qualify the frozen commit and actual candidate packages across five native hosts, including both Windows Ctrl-C gates.
+  The Windows x64 and arm64 candidate archives each passed 42/42. The release plan also tracks
+  the [Windows Terminal and ConPTY keyboard paths](docs/guides/cli_0_6_0_release_plan.md) and the other hosts.
+  [Windows archive evidence](docs/acceptance/ci_acceptance.md#native-windows-060-candidate-archives-cli06-04-2026-12-12).
 - [ ] **CLI06-05** Stage, obtain offline signatures, finalize and replay the public assets after explicit publication authorization.
 - [ ] **CLI06-06** Record compatibility, perform separate consumer pin promotion and installed-VSIX replay before advertising the new editor combination.
 
