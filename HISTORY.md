@@ -13,6 +13,13 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-12
 
+### Merge the Windows console cancellation fixes
+
+CRT [#71](https://github.com/webos21/crt/pull/71) merged at `3d051f66` and CLI
+[#77](https://github.com/webos21/crt-cli/pull/77) merged at `fcbb756` after their native CI gates passed.
+A final candidate replay at the CLI pull request head passed 40/40 on both Windows hosts, including the zlib rerun
+after cancellation. [Artifact identities and test scope](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11).
+
 ### Locate the ARM64 cancellation replay hang (CLI06-01 follow-up)
 
 The ARM64 full replay of `48771767424` stopped in the rerun of `port build zlib` after a canceled configure; its cause is not known. The replay driver now records a hung command and its processes instead of waiting for the outer limit. A local x64 `port` run passes 13/14; the failure shows that `SIGTERM` between two child jobs ends the CLI by its default action. After restoring the full case selection (`20c3de7`), `48815865583` passes 40/40 on Windows x64 and arm64; the one ARM64 hang remains unexplained. [Record](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11).
