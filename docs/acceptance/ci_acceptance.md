@@ -2622,4 +2622,16 @@ did not exercise the hung case. `20c3de7` restores the full selection.
 run and commit, passes **40/40 with 7 observations on both Windows/x64 and Windows/arm64**, including the rerun of
 `port build zlib` after a canceled configure. No command timed out. The ARM64 candidate therefore has one hang and one
 pass; the hang is **unexplained and not fixed**.
+
+[48920733831](https://github.com/webos21/crt-cli/actions/runs/48920733831) on CLI
+`d4bde65ec0f80e602bb699013bb072fc6c8fda45` rebuilt with CRT candidate run `48768403460` at
+`1382161dc7e11a01aa91196e5ab23ac9c968e772`. Both native Windows hosts again passed all **40 cases**
+with seven observations and no timeout records. Both canceled the zlib build and published the port on rerun.
+The earlier ARM64 hang did not recur.
+
+| Host | CLI SHA-256 | `results.json` SHA-256 |
+| --- | --- | --- |
+| x64 | `9171589b0adc3a2eaad053ea4f99d38a521d1a6673630adeb607955e63157e4f` | `9669840c13da5234dd068ea6161e52cd2dc3545d737975d274ed9ffd02336785` |
+| arm64 | `e7d8a5c5d51a4ba96e040ff45f72e3c74f93829a4da80fc83a83baec1fc15e7c` | `74f099b7cbb2534ac87e7b258092d2861c0d1944b984b7ca97f5b835e0c49f4a` |
+
 Retained CI artifacts and their decision records are in ignored `out/cli06-01/`.
