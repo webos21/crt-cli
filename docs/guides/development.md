@@ -405,6 +405,8 @@ static and shared zlib 1.4 round-trip tests on the successful reruns and checks
 that the warm builds reuse the verified store items. The verification artifact
 retains the executable, SDK, Host Tools and zlib source identities and replay logs.
 Retain `release.json` to repeat the packaged check from downloaded public bytes.
+Set `verify_only: true` to retain the candidate archive and native verification
+artifacts without invoking the staging job.
 Use `dry_run: true` to rehearse and
 `dry_run: false` to stage a finalizable draft. The same offline signing
 and finalizer procedure below applies to both channels.

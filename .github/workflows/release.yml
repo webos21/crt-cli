@@ -8,6 +8,7 @@ name: Release
 #   stage    waits for approval on the `release` environment, re-checks the files, and creates a verified draft only.
 #            Non-rehearsal runs issue a receipt for the separate signature-checked finalization workflow.
 # `dry_run: true` creates a rehearsal draft without a receipt; delete it by hand.
+# `verify_only: true` keeps the identical package and verify jobs and stops before draft creation.
 
 on:
   workflow_dispatch:
@@ -42,6 +43,10 @@ on:
         description: Rehearsal only; do not issue a receipt for finalization
         type: boolean
         default: true
+      verify_only:
+        description: Build and verify the release archive without staging a draft
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -251,6 +256,7 @@ jobs:
   stage:
     name: stage draft (${{ inputs.host }})
     needs: verify
+    if: ${{ !inputs.verify_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # Required reviewers are configured on this environment; the job does not start until a reviewer approves.
