@@ -292,15 +292,21 @@ def run_cases(h):
                    verdict(data, state(project) == before, fast=not ignores), detail(data))
 
 
+def slow_compiler(h, directory, name):
+    wrapper = directory / name
+    shutil.copy2(h.slow, wrapper)
+    Path(str(wrapper) + '.real').write_text((h.llvm / name).as_posix() + '\n', encoding='utf-8')
+    return wrapper
+
+
 def build_cases(h):
     for language in ('c', 'cxx'):
         for mode in ('first', 'rebuild'):
             label = '%s build canceled while compiling (%s)' % (mode, language)
             slow = h.work / ('slow %s %s' % (language, mode))
             slow.mkdir()
-            for name, real in (('clang.exe', 'clang.exe'), ('clang++.exe', 'clang++.exe')):
-                shutil.copy2(h.slow, slow / name)
-                (slow / (name + '.real')).write_text((h.llvm / real).as_posix() + '\n', encoding='utf-8')
+            for name in ('clang.exe', 'clang++.exe'):
+                slow_compiler(h, slow, name)
             wrapper = slow / ('clang.exe' if language == 'c' else 'clang++.exe')
             hold, alive = Path(str(wrapper) + '.hold'), Path(str(wrapper) + '.alive')
             h.watch.roots.append(str(slow.resolve()).lower() + os.sep)
@@ -332,39 +338,51 @@ def port_cases(h):
         h.home = h.work / ('home ' + phase)
         shutil.copytree(base_home / '.crt', h.home / '.crt', symlinks=True, ignore=shutil.ignore_patterns('ports'))
         h.env.update(HOME=str(h.home), USERPROFILE=str(h.home))
-        project = h.new_project('port_' + phase, 'c')
+        cc = None
+        if phase == 'configure':
+            directory = h.work / 'port-configure-compiler'
+            directory.mkdir()
+            cc = slow_compiler(h, directory, 'clang.exe')
+        project = h.new_project('port_' + phase, 'c', cc=cc)
         code, data = h.cli_run('prepare-' + label, 'build', '--project', project)
         if not record(label + ': the project binds', code == 0, data.get('data', {}).get('message', '')):
             continue
         before = state(project)
         code, listed = h.cli_run('list-before-' + label, 'port', 'list')
         before_items = listed.get('data', {}).get('items')
-        ready = h.work / ('port-%s.ready' % phase)
-        first = {}
+        build_args = ('port', 'build', 'zlib', '--archive', h.zlib, '--host-tools', h.tools,
+                      '--host-tools-sha256', h.tools_sha, '--project', project)
+        if phase == 'configure':
+            # Hold a real compiler probe inside configure. Sampling mksh alone can
+            # pick up a later shell or the interval between two owned jobs.
+            ready, hold = Path(str(cc) + '.alive'), Path(str(cc) + '.hold')
+            hold.touch()
+            try:
+                data = h.signal_run(label, ready, build_args, delay_ms=500, limit=60)
+            finally:
+                hold.unlink()
+            work = h.home / '.crt/ports/work'
+            observed = {name.lower() for name in data.get('during', [])}
+            phase_seen = (ready.is_file() and {cc.name, 'mksh.exe'} <= observed and 'make.exe' not in observed
+                          and any(work.glob('*/job/work/zlib-*/configure.log'))
+                          and not any(work.glob('*/job/logs/1-configure.log')))
+        else:
+            ready = h.work / 'port-make.ready'
+            first = {}
 
-        def make_ready(seen, running, phase=phase, first=first):
-            names = {n.lower() for _, n in running}
-            tools = 'mksh.exe' in names
-            if phase == 'configure':
-                if tools and 'make.exe' not in names:
-                    first.setdefault('t', time.time())
-                    return time.time() - first['t'] > 4
+            def make_ready(seen, running):
+                if any(name.lower() == 'make.exe' for _, name in running):
+                    first.setdefault('t', time.monotonic())
+                    return time.monotonic() - first['t'] > 2
                 return False
-            if 'make.exe' in names:
-                first.setdefault('t', time.time())
-                return time.time() - first['t'] > 2
-            return False
 
-        data = h.signal_run(label, ready, ['port', 'build', 'zlib', '--archive', h.zlib, '--host-tools', h.tools, '--host-tools-sha256', h.tools_sha,
-                                           '--project', project], delay_ms=0, limit=60, make_ready=make_ready)
-        phase_seen = 'make.exe' in [n.lower() for n in data.get('during', [])]
-        record(label + ': exit 143, nothing left', verdict(data) and (phase_seen if phase == 'make' else True), detail(data))
+            data = h.signal_run(label, ready, build_args, delay_ms=0, limit=60, make_ready=make_ready)
+            phase_seen = any(name.lower() == 'make.exe' for name in data.get('during', []))
+        record(label + ': exit 143, nothing left', verdict(data) and phase_seen, {**detail(data), 'phase_confirmed': phase_seen})
         record(label + ': the project binding is unchanged', state(project) == before)
         code, listed = h.cli_run('list-after-' + label, 'port', 'list')
         items = listed.get('data', {}).get('items')
         record(label + ': nothing new is published', code == 0 and items == before_items, {'before': before_items, 'after': items})
-        build_args = ('port', 'build', 'zlib', '--archive', h.zlib, '--host-tools', h.tools,
-                      '--host-tools-sha256', h.tools_sha, '--project', project)
         code, built = h.cli_run('rerun-' + label, *build_args)
         data = built.get('data', {})
         passed = code == 0 and built.get('ok') is True
