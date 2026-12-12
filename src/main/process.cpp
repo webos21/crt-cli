@@ -1,4 +1,5 @@
 #include <crtcli/core.h>
+#include <crt/platform.h>
 #include <cerrno>
 #include <cstdio>
 #include <crtcli/environment.h>
@@ -100,7 +101,10 @@ ProcessResult execute_child(const std::vector<std::string>& argv, const ChildEnv
         close(descriptors[0]); close(descriptors[1]);
         throw;
     }
-    int launch = prepared ? posix_spawn(&pid, raw[0], &actions, &attributes, raw.data(), environment.data()) : EINVAL;
+    int launch = ECANCELED;
+    if (canceled_by.load() == 0) {
+        launch = prepared ? posix_spawn(&pid, raw[0], &actions, &attributes, raw.data(), environment.data()) : EINVAL;
+    }
     posix_spawn_file_actions_destroy(&actions);
     posix_spawnattr_destroy(&attributes);
     if (launch != 0) { close(descriptors[0]); close(descriptors[1]); throw Error("cannot start process: " + argv.front() + " (error " + std::to_string(launch) + ")"); }
@@ -152,7 +156,13 @@ ProcessResult execute_child(const std::vector<std::string>& argv, const ChildEnv
             // Forward once so the child can end cleanly; kill the whole group if it is still there after the grace period.
             if (!forwarded) {
                 forwarded = true; forwarded_at = now;
-                kill(-pid, number); kill(pid, number);
+                int child_signal = number;
+                if (number == SIGINT && std::string(crt_get_platform_info()->os) == "windows") {
+                    // Windows console Ctrl-C reaches the CLI as SIGINT. Detached CRT jobs have a
+                    // cooperative SIGTERM channel. The CLI still reports the original SIGINT.
+                    child_signal = SIGTERM;
+                }
+                if (kill(-pid, child_signal) != 0) kill(pid, child_signal);
             } else if (now.tv_sec - forwarded_at.tv_sec > static_cast<time_t>(cancel_grace_seconds)) {
                 kill(-pid, SIGKILL); kill(pid, SIGKILL);
             }

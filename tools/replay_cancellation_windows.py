@@ -6,8 +6,7 @@ unreaped CRT child. The sender (tools/native/windows_signal_sender.c, built with
 job is demonstrably running, sends SIGTERM and waits. A case passes only if crt-cli exits 128+SIGTERM, no process of the job is left
 (and some were seen before the signal, so "none left" is not vacuous), and the project state is as it was.
 
-Console Ctrl-C and Ctrl-Break are not part of CRT's Windows signal delivery. They are observed separately and reported as
-observations, never as passes.
+The console group requires a real CTRL_C_EVENT to cancel an active job and its descendants, then verifies recovery.
 
 Liveness is decided from process image paths under directories this run owns (the job's tools, the built programs, the CLI), not
 from command-line text, and only processes found that way are ever terminated by this harness.
@@ -64,7 +63,7 @@ def processes():
         if handle:
             buffer, size = ctypes.create_unicode_buffer(32768), w.DWORD(32768)
             if KERNEL.QueryFullProcessImageNameW(handle, 0, buffer, ctypes.byref(size)):
-                found.append((entry.pid, Path(buffer.value)))
+                found.append((entry.pid, entry.parent, Path(buffer.value)))
             KERNEL.CloseHandle(handle)
         more = KERNEL.Process32NextW(w.HANDLE(snapshot), ctypes.byref(entry))
     KERNEL.CloseHandle(w.HANDLE(snapshot))
@@ -85,17 +84,49 @@ class Watch:
         self.roots = [str(Path(r).resolve()).lower() + os.sep for r in roots]
         self.files = {str(Path(f).resolve()).lower() for f in files}
 
-    def running(self):
+    def snapshot(self):
         out = []
-        for pid, image in processes():
+        for pid, parent, image in processes():
             text = str(image).lower()
             if text in self.files or any(text.startswith(r) for r in self.roots):
-                out.append((pid, image.name))
+                out.append((pid, parent, image.name))
         return out
+
+    def running(self):
+        return [(pid, image) for pid, _, image in self.snapshot()]
 
     def sweep(self):
         for pid, _ in self.running():
             terminate(pid)
+
+
+def descendants(root, table):
+    found, parents = [], {root}
+    while parents:
+        step = [(pid, parent, image.name) for pid, parent, image in table if parent in parents and pid != root and pid not in {x[0] for x in found}]
+        found += step
+        parents = {pid for pid, _, _ in step}
+    return found
+
+
+def run_to_files(argv, base, env, cwd, timeout, watch):
+    """Run to completion with stdout and stderr in files; returns (exit code, None), or (None, running processes) after a timeout.
+
+    Not pipes: after a timeout subprocess.run() waits for them as long as any grandchild holds a handle, so a hung job would
+    hang the harness and lose every result. The processes still running are written next to the output before they are ended."""
+    with base.with_suffix('.out').open('wb') as so, base.with_suffix('.err').open('wb') as se:
+        proc = subprocess.Popen(argv, stdout=so, stderr=se, env=env, cwd=cwd)
+        try:
+            return proc.wait(timeout=timeout), None
+        except subprocess.TimeoutExpired:
+            running = {pid: (pid, parent, name) for pid, parent, name in descendants(proc.pid, processes()) + watch.snapshot()}
+            base.with_suffix('.hung.json').write_text(
+                json.dumps([{'pid': pid, 'parent': parent, 'image': name} for pid, parent, name in sorted(running.values())], indent=1),
+                encoding='utf-8')
+            proc.kill()
+            watch.sweep()  # only processes of the owned directories are ended
+            proc.wait(timeout=30)
+            return None, sorted(set(name for _, _, name in running.values()))
 
 
 # --- the harness ----------------------------------------------------------------------------------------------------------------------------
@@ -127,14 +158,16 @@ class Harness:
 
     def cli_run(self, label, *args, timeout=900):
         base = self.stem(label)
-        done = subprocess.run([str(self.cli), '--json', *map(str, args)], capture_output=True, env=self.env, cwd=self.work, timeout=timeout)
-        base.with_suffix('.out').write_bytes(done.stdout)
-        base.with_suffix('.err').write_bytes(done.stderr)
+        code, hung = run_to_files([str(self.cli), '--json', *map(str, args)], base, self.env, self.work, timeout, self.watch)
+        if hung is not None:
+            return code, {'ok': False, 'data': {'message': 'did not finish within %s s; running: %s' % (timeout, hung)}}
+        stdout = base.with_suffix('.out').read_bytes()
         try:
-            data = json.loads(done.stdout.decode('utf-8', 'replace'))
+            data = json.loads(stdout.decode('utf-8', 'replace'))
         except ValueError:
-            data = {'ok': False, 'data': {'message': done.stdout.decode('utf-8', 'replace')[:300] + done.stderr.decode('utf-8', 'replace')[-300:]}}
-        return done.returncode, data
+            stderr = base.with_suffix('.err').read_bytes()
+            data = {'ok': False, 'data': {'message': stdout.decode('utf-8', 'replace')[:300] + stderr.decode('utf-8', 'replace')[-300:]}}
+        return code, data
 
     def signal_run(self, label, ready, args, signal='TERM', delay_ms=300, limit=30, make_ready=None):
         """Start crt-cli under the sender. Returns the sender's record, the processes seen before the signal and the survivors."""
@@ -354,23 +387,27 @@ def unsupported_signal_observations(h):
         observe('SIG%s from another process' % name, detail(data))
 
 
-# The console test runs in a hidden console of its own: crt-cli and its children are attached to it, and CTRL_C_EVENT goes to every
-# process of that console, as a keypress does. The helper itself ignores Ctrl-C only after it has started crt-cli.
+# The console helper and CLI share a private hidden console. The helper ignores Ctrl-C after starting the CLI.
 CONSOLE_HELPER = '''
 import ctypes, json, os, subprocess, sys, time
 config = json.load(open(sys.argv[1], encoding='utf-8'))
 kernel = ctypes.WinDLL('kernel32')
 # Ctrl-C handling may be switched off by whatever started this harness, and children inherit that. Switch it on before starting anything.
-kernel.SetConsoleCtrlHandler(None, False)
+if not kernel.SetConsoleCtrlHandler(None, False):
+    raise OSError('could not enable console Ctrl-C')
 # Positive control: an ordinary native console program of the same console, which Ctrl-C must end.
-control = subprocess.Popen([os.path.join(os.environ['SystemRoot'], 'System32', 'ping.exe'), '-n', '60', '127.0.0.1'], stdout=subprocess.DEVNULL)
-proc = subprocess.Popen(config['argv'], env=config['env'], cwd=config['cwd'], stdout=open(config['out'], 'wb'), stderr=subprocess.STDOUT)
+ping = [os.path.join(os.environ['SystemRoot'], 'System32', 'ping.exe'), '-n', '180', '127.0.0.1']
+control = subprocess.Popen(ping, stdout=subprocess.DEVNULL)
+sibling = subprocess.Popen(ping, stdout=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+proc = subprocess.Popen(config['argv'], env=config['env'], cwd=config['cwd'], stdout=open(config['out'], 'wb'), stderr=open(config['err'], 'wb'))
 deadline = time.time() + 120
-while time.time() < deadline and not os.path.exists(config['ready']):
+while proc.poll() is None and time.time() < deadline and not os.path.exists(config['ready']):
     time.sleep(0.05)
-time.sleep(0.5)
-kernel.SetConsoleCtrlHandler(None, True)
-sent = bool(kernel.GenerateConsoleCtrlEvent(config['event'], 0))
+if not kernel.SetConsoleCtrlHandler(None, True):
+    raise OSError('could not protect the console sender')
+sent = os.path.exists(config['ready']) and bool(kernel.GenerateConsoleCtrlEvent(0, 0))
+if not sent:
+    control.terminate()
 try:
     code = proc.wait(timeout=20)
 except subprocess.TimeoutExpired:
@@ -380,48 +417,90 @@ try:
 except subprocess.TimeoutExpired:
     control_code = None
     control.kill()
-json.dump({'ready': os.path.exists(config['ready']), 'sent': sent, 'exit': code, 'control_ended_by_ctrl_c': control_code is not None, 'control_exit': control_code},
+unrelated_alive = sibling.poll() is None
+if unrelated_alive:
+    sibling.terminate()
+    sibling.wait(timeout=10)
+json.dump({'ready': os.path.exists(config['ready']), 'sent': sent, 'exit': code, 'control_exit': control_code,
+           'unrelated_alive': unrelated_alive},
           open(config['result'], 'w', encoding='utf-8'))
 '''
 
 
-def console_observations(h):
+def console_cases(h):
     sources = h.work / 'console'
     sources.mkdir()
     helper = sources / 'helper.py'
     helper.write_text(CONSOLE_HELPER, encoding='utf-8')
     script = sources / 'job.sh'
     ready = sources / 'ready'
-    script.write_text("printf ready > '%s'\n/system/bin/sleep 30\n" % ready.as_posix(), encoding='utf-8', newline='\n')
+    finish = sources / 'finish'
+    script.write_text("if [ -f '%s' ]; then /system/bin/sh -c 'printf rerun'; exit $?; fi\n"
+                      "trap '' TERM\n/system/bin/sh -c '/system/bin/sleep 60; :'\n:\n" % finish.as_posix(),
+                      encoding='utf-8', newline='\n')
     app = h.new_project('console_app', 'c')
     app_ready = sources / 'app.ready'
-    (app / 'src' / 'main' / 'main.c').write_text(APPS['c'] % ('', app_ready.as_posix()), encoding='utf-8')
+    short_run = 'FILE* done = fopen("%s", "r"); if (done) { fclose(done); return 0; }\n  ' % finish.as_posix()
+    (app / 'src' / 'main' / 'main.c').write_text(APPS['c'] % (short_run, app_ready.as_posix()), encoding='utf-8')
     code, data = h.cli_run('build-console-app', 'build', '--project', app)
     assert code == 0, data
-    jobs = [('a shell job', ready, ['shell', '--host-tools', str(h.tools), '--host-tools-sha256', h.tools_sha, '--work-root', str(h.work / 'console job'),
-                                    '--script', str(script), '--directory', str(sources), '--timeout', '60']),
-            ('a run of a C program', app_ready, ['run', '--project', str(app)])]
-    for index, (label, marker, args) in enumerate(jobs):
+    shell = ['shell', '--host-tools', str(h.tools), '--host-tools-sha256', h.tools_sha,
+             '--script', str(script), '--directory', str(sources), '--timeout', '90']
+    before = state(app)
+    jobs = [('nested shell job', ready, [*shell, '--work-root', str(h.work / 'console job')], True),
+            ('C application', app_ready, ['run', '--project', str(app)], False)]
+    for index, (label, marker, args, shell_tree) in enumerate(jobs):
         marker.unlink(missing_ok=True)
-        config = {'argv': [str(h.cli), '--json', *args], 'env': h.env, 'cwd': str(h.work), 'out': str(h.out / ('console-%d.out' % index)), 'ready': str(marker),
-                  'result': str(h.out / ('console-%d.json' % index)), 'event': 0}
+        trigger = sources / ('observed-%d' % index)
+        config = {'argv': [str(h.cli), '--json', *args], 'env': h.env, 'cwd': str(h.work), 'out': str(h.out / ('console-%d.out' % index)), 'ready': str(trigger),
+                  'err': str(h.out / ('console-%d.err' % index)), 'result': str(h.out / ('console-%d.json' % index))}
         path = sources / ('config-%d.json' % index)
         path.write_text(json.dumps(config), encoding='utf-8')
         startup = subprocess.STARTUPINFO()
         startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         startup.wShowWindow = 0
         proc = subprocess.Popen([sys.executable, str(helper), str(path)], creationflags=subprocess.CREATE_NEW_CONSOLE, startupinfo=startup)
+        seen = []
         try:
-            proc.wait(timeout=200)
+            deadline = time.monotonic() + 160
+            while proc.poll() is None and time.monotonic() < deadline:
+                running = h.watch.snapshot()
+                roots = {pid for pid, _, name in running if name.lower() == h.cli.name.lower()}
+                children = {pid for pid, parent, _ in running if parent in roots}
+                grandchildren = {pid for pid, parent, _ in running if parent in children}
+                names = {name.lower().removesuffix('.exe') for _, _, name in running}
+                if shell_tree and children and grandchildren and 'sleep' in names:
+                    seen = running
+                    trigger.touch()
+                    break
+                if not shell_tree and marker.exists() and 'console_app' in names:
+                    seen = running
+                    trigger.touch()
+                    break
+                time.sleep(0.05)
+            proc.wait(timeout=max(1, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            pass
         finally:
             if proc.poll() is None:
                 proc.kill()
-        time.sleep(3)
+                proc.wait(timeout=10)
         left = h.watch.running()
         result = json.loads(Path(config['result']).read_text(encoding='utf-8')) if Path(config['result']).is_file() else {}
-        result['left'] = sorted(set(n for _, n in left))
-        observe('console Ctrl-C while %s runs' % label, result)
-        h.watch.sweep()
+        result.update({'during': seen, 'left': left})
+        Path(config['result']).write_text(json.dumps(result, indent=2), encoding='utf-8')
+        record('console Ctrl-C: ' + label, result.get('ready') and result.get('sent') and
+               result.get('control_exit') == 0xC000013A and result.get('unrelated_alive') and
+               result.get('exit') == 130 and seen and not left and
+               not Path(config['out']).read_bytes() and state(app) == before, result)
+        if left:
+            h.watch.sweep()
+
+    finish.touch()
+    code, data = h.cli_run('console-shell-rerun', *shell, '--work-root', h.work / 'console job rerun')
+    record('console Ctrl-C: shell reruns', code == 0 and data.get('ok') and data['data'].get('stdout') == 'rerun', data)
+    code, data = h.cli_run('console-app-rerun', 'run', '--project', app)
+    record('console Ctrl-C: application reruns with the same lock', code == 0 and data.get('ok') and state(app) == before, data)
 
 
 def main():
@@ -438,7 +517,7 @@ def main():
         if h.watch.running():
             raise SystemExit('processes of the owned directories are already running; use fresh directories')
         groups = {'shell': shell_cases, 'run': run_cases, 'build': build_cases, 'port': port_cases,
-                  'unsupported': unsupported_signal_observations, 'console': console_observations}
+                  'unsupported': unsupported_signal_observations, 'console': console_cases}
         for name in a.groups:
             groups[name](h)
     finally:

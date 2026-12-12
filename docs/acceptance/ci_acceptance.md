@@ -2533,3 +2533,93 @@ Windows cancellation with these pins passed 36/36 with 9 observations on each Wi
 
 Unchanged on both hosts: `SIGINT`, `SIGHUP` and `SIGQUIT` cannot be sent (`ENOSYS`), and console Ctrl-C ends the CLI
 but leaves the job's processes running. This run claims no editor or console cancellation support.
+
+## Windows console Ctrl-C candidate (CLI06-01, 2026-12-11)
+
+`integration.yml` has a `windows-cancellation` dispatch scope for `windows-2022` and `windows-11-arm`.
+It runs the required console assertions. The existing `host-tools` scope runs the programmatic signal replay.
+To test the current public SDK, leave the
+candidate fields empty. To test a correction, supply `crt_sdk_run` and `crt_sdk_commit`. The driver selects the matching
+successful Windows SDK integration job and consumes its archived SDK through `sdk install`, verifying the producer commit,
+target, manifest and installed content identity. The signed public Host Tools and zlib input come from the existing pins.
+
+[Public SDK negative control 48768588170](https://github.com/webos21/crt-cli/actions/runs/48768588170) uses CLI source
+`1e2f78a`, public Dev SDK 0.6.0 and Host Tools `20261211`. On both Windows hosts 38/40 passed. Programmatic cancellation
+passed 36/36 and both rerun checks passed. The two console cases failed with CLI exit `0xC000013A` and surviving process
+IDs from the nested shell and C application. The console event killed a native control process as expected. Both CI jobs
+failed in the replay step. The hosted evidence is retained under `out/cli06-01/hosted-red-x64` and `hosted-red-arm64`.
+
+CRT implementation [`1382161dc7e11a01aa91196e5ab23ac9c968e772`](https://github.com/webos21/crt/commit/1382161dc7e11a01aa91196e5ab23ac9c968e772)
+registers a console handler and enqueues `SIGINT` for the CRT signal pump. CLI `c6fd230` forwards `SIGTERM` to the owned
+Windows group and exits 130 after shutdown. The Windows group channel keeps its existing ABI. On native local Windows/x64
+the existing CRT owned-spawn, signal-thread, default-action and interrupted-wait tests pass 4/4.
+
+Local Windows/x64 console-only replay with [CRT SDK job 48768403460](https://github.com/webos21/crt/actions/runs/48768403460)
+passes **4/4**. SDK content is `f0bd810eb1240795b2a235b083916915f710179a302a013fd526c8ae564b99b8`, SDK archive
+`29849d7e1e89ca652f2b7b85380bd4347054a939d4a91efe9cea826c25cb819f`, and CLI executable
+`fa417803fcaece16e302f6b02fbeec70624e4431c9eec8118c39066658a12b1b`. The console produces `CTRL_C_EVENT` only after
+observing the parent and descendants. The nested shell and C application both exit 130 with empty final JSON output,
+zero surviving owned PIDs and a live independent process. A fresh shell job and the same C project rerun successfully.
+The C project uses the same lock and reuses all three build commands. The receipt `C:/Users/Lee/s17/console/report/results.json`
+has SHA-256 `e85c5d667837926ce1515f863071d3021a8517dafd65aab6d2a97bf3d58db490`.
+
+The full local replay against the same x64 CLI and SDK passes **40/40**. It includes the programmatic SIGTERM shell,
+application, C/C++ compiler and zlib 1.4 configure/make cancellation and recovery cases in addition to the console tests.
+The result at `C:/Users/Lee/s17/candidate-x64/report/results.json` hashes to
+`d14df8eefe5fe34a7a06ef25cacae70669c0ac65d34d513472ef5c91b5312e4f`.
+An additional console event during a held native compiler confirms exit 130, no compiler survivor, preserved project
+state and a successful repeat build. Receipt `C:/Users/Lee/s17/console-compiler/report/result.json` hashes to
+`3d324b3dd0272b025c8f9c2d7aa8351cfdeaf28d9a77771d27d86233fc505c8b`.
+The independent local CRT build passed its SDK distribution and static/shared HTTPS+inflate consumer checks.
+Its archive step refused the worktree after the signal-policy documentation edit. The replay above uses the
+clean hosted package. The local build log is retained in CRT's `out/cli06-01-sdk-build.log`.
+
+Hosted [48771767424](https://github.com/webos21/crt-cli/actions/runs/48771767424) tests `c6fd230` with the candidate SDKs.
+Its Windows/x64 job passes **40/40**. The longer ARM64 run was also isolated in
+[48774550834](https://github.com/webos21/crt-cli/actions/runs/48774550834), a diagnostic commit `9ef1ae6` that changes
+only the replay driver's case selection. Both diagnostic Windows jobs pass **4/4**. Review of the downloaded artifacts
+confirms `CTRL_C_EVENT` delivery, exit 130, a live independent native process and zero surviving owned PIDs for both
+the nested shell and the application. Both reruns succeed. Each host observes six shell descendants, including a direct
+child and grandchild, and one direct child in the application case.
+
+| Console diagnostic host | SDK content SHA-256 | CLI executable SHA-256 | Result SHA-256 |
+| --- | --- | --- | --- |
+| Windows/x64 | `f0bd810eb1240795b2a235b083916915f710179a302a013fd526c8ae564b99b8` | `6e3c895b53cd2b7aae8d2dfd35b0e6b13dcd6156ee30b60a232a92d60c5ed433` | `80ce06a5f9a0b34b33acec6cd03719bf383ddc42557e37b415583010e4b49674` |
+| Windows/arm64 | `39eb83d540e7a095e23f92cf255cbdd05bb82fdb61823bfba1574600ef4b04a0` | `1d28d720f03ff820aa7c514175306891c9a7c8dcb9422f3c0c75569518442f70` | `533cc518a8c21a56a19bfafae36edcf6e9b7ad0aac5c58fc35d129fdc78cf30f` |
+
+The ARM64 SDK archive hash is `2ab5f552b2750e37fc1695c55859a66b3f967a3e32bfef433331b7df866b9ce2`.
+Producer [48768403460](https://github.com/webos21/crt/actions/runs/48768403460) passes SDK verification and fresh consumer
+checks for both SDK artifacts. Public SDK pin promotion and the final CLI
+package replay occur in the next release steps. The console replay sends the native control event in an isolated Win32 console.
+The Windows Terminal keyboard path, Ctrl-Break and editor Stop Task have their own acceptance.
+The supplemental ARM64 40-case job was still running when the console gate evidence was recorded. The ARM64 pass above
+covers the four console assertions and their recovery checks.
+**That ARM64 full replay then failed.** In [48771767424](https://github.com/webos21/crt-cli/actions/runs/48771767424) the
+`ports (win-arm64)` step started `ci_replay_cancellation_windows.py` at 11:22:23Z and ended at 12:23:42Z with
+`subprocess.TimeoutExpired` (the driver's one-hour limit for `replay_cancellation_windows.py`); the Windows/x64 job of the
+same run finished 40/40 in about five minutes. The ARM64
+programmatic cancellation and recovery cases are therefore **not passing** with the candidate SDK and this CLI source.
+
+The job's artifact (`cancellation-win-arm64-c6fd230…`, kept in ignored `out/cli06-01/hosted-full-arm64/`) ends at record
+032, the store listing after `port build zlib` was canceled during configure. The next invocation, the **rerun of
+`port build zlib`**, did not return. The driver captured it through pipes, so its 900-second limit could not end the wait
+while a grandchild held a handle, and it left no output or process list. Why the rerun stopped is **not known**. The same
+case passed on both x64 runs and on the ARM64 public-SDK run `48768588170`; it has been observed once.
+
+`tools/replay_cancellation_windows.py` now writes each command's output to files and, after a timeout, records the
+running processes in `<record>.hung.json`, ends those of its own directories and continues. A local check ends a command
+with a live grandchild in 5 s, and the tool tests pass 172/172. A local Windows/x64 run of the `port` group (CLI
+`c9f0db4`, public SDK 0.6.0, Host Tools `20261119`) passes 13/14. The failure is a separate finding: the CLI was **ended
+by `SIGTERM` itself** (sender `killed_by: 15`) instead of exiting 143, with nothing left and a successful rerun. The CLI
+installs its cancellation handlers only while it owns a child, and the configure checkpoint (`make.exe` absent) can fire
+between two child jobs, after `make` has already run. The branch does not change that ownership logic.
+
+**ARM64 full replay passed on the second attempt (2026-12-12).** The diagnostic commit `9ef1ae6` had left the
+`windows-cancellation` scope running only the console group, so
+[48814757099](https://github.com/webos21/crt-cli/actions/runs/48814757099) on `cd59df3` ran 4 cases per host (4/4) and
+did not exercise the hung case. `20c3de7` restores the full selection.
+[48815865583](https://github.com/webos21/crt-cli/actions/runs/48815865583) on that commit, with the same candidate SDK
+run and commit, passes **40/40 with 7 observations on both Windows/x64 and Windows/arm64**, including the rerun of
+`port build zlib` after a canceled configure. No command timed out. The ARM64 candidate therefore has one hang and one
+pass; the hang is **unexplained and not fixed**.
+Retained CI artifacts and their decision records are in ignored `out/cli06-01/`.
