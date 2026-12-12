@@ -162,21 +162,21 @@
         "sdk_source_publisher": true
       },
       "sdk": {
-        "release_base": "https://github.com/webos21/crt/releases/download/v0.6.0%2Bwindows.arm64/",
+        "release_base": "https://github.com/webos21/crt/releases/download/v0.6.0%2Bwindows.arm64.2/",
         "version": "v0.6.0",
         "manifest": {
           "name": "release-manifest-dev-windows-aarch64.json",
-          "sha256": "90b01b5ee5e8cb85e53bbce770dd8428dfc34866bae68fbaf1a577150e7d2fd1",
+          "sha256": "2830e2caef8741519324e9ebd6e4200cb749797c77ee23c0f0713efe09a6c854",
           "size": 1616
         },
         "archive": "crt-v0.6.0-windows-aarch64-dev.zip",
         "contract": "crt-v0.6.0-windows-aarch64-dev-toolchain.json",
-        "content_sha256": "6edf33f78239f4333a4a3c93a9737e8898421a936cb2eb142d2ad68addb5becf",
-        "contract_sha256": "b56cb3817b7d922689c45bf07e706d45dd44b567741cdd55c4977ff2bdc9245a",
+        "content_sha256": "777b0f1cbfb8f8a7fff2ae028c3b8d89b9669ddbbf7722c7a9ee51f3161aa352",
+        "contract_sha256": "313e6f2cd417092fcfa05544208a675a83b42c26bce11823104ee77a41b8ea20",
         "signature": {
           "name": "crt-v0.6.0-windows-aarch64-dev.zip.sig",
           "size": 256,
-          "sha256": "db0b5bf9938d9de90557d67b9743fb12bbcdd36a70c060b127b0830b28c1b134"
+          "sha256": "b3059a4286c5e8be32bee028a45879771d17a734dc9a71599ca5638882ca8f11"
         }
       },
       "allowed_imports": ["kernel32.dll", "api-ms-win-core-synch-l1-2-0.dll"]
