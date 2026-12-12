@@ -8,6 +8,7 @@ name: Release
 #   stage    waits for approval on the `release` environment, re-checks the files, and creates a verified draft only.
 #            Non-rehearsal runs issue a receipt for the separate signature-checked finalization workflow.
 # `dry_run: true` creates a rehearsal draft without a receipt; delete it by hand.
+# `verify_only: true` keeps the identical package and verify jobs and stops before draft creation.
 
 on:
   workflow_dispatch:
@@ -42,6 +43,10 @@ on:
         description: Rehearsal only; do not issue a receipt for finalization
         type: boolean
         default: true
+      verify_only:
+        description: Build and verify the release archive without staging a draft
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -221,6 +226,7 @@ jobs:
           DATE: ${{ inputs.date }}
           CHANNEL: ${{ inputs.channel }}
           SERIAL: ${{ inputs.serial }}
+          PYTHONUTF8: '1'
         run: |
           set -euo pipefail
           args=(--host "$HOST" --date "$DATE" --serial "$SERIAL" --release-dir "$RUNNER_TEMP/release-files"
@@ -238,9 +244,19 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Upload Windows cancellation and zlib replay evidence
+        if: ${{ !cancelled() && inputs.channel == 'production' && startsWith(inputs.host, 'win-') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-windows-replay-${{ inputs.host }}-${{ inputs.serial }}
+          path: ${{ runner.temp }}/verify-work/windows-replay/report/*
+          if-no-files-found: ignore
+          retention-days: 14
+
   stage:
     name: stage draft (${{ inputs.host }})
     needs: verify
+    if: ${{ !inputs.verify_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     # Required reviewers are configured on this environment; the job does not start until a reviewer approves.

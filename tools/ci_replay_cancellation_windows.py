@@ -102,6 +102,46 @@ def install_sdk_candidate(args, work, report, seed, env):
     return identity['content_sha256']
 
 
+def run_replay(host, cli, sdk_content, llvm_bin, work, report, prepared, *, console, zlib_version=None):
+    """Replay an identified CLI using the given SDK store and signed port inputs."""
+    env = child_env(prepared['home'])
+    seed = prepared['cli']
+    tools = llvm_tools(llvm_bin)
+    os_sdk = Path(windows_sdk_path(WINDOWS_IMPORT_ARCH[host]))
+    flags = ['--sdk', sdk_content, '--os-sdk', os_sdk]
+    for name, path in tools.items():
+        flags += ['--' + name, path]
+
+    sender = work / 'sender'
+    invoke(report, 'sender-new', [seed, 'new', sender, '--language', 'c', '--json'], env=env)
+    shutil.copyfile(ROOT / 'tools/native/windows_signal_sender.c', sender / 'src/main/main.c')
+    sender_exe = build_cli_program(report, 'sender-build', seed, sender, flags, env, 'sender.exe')
+    slowcc = work / 'test-tools' / 'slowcc.exe'
+    slowcc.parent.mkdir()
+    build_slow_compiler(report, tools['cc'], os_sdk, slowcc)
+    evidence = {key: sha256_file(path) for key, path in {'cli': cli, 'sender': sender_exe, 'slowcc': slowcc}.items()}
+    evidence.update({'os_sdk': str(os_sdk), 'host': host})
+    (report / 'executables.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
+
+    extra = ['--zlib-version', zlib_version] if zlib_version else []
+    logs = work / 'logs'
+    try:
+        done = invoke(report, 'cancellation', [sys.executable, ROOT / 'tools/replay_cancellation_windows.py', '--cli', cli,
+                      '--sender', sender_exe, '--slowcc', slowcc, '--host-tools', prepared['host_tools'],
+                      '--host-tools-sha256', prepared['host_tools_manifest_sha256'], '--zlib', prepared['zlib'],
+                      '--sdk', sdk_content, '--home', prepared['home'], '--llvm-bin', llvm_bin,
+                      '--os-sdk', os_sdk, '--work', work / 'jobs', '--out', logs,
+                      '--groups', 'shell', 'run', 'build', 'port', 'unsupported', *(['console'] if console else []), *extra], check=False)
+    finally:
+        for path in logs.glob('*'):
+            if path.suffix in ('.out', '.err', '.json'):
+                shutil.copyfile(path, report / path.name)
+    print(done.stdout.decode('utf-8', 'replace'))
+    if done.returncode:
+        print(done.stderr.decode('utf-8', 'replace'), file=sys.stderr)
+    return done.returncode
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--host', required=True, choices=WINDOWS_IMPORT_ARCH)
@@ -145,33 +185,7 @@ def main():
             shutil.copyfile(source, target)
     cli = build_cli_program(report, 'cli-build', seed, project, flags, env, 'crt-cli.exe')
 
-    sender = work / 'sender'
-    invoke(report, 'sender-new', [seed, 'new', sender, '--language', 'c', '--json'], env=env)
-    shutil.copyfile(ROOT / 'tools/native/windows_signal_sender.c', sender / 'src/main/main.c')
-    sender_exe = build_cli_program(report, 'sender-build', seed, sender, flags, env, 'sender.exe')
-    slowcc = work / 'test-tools' / 'slowcc.exe'
-    slowcc.parent.mkdir()
-    build_slow_compiler(report, tools['cc'], os_sdk, slowcc)
-    evidence = {key: sha256_file(path) for key, path in {'cli': cli, 'sender': sender_exe, 'slowcc': slowcc}.items()}
-    evidence.update({'os_sdk': str(os_sdk), 'host': args.host})
-    (report / 'executables.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
-
-    logs = work / 'logs'
-    try:
-        done = invoke(report, 'cancellation', [sys.executable, ROOT / 'tools/replay_cancellation_windows.py', '--cli', cli,
-                      '--sender', sender_exe, '--slowcc', slowcc, '--host-tools', prepared['host_tools'],
-                      '--host-tools-sha256', prepared['host_tools_manifest_sha256'], '--zlib', prepared['zlib'],
-                      '--sdk', sdk_content, '--home', prepared['home'], '--llvm-bin', args.llvm_bin,
-                      '--os-sdk', os_sdk, '--work', work / 'jobs', '--out', logs,
-                      '--groups', 'shell', 'run', 'build', 'port', 'unsupported', *(['console'] if args.console else [])], check=False)
-    finally:
-        for path in logs.glob('*'):
-            if path.suffix in ('.out', '.err', '.json'):
-                shutil.copyfile(path, report / path.name)
-    print(done.stdout.decode('utf-8', 'replace'))
-    if done.returncode:
-        print(done.stderr.decode('utf-8', 'replace'), file=sys.stderr)
-    return done.returncode
+    return run_replay(args.host, cli, sdk_content, args.llvm_bin, work, report, prepared, console=args.console)
 
 
 if __name__ == '__main__':

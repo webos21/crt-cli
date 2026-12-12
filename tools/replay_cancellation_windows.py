@@ -138,6 +138,7 @@ class Harness:
         self.tools = Path(a.host_tools).resolve()
         self.tools_sha = a.host_tools_sha256
         self.zlib = Path(a.zlib).resolve()
+        self.zlib_version = a.zlib_version
         self.sdk = a.sdk
         self.home = Path(a.home).resolve()
         self.llvm = Path(a.llvm_bin).resolve()
@@ -362,15 +363,34 @@ def port_cases(h):
         code, listed = h.cli_run('list-after-' + label, 'port', 'list')
         items = listed.get('data', {}).get('items')
         record(label + ': nothing new is published', code == 0 and items == before_items, {'before': before_items, 'after': items})
-        code, built = h.cli_run('rerun-' + label, 'port', 'build', 'zlib', '--archive', h.zlib, '--host-tools', h.tools, '--host-tools-sha256', h.tools_sha, '--project', project)
-        item = built.get('data', {}).get('item') or built.get('data', {}).get('key')
-        record(label + ': the rerun publishes into the store', code == 0 and bool(built.get('ok')), built.get('data', {}).get('message', str(item)))
+        build_args = ('port', 'build', 'zlib', '--archive', h.zlib, '--host-tools', h.tools,
+                      '--host-tools-sha256', h.tools_sha, '--project', project)
+        code, built = h.cli_run('rerun-' + label, *build_args)
+        data = built.get('data', {})
+        passed = code == 0 and built.get('ok') is True
+        if h.zlib_version and passed:
+            tests = data.get('tests', [])
+            passed = (data.get('port') == 'zlib' and data.get('version') == h.zlib_version
+                      and data.get('sdk', {}).get('sdk_content_sha256') == h.sdk
+                      and data.get('already_published') is False
+                      and len(tests) == 2 and {test['name'] for test in tests} == {'roundtrip-static', 'roundtrip-shared'}
+                      and all(test['passed'] is True and test['actual'].endswith('version=' + h.zlib_version) for test in tests)
+                      and any(lib.get('dll_name') == 'libz.so.' + h.zlib_version for lib in data.get('libraries', [])))
+        record(label + ': the rerun publishes into the store', passed,
+               data.get('message', {k: data.get(k) for k in ('version', 'build_key', 'tests')}))
         code, listed = h.cli_run('list-final-' + label, 'port', 'list')
         keys = [x if isinstance(x, str) else x.get('key') or x.get('build_key') for x in listed.get('data', {}).get('items', [])]
         record(label + ': the store lists the published item', code == 0 and bool(keys), keys)
         if keys:
             code, verified = h.cli_run('verify-' + label, 'port', 'verify', keys[-1], '--project', project)
             record(label + ': port verify passes', code == 0, verified.get('data', {}).get('message', ''))
+        if h.zlib_version:
+            code, warm = h.cli_run('warm-' + label, *build_args)
+            cached = warm.get('data', {})
+            record(label + ': the warm build verifies and reuses the same item',
+                   code == 0 and warm.get('ok') is True and cached.get('already_published') is True
+                   and bool(data.get('build_key')) and cached.get('build_key') == data['build_key']
+                   and cached.get('version') == h.zlib_version, cached)
     h.home = base_home
     h.env.update(HOME=str(base_home), USERPROFILE=str(base_home))
 
@@ -509,6 +529,7 @@ def main():
         parser.add_argument('--' + name, required=True)
     parser.add_argument('--groups', nargs='+', choices=('shell', 'run', 'build', 'port', 'unsupported', 'console'),
                         default=['shell', 'run', 'build', 'port', 'unsupported', 'console'])
+    parser.add_argument('--zlib-version', help='require both runtime variants and warm reuse of this zlib version')
     a = parser.parse_args()
     if os.name != 'nt':
         parser.error('requires native Windows')
@@ -523,7 +544,8 @@ def main():
     finally:
         h.watch.sweep()
     summary = {'passed': bool(results) and all(r['ok'] for r in results), 'cases': results, 'observations': observations,
-               'cli': str(h.cli), 'sender': str(h.sender), 'sdk': h.sdk, 'host_tools_manifest_sha256': h.tools_sha, 'groups': a.groups}
+               'cli': str(h.cli), 'sender': str(h.sender), 'sdk': h.sdk, 'host_tools_manifest_sha256': h.tools_sha,
+               'groups': a.groups, 'zlib_version': h.zlib_version}
     (h.out / 'results.json').write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding='utf-8')
     print('%d/%d cases passed, %d observations' % (sum(r['ok'] for r in results), len(results), len(observations)))
     return 0 if summary['passed'] else 1
