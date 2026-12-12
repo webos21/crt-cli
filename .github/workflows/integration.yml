@@ -12,7 +12,7 @@ on:
       scope:
         description: 'Manual verification scope; schedules always run all jobs'
         type: choice
-        options: [all, redirect, host-tools, windows-cancellation]
+        options: [all, redirect, host-tools, windows-cancellation, candidate-replay]
         default: all
       crt_sdk_run:
         description: CRT SDK integration run ID for Windows cancellation candidate testing
@@ -22,6 +22,21 @@ on:
         description: Full CRT producer commit for the candidate SDK run
         type: string
         default: ''
+      candidate_host:
+        description: Native host for candidate-replay
+        type: choice
+        options: [linux-x64, linux-arm64, macos-arm64, win-x64, win-arm64]
+        default: win-arm64
+      candidate_run:
+        description: Successful CLI production archive build and verification run
+        type: string
+      candidate_commit:
+        description: Full CLI commit used to build the candidate
+        type: string
+      candidate_serial:
+        description: Production candidate serial
+        type: string
+        default: '1'
   schedule:
     - cron: '23 3 * * *'
 
@@ -30,12 +45,13 @@ permissions:
   actions: read
 
 concurrency:
-  group: integration-${{ github.workflow }}-${{ github.ref }}
+  group: integration-${{ github.workflow }}-${{ github.ref }}${{ inputs.scope == 'candidate-replay' && format('-candidate-{0}', inputs.candidate_host) || '' }}
   cancel-in-progress: false
 
 jobs:
   pins:
     name: pins (${{ matrix.host }})
+    if: github.event_name != 'workflow_dispatch' || inputs.scope != 'candidate-replay'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 10
     strategy:
@@ -72,7 +88,7 @@ jobs:
 
   redirect:
     name: redirect (${{ matrix.host }})
-    if: github.event_name != 'workflow_dispatch' || (inputs.scope != 'host-tools' && inputs.scope != 'windows-cancellation')
+    if: github.event_name != 'workflow_dispatch' || (inputs.scope != 'host-tools' && inputs.scope != 'windows-cancellation') && inputs.scope != 'candidate-replay'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -133,7 +149,7 @@ jobs:
 
   ports-windows:
     name: ports (${{ matrix.host }})
-    if: github.event_name != 'workflow_dispatch' || inputs.scope != 'redirect'
+    if: github.event_name != 'workflow_dispatch' || (inputs.scope != 'redirect' && inputs.scope != 'candidate-replay')
     needs: pins
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
@@ -277,7 +293,7 @@ jobs:
 
   ports:
     name: ports (${{ matrix.host }})
-    if: github.event_name != 'workflow_dispatch' || (inputs.scope != 'redirect' && inputs.scope != 'windows-cancellation')
+    if: github.event_name != 'workflow_dispatch' || (inputs.scope != 'redirect' && inputs.scope != 'windows-cancellation') && inputs.scope != 'candidate-replay'
     needs: pins
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
@@ -358,5 +374,89 @@ jobs:
             ${{ runner.temp }}/ports/replay-command.json
             ${{ runner.temp }}/ports/replay.stdout
             ${{ runner.temp }}/ports/replay.stderr
+          if-no-files-found: warn
+          retention-days: 14
+
+  candidate:
+    name: candidate replay (${{ inputs.candidate_host }})
+    if: github.event_name == 'workflow_dispatch' && inputs.scope == 'candidate-replay'
+    runs-on: ${{ fromJSON('{"linux-x64":"ubuntu-26.04","linux-arm64":"ubuntu-26.04-arm","macos-arm64":"macos-15","win-x64":"windows-2022","win-arm64":"windows-11-arm"}')[inputs.candidate_host] }}
+    timeout-minutes: 30
+    steps:
+      - name: Confirm the candidate came from the production workflow
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.candidate_run }}
+          COMMIT: ${{ inputs.candidate_commit }}
+          SERIAL: ${{ inputs.candidate_serial }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ && "$COMMIT" =~ ^[0-9a-f]{40}$ && "$SERIAL" =~ ^[1-9][0-9]*$ ]]
+          state=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '[.path,.event,.head_branch,.status,.conclusion] | join(" ")')
+          test "$state" = '.github/workflows/release.yml workflow_dispatch main completed success'
+
+      - name: Check out the replay driver
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up native Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          architecture: ${{ inputs.candidate_host == 'win-arm64' && 'arm64' || '' }}
+
+      - name: Install LLVM 21 on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-21 lld-21 llvm-21 binutils
+
+      - name: Download the production candidate
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ inputs.candidate_host }}-production-${{ inputs.candidate_serial }}
+          run-id: ${{ inputs.candidate_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-package
+
+      - name: Download the native verification receipt
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-verify-${{ inputs.candidate_host }}-production-${{ inputs.candidate_serial }}
+          run-id: ${{ inputs.candidate_run }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/candidate-verification
+
+      - name: Replay the extracted candidate
+        shell: bash
+        env:
+          HOST: ${{ inputs.candidate_host }}
+          COMMIT: ${{ inputs.candidate_commit }}
+          SERIAL: ${{ inputs.candidate_serial }}
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          args=(--host "$HOST" --commit "$COMMIT" --serial "$SERIAL" --work "$RUNNER_TEMP/candidate-replay"
+                --release-dir "$RUNNER_TEMP/candidate-package"
+                --verify-receipt "$RUNNER_TEMP/candidate-verification/verify.json")
+          if [ "$RUNNER_OS" = Windows ]; then
+            python tools/replay_terminal_cancel_windows.py "${args[@]}"
+          else
+            python tools/replay_port_candidate.py "${args[@]}"
+          fi
+
+      - name: Retain the candidate replay evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-replay-${{ inputs.candidate_host }}
+          path: |
+            ${{ runner.temp }}/candidate-replay/*.json
+            ${{ runner.temp }}/candidate-replay/*.out
+            ${{ runner.temp }}/candidate-replay/*.err
+            ${{ runner.temp }}/candidate-replay/terminal.vt
           if-no-files-found: warn
           retention-days: 14
