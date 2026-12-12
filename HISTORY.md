@@ -11,6 +11,17 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 [November](docs/history/HISTORY-2026-11.md) are summarized in the
 [monthly archive](docs/history/README.md), with original Git records.
 
+## 2026-12-13
+
+### Replay the Linux and macOS CLI 0.6.0 candidates and Windows ConPTY
+
+Verify the Linux x64, Linux arm64 and macOS arm64 production archives from `415cd0b` on separate
+native runners. Acquire the signed SDK, build and reuse zlib 1.4, and run static and shared consumers with
+the exact packaged executable. Apply Ctrl-C through a native ConPTY input pipe on Windows x64 and arm64
+and match the archives, exit 130, owned-process cleanup and successful rerun. The Windows Terminal
+physical keyboard check remains open.
+[Candidate and keyboard replay evidence](docs/acceptance/ci_acceptance.md#native-cli-060-candidate-and-keyboard-replay-cli06-04-2026-12-13).
+
 ## 2026-12-12
 
 ### Verify both Windows CLI 0.6.0 candidate archives
