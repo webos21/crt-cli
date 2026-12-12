@@ -2710,5 +2710,56 @@ published no partial item, rebuilt zlib 1.4 with both static and shared round-tr
 | Windows/arm64 | `3ea657ef95088ae268501c93e48b2701676ab3be8bbef858950989665034edd3` | `ee8f1b0969cbaebdf64dc4d219d44095f28f03f7e4e037ff584670c633664864` |
 
 The first ARM64 zlib rerun hang remains open. The new candidate replay completed both rebuilds.
-Windows Terminal and ConPTY keyboard input remain separate qualification work. The archive and raw receipts
-are retained under the ignored `out/cli06-04/hosted-*` directories.
+The Windows archive and raw receipts are retained under the ignored `out/cli06-04/hosted-*` directories.
+
+## Native CLI 0.6.0 candidate and keyboard replay (CLI06-04, 2026-12-13)
+
+The Linux/x64, Linux/arm64 and macOS/arm64 verify-only production runs used the same frozen commit as the
+Windows archives, `415cd0b687abdf3b340cbb070e59863ab9352267`. Each separate native verifier authenticated
+the public Dev SDK and ran cold and warm C/C++ project workflows with the executable from the archive.
+The production runs skipped draft staging.
+
+The reusable replay drivers and the manual integration entry point landed in
+[PR #84](https://github.com/webos21/crt-cli/pull/84) after all six native rows and the
+[CI gate](https://github.com/webos21/crt-cli/actions/runs/48998349944) passed.
+
+| Native host | Production package and verify | Archive bytes | Archive SHA-256 | Executable SHA-256 |
+| --- | --- | ---: | --- | --- |
+| Linux/x64 | [48997043733](https://github.com/webos21/crt-cli/actions/runs/48997043733) | 5556276 | `3a68f8580a727d45ce3e51dcf24aa4f90b0935ac5e69be2df9de9a1f3eec4002` | `1125a89f27830582bf24f6e7c66112eee7b6686cf97e295223aca7f721e8c164` |
+| Linux/arm64 | [48997044305](https://github.com/webos21/crt-cli/actions/runs/48997044305) | 5350280 | `a7a75effff23690c91b772ee41e508a68aeac279777332006578300a18560225` | `c291224b5dae531b21a7682ed24e5143fe544e580f8e791d7778d722ce282477` |
+| macOS/arm64 | [48997038047](https://github.com/webos21/crt-cli/actions/runs/48997038047) | 1306824 | `509dfd630329fc69c13cf522276e864d962d84cb0e963922ae63d0fa9b5c437d` | `6807b7195b327fc2d629cff0bba87d3d882fee64b6995802b477209514d56e55` |
+
+Each supplemental replay fetched the original production archive and verification receipt, authenticated the
+signed SDK and Host Tools, and built pinned zlib 1.4 from an empty port store. Both recipe round trips
+passed. `port verify` accepted the new item, and a warm build reused the same key. Independent C consumers
+linked the port's `libz.a` and its `libz.so` on Linux or `libz.dylib` on macOS and passed a runtime
+version and compression round trip. A separate download audit matched the archive, executable and inventory
+hashes and checked the ELF or Mach-O architecture and the consumers' link commands.
+
+| Host | Native zlib replay | Host Tools manifest SHA-256 | Replay result SHA-256 |
+| --- | --- | --- | --- |
+| Linux/x64 | [48998190482](https://github.com/webos21/crt-cli/actions/runs/48998190482) | `4c12ac05b4aeacee49542a6c6bc9e094b198cc27f41b4e22d34e803e515cac2d` | `07dec0c459b77f677b850929f7a8a92d920ca42068432af2ff16ef7adc5a8f8c` |
+| Linux/arm64 | [48998281755](https://github.com/webos21/crt-cli/actions/runs/48998281755) | `9abf654178c1a7969899e7ed20997412066e9698a1400b9ba9137189e6fb71c2` | `139f18626b806a2da7a4f3ca3367ed2c98938933dc68ad4ef46babf0651602e1` |
+| macOS/arm64 | [48999202013](https://github.com/webos21/crt-cli/actions/runs/48999202013) | `58227bce9f98e52429e3d35aa0ea4b83bcd632d86c69d9734c0b87a883ccb8fa` | `cbb33eaedfb60aaa22ec1e6c0bdba7863a5e7b29e9df62b9c037a26e71c5f998` |
+
+The zlib source SHA-256 was `02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584`.
+The downloaded packages, receipts and supplemental logs are retained under the ignored `out/cli06-04/next-hosts/`.
+
+### Windows pseudoconsole and Terminal input
+
+The direct ConPTY replay on each Windows architecture used the corresponding production executable and
+the signed Host Tools manifest recorded above. The harness observed the nested shell and its descendants,
+enabled processed console input through `CONIN$`, and sent byte `0x03` through the pseudoconsole input pipe.
+The CLI exited 130 and the same-console control exited `0xC000013A`. The unrelated process survived, all
+owned descendants exited, and the shell rerun succeeded. [Windows pseudoconsole sessions](https://learn.microsoft.com/en-us/windows/console/creating-a-pseudoconsole-session).
+
+| Host | Direct ConPTY environment | Replay result SHA-256 |
+| --- | --- | --- |
+| Windows/x64 | Local native Windows | `7bdd993e3916a4f4f78f9e3d7c58fdc4326c3c18c3b7a99b2b7e28895d61cc84` |
+| Windows/x64 | [Hosted 48999283788](https://github.com/webos21/crt-cli/actions/runs/48999283788) | `1b38dc8830f4b8f79281b2766fb3c7da568ff470c3007d91c57558fee1793175` |
+| Windows/arm64 | [Hosted 48998191167](https://github.com/webos21/crt-cli/actions/runs/48998191167) | `461d45fe27f3cef4b62e9467fc6c6b93d7a6459ec5511a94555ee2bbf3563374` |
+
+Two local Windows/x64 trials on Windows Terminal 1.25.3131.0 reached the ready state and expired without
+an observed Ctrl-C delivery to either the CLI or the independent control. The driver cleaned up the test
+processes. A confirmed physical Ctrl-C in Windows Terminal remains open on x64 and arm64.
+[Interactive replay procedure](../guides/development.md#replay-a-downloaded-cli-060-candidate).

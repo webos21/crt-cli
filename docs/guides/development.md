@@ -411,6 +411,38 @@ Use `dry_run: true` to rehearse and
 `dry_run: false` to stage a finalizable draft. The same offline signing
 and finalizer procedure below applies to both channels.
 
+### Replay a downloaded CLI 0.6.0 candidate
+
+Run a successful production build and verification with `verify_only: true`.
+Dispatch `integration.yml` with `scope: candidate-replay`, the same
+`candidate_host`, the production workflow's `candidate_run` ID, its full
+`candidate_commit` and its `candidate_serial`. The native job downloads the
+archive and verification receipt from that run. On Linux and macOS it builds,
+verifies and reuses zlib 1.4 and executes static and shared C consumers.
+On Windows it sends Ctrl-C through the input pipe of a native pseudoconsole,
+checks the process tree, and reruns the shell command. Download the
+`candidate-replay-<host>` artifact for the result and logs.
+[Windows pseudoconsole sessions](https://learn.microsoft.com/en-us/windows/console/creating-a-pseudoconsole-session).
+
+For the Windows Terminal keyboard check, download the package and verification
+artifacts from a successful native Windows production run. On an interactive
+machine of the matching architecture with `wt.exe` available, run this command
+with the actual commit, serial and artifact paths. Use `win-arm64` for an arm64 candidate.
+
+```powershell
+python -B tools/replay_terminal_cancel_windows.py --mode terminal --host win-x64 `
+  --commit "FULL_CANDIDATE_COMMIT" --serial 1 --release-dir "out/candidate/package" `
+  --verify-receipt "out/candidate/verify/verify.json" --work "out/candidate/terminal-replay"
+```
+
+Switch to the newly opened Windows Terminal session. When it displays
+`CRT keyboard replay READY - press Ctrl+C now`, press Ctrl+C once. The driver
+waits up to five minutes and writes the outcome to `result.json` in the work
+directory. A successful report records the CLI's exit 130, the control's
+`0xC000013A` exit, an empty owned-process survivor list, the unrelated process
+still running, and a successful rerun.
+[Windows Terminal command-line arguments](https://learn.microsoft.com/en-us/windows/terminal/command-line-arguments).
+
 ### Publish a CLI Preview
 
 Dispatch `release.yml` from `main` with `channel: preview` and `host` (`linux-x64`, `linux-arm64`,
