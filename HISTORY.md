@@ -13,6 +13,22 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-12
 
+### Verify both Windows CLI 0.6.0 candidate archives
+
+Build production archives from `415cd0b` on x64 and arm64 and verify the exact extracted executables on fresh native
+runners. Both pass 42/42, including CTRL_C_EVENT with owned process cleanup and rerun, and zlib 1.4 rebuild, static and
+shared round trips, and warm reuse after canceling configure and make. Match both archive and executable identities
+to the saved package and verification receipts.
+[Windows archive evidence](docs/acceptance/ci_acceptance.md#native-windows-060-candidate-archives-cli06-04-2026-12-12).
+
+### Adopt signed Windows Dev SDK replacements
+
+Independently verify the 12 public files and six publisher signatures for each Windows Dev SDK replacement from CRT
+`3d051f66`. Merge the exact x64 and arm64 pins in [#80](https://github.com/webos21/crt-cli/pull/80) and
+[#81](https://github.com/webos21/crt-cli/pull/81). Both Windows redirect replays pass 54/54. The combined native integration
+runs all five port suites with 270 checks on each Windows host.
+[SDK pin and integration evidence](docs/acceptance/ci_acceptance.md#signed-windows-dev-sdk-replacements-for-console-ctrl-c-cli06-02-2026-12-12).
+
 ### Merge the Windows console cancellation fixes
 
 CRT [#71](https://github.com/webos21/crt/pull/71) merged at `3d051f66` and CLI
