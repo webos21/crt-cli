@@ -15,7 +15,7 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ### Locate the ARM64 cancellation replay hang (CLI06-01 follow-up)
 
-The ARM64 full replay of `48771767424` stopped in the rerun of `port build zlib` after a canceled configure; its cause is not known. The replay driver now records a hung command and its processes instead of waiting for the outer limit. A local x64 `port` run passes 13/14; the failure shows that `SIGTERM` between two child jobs ends the CLI by its default action. ARM64 has not been rerun. [Record](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11).
+The ARM64 full replay of `48771767424` stopped in the rerun of `port build zlib` after a canceled configure; its cause is not known. The replay driver now records a hung command and its processes instead of waiting for the outer limit. A local x64 `port` run passes 13/14; the failure shows that `SIGTERM` between two child jobs ends the CLI by its default action. After restoring the full case selection (`20c3de7`), `48815865583` passes 40/40 on Windows x64 and arm64; the one ARM64 hang remains unexplained. [Record](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11).
 
 ## 2026-12-11
 

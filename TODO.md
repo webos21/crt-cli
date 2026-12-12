@@ -55,6 +55,7 @@ Order, prerequisites and gates are in the [release plan](docs/guides/cli_0_6_0_r
   The pass covers the console cases. The ARM64 full replay of the same candidate timed out after one hour; diagnose it
   before CLI06-02 promotes that SDK. It stopped in the rerun of `port build zlib` after a canceled configure
   ([record](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11)); the cause is open.
+  A second full replay passed 40/40 on both hosts (`48815865583`), so the hang has been seen once in two ARM64 runs.
   Also open: a signal that arrives between two child jobs ends the CLI by its default action, and the configure
   checkpoint can fire there instead of during configure.
 - [ ] **CLI06-02** Publish and verify any corrected producer SDK/Host Tools, then adopt exact consumer pins without replacing existing assets.

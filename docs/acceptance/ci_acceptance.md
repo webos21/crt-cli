@@ -2613,4 +2613,13 @@ with a live grandchild in 5 s, and the tool tests pass 172/172. A local Windows/
 by `SIGTERM` itself** (sender `killed_by: 15`) instead of exiting 143, with nothing left and a successful rerun. The CLI
 installs its cancellation handlers only while it owns a child, and the configure checkpoint (`make.exe` absent) can fire
 between two child jobs, after `make` has already run. The branch does not change that ownership logic.
+
+**ARM64 full replay passed on the second attempt (2026-12-12).** The diagnostic commit `9ef1ae6` had left the
+`windows-cancellation` scope running only the console group, so
+[48814757099](https://github.com/webos21/crt-cli/actions/runs/48814757099) on `cd59df3` ran 4 cases per host (4/4) and
+did not exercise the hung case. `20c3de7` restores the full selection.
+[48815865583](https://github.com/webos21/crt-cli/actions/runs/48815865583) on that commit, with the same candidate SDK
+run and commit, passes **40/40 with 7 observations on both Windows/x64 and Windows/arm64**, including the rerun of
+`port build zlib` after a canceled configure. No command timed out. The ARM64 candidate therefore has one hang and one
+pass; the hang is **unexplained and not fixed**.
 Retained CI artifacts and their decision records are in ignored `out/cli06-01/`.
