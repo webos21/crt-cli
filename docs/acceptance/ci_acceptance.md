@@ -2775,5 +2775,28 @@ The download audit matched the archive and executable hashes to the native relea
 `result.json` SHA-256 is `5abf4675451dbf929b407a5cff9dd480eb7d1f59406c854f8533127fd8faf969`.
 The process snapshot, exit report and rerun output are retained under the ignored
 `out/cli06-04/key-terminal-x64-interactive-b713/` directory.
-The Windows Terminal physical keyboard check remains open on arm64.
 [Interactive replay procedure](../guides/development.md#replay-a-downloaded-cli-060-candidate).
+
+### Local Windows/arm64 Terminal replay (2026-12-13)
+
+The same replay procedure passed on native Windows 11 ARM64 26H2 (`26300.10251`) with native Windows Terminal
+`1.25.3131.0` and Python `3.11.9` ARM64. At 12:11 KST the terminal-mode fixture received Ctrl+C after the
+ready checkpoint. A separate direct ConPTY run also passed on this device.
+
+Both used the exact package and native verification receipt from [production run 48966372448](https://github.com/webos21/crt-cli/actions/runs/48966372448).
+The archive SHA-256 is `ebc85941a7db45d4b0dae10a1be330606f93f2e78a6ba7d1ba2bb98a6e1e0e18`. The extracted CLI
+is PE ARM64 (`0xAA64`) with SHA-256 `206f2dd4abc83f5ad42c28a7ea1055f2f2503c1ff2f56c61cf7774374381065d`.
+The package's verified SDK input is `v0.6.0+windows.arm64.2`, content SHA-256
+`777b0f1cbfb8f8a7fff2ae028c3b8d89b9669ddbbf7722c7a9ee51f3161aa352`. Both keyboard runs authenticated the
+signed `v0.6.0-hosttools.20261211.windows-aarch64.1` Host Tools bundle with manifest SHA-256
+`3ea657ef95088ae268501c93e48b2701676ab3be8bbef858950989665034edd3`.
+
+| Input path | Owned descendants seen at checkpoint | `result.json` SHA-256 |
+| --- | ---: | --- |
+| Windows Terminal keyboard | 5 | `6fa432235066335590d331bc08801a184843e232c78e6319aa5fb351e4ff956c` |
+| Direct ConPTY | 6 | `78c36d33b99068dfc13a4fc24e1296649bd28a40a9039ac8f014b3868736cc7b` |
+
+Both modes recorded CLI exit `130`, empty canceled stdout, same-console control exit `0xC000013A`,
+the unrelated process alive at the check, zero surviving owned processes and a successful shell rerun
+returning `rerun`. Package, receipt and raw replay results are under `out/key-a64-20261213/`.
+Together with the x64 record, this closes the standalone Windows Terminal keyboard check on both Windows architectures.
