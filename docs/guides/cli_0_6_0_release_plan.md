@@ -125,7 +125,8 @@ Make a bounded consumer change after its producer prerequisites are available:
   The current README must keep recommending 0.5.0 until 0.6.0 is public and reverified.
 - Extend the **test-host** artifact verifier so the executable extracted from the candidate archive performs the
   zlib workflow itself. The `release.yml` production verify job enforces this gate on all five hosts.
-  Reuse the artifact verifier for the post-publication replay.
+  The [read-only public replay workflow](development.md#replay-a-signed-public-cli-production-release)
+  reuses the production verifier after authenticating the public downloads and matching the staging receipts.
   [Windows production package evidence](../acceptance/ci_acceptance.md#windows-zlib-14-production-package-verification-cli06-03-2026-12-13).
   [Linux and macOS production package evidence](../acceptance/ci_acceptance.md#linux-and-macos-zlib-14-production-package-verification-cli06-03-2026-12-13).
   Its fixture coverage must reject another executable hash, a foreign host, skipped/partial tests, bad inputs,
@@ -198,9 +199,11 @@ Publication is a later explicit owner action. For each exact reviewed draft:
    Attach only the expected signatures; keep the staged body, asset bytes and LF line endings unchanged.
 3. Run the existing `finalize-release.yml` with `stage_run_id` and its separate approval. It verifies signatures and the
    exact staged identities before publication, then re-downloads the assets. A rehearsal receipt is ineligible.
-4. On a fresh native workspace per host, download the **public** asset again and verify size/digests, inventory and signatures.
-   Repeat SDK acquisition, C/C++ cold/test/run/warm flow and the exact-artifact zlib gate with this downloaded executable.
-   On both Windows hosts repeat console Ctrl-C and confirm recovery and no survivors. Draft `verify` is separate evidence.
+4. The finalizer starts a fresh native [public replay](development.md#replay-a-signed-public-cli-production-release)
+   for each staged host's public archive. It verifies signatures, sizes, digests and inventory, then repeats SDK
+   acquisition, C/C++ cold/test/run/warm checks and the exact-artifact zlib gate with the downloaded executable.
+   Windows repeats console Ctrl-C and confirms recovery and no survivors. Retain the public replay artifact
+   and the draft verification receipt for each host.
 
 Do not replace failed public assets or advance pins to them. Retain 0.5.0 and the previous accepted SDK/Host Tools;
 diagnose a failure and choose a new reviewed release identity for any corrected bytes.
