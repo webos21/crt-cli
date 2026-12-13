@@ -1,7 +1,7 @@
 {
   "schema": "crt-cli.ci-pins",
   "format": 0,
-  "note": "Exact CI inputs. Each host pins the published CRT-CLI Preview that bootstraps CI and the public Dev SDK it acquires. Change a pin only in a reviewed commit that cites the release record; never use a moving tag or 'latest'.",
+  "note": "Exact CI inputs. Each host pins the published CRT-CLI release that bootstraps CI and the public Dev SDK it acquires. Change a pin only in a reviewed commit that cites the release record; never use a moving tag or 'latest'.",
   "pr_tests": ["native-test", "archive-test", "sdk-store-test", "store-lock-test", "port-recipe-test", "editor-test"],
   "input_gated_tests": {
     "port-build-test": "needs CRT_CLI_TEST_PORT_* host tools, source archive and project; prints 'skipped' and exits 0 without them",
@@ -13,15 +13,15 @@
   "hosts": {
     "linux-x64": {
       "bootstrap": {
-        "release": "v0.1.0-preview.20261125.linux-x86_64.1",
-        "asset": "crt-cli-0.1.0-dev-linux-x86_64-preview.20261125.1.tar.xz",
-        "sha256": "942a45365cb3906754e5663a1c401ba223201cab9f025aa23d30e2b285a42289",
-        "size": 5295152,
-        "version": "0.1.0-dev",
+        "release": "v0.6.0+linux.x64",
+        "asset": "crt-cli-0.6.0-linux-x86_64.tar.xz",
+        "sha256": "3a68f8580a727d45ce3e51dcf24aa4f90b0935ac5e69be2df9de9a1f3eec4002",
+        "size": 5556276,
+        "version": "0.6.0",
         "signature": {
-          "name": "crt-cli-0.1.0-dev-linux-x86_64-preview.20261125.1.tar.xz.sig",
+          "name": "crt-cli-0.6.0-linux-x86_64.tar.xz.sig",
           "size": 256,
-          "sha256": "63e482b7fea39e5be10824a032d153f4600a455918ef65065821298b666a3131"
+          "sha256": "e582fb0b4b3d0e6e43bad94613396b5d46538ab43aae2b23579ff02face90c12"
         },
         "sdk_source_publisher": true
       },
@@ -47,15 +47,15 @@
     },
     "linux-arm64": {
       "bootstrap": {
-        "release": "v0.1.0-preview.20261116.linux-arm64.1",
-        "asset": "crt-cli-0.1.0-dev-linux-aarch64-preview.20261116.1.tar.xz",
-        "sha256": "311bc451b0c20402f6298ba469e596326bef2c5ae526333ef861edff860e77aa",
-        "size": 5063404,
-        "version": "0.1.0-dev",
+        "release": "v0.6.0+linux.arm64",
+        "asset": "crt-cli-0.6.0-linux-aarch64.tar.xz",
+        "sha256": "a7a75effff23690c91b772ee41e508a68aeac279777332006578300a18560225",
+        "size": 5350280,
+        "version": "0.6.0",
         "signature": {
-          "name": "crt-cli-0.1.0-dev-linux-aarch64-preview.20261116.1.tar.xz.sig",
+          "name": "crt-cli-0.6.0-linux-aarch64.tar.xz.sig",
           "size": 256,
-          "sha256": "f51383466415c05a2a4e0a705be8e490f03c5973c11fb22783c76ffdb4e2ebd7"
+          "sha256": "ea5d4ea041a31018f647dfa1dc948407d8d9931f30f2942d0f1a8130edcea102"
         },
         "sdk_source_publisher": true
       },
@@ -81,15 +81,15 @@
     },
     "macos-arm64": {
       "bootstrap": {
-        "release": "v0.1.0-preview.20261117.macos-arm64.1",
-        "asset": "crt-cli-0.1.0-dev-macos-aarch64-preview.20261117.1.tar.xz",
-        "sha256": "5084b2b334cbec008e1f1b60de4e5616f4c7d5b4299635f657983c70790fb0cb",
-        "size": 1248592,
-        "version": "0.1.0-dev",
+        "release": "v0.6.0+macos.arm64",
+        "asset": "crt-cli-0.6.0-macos-aarch64.tar.xz",
+        "sha256": "9988130aa7dd3c00bd23b88b377c74cefa0d9894dc7822193b740de566bb40b6",
+        "size": 1306900,
+        "version": "0.6.0",
         "signature": {
-          "name": "crt-cli-0.1.0-dev-macos-aarch64-preview.20261117.1.tar.xz.sig",
+          "name": "crt-cli-0.6.0-macos-aarch64.tar.xz.sig",
           "size": 256,
-          "sha256": "5e4757dab1d6c67d1df01c9e3e4b255ed9892d74bef813e242ab2a2ebb1a6c5d"
+          "sha256": "4164a1d859a211b2c27dde7c00299402fc9099e4b1db3b0097e1a20c03cfa5eb"
         },
         "sdk_source_publisher": true
       },
@@ -115,15 +115,15 @@
     },
     "win-x64": {
       "bootstrap": {
-        "release": "v0.1.0-preview.20261117.windows-x86_64.1",
-        "asset": "crt-cli-0.1.0-dev-windows-x86_64-preview.20261117.1.tar.xz",
-        "sha256": "02396e04cd4775cb7cfd65bd5c0e2c8975c4fa5b4ad18cfa039f65bf5cdd706f",
-        "size": 5458816,
-        "version": "0.1.0-dev",
+        "release": "v0.6.0+windows.x64",
+        "asset": "crt-cli-0.6.0-windows-x86_64.tar.xz",
+        "sha256": "92ba4502c88d0968b818d1214fa108df4ec1056919259c1428d17b9ff336cfcd",
+        "size": 5766560,
+        "version": "0.6.0",
         "signature": {
-          "name": "crt-cli-0.1.0-dev-windows-x86_64-preview.20261117.1.tar.xz.sig",
+          "name": "crt-cli-0.6.0-windows-x86_64.tar.xz.sig",
           "size": 256,
-          "sha256": "cfad34429f6dda74409fc8e6f4a76f782370701aa6146490de0bb75dc12f5587"
+          "sha256": "27076aac06ceddab197edc5428011fc60b86edf2c992a4a72d3fd357de9cd590"
         },
         "sdk_source_publisher": true
       },
@@ -149,15 +149,15 @@
     },
     "win-arm64": {
       "bootstrap": {
-        "release": "v0.1.0-preview.20261120.windows-arm64.1",
-        "asset": "crt-cli-0.1.0-dev-windows-aarch64-preview.20261120.1.tar.xz",
-        "sha256": "de7efa11662833bf3790a23ffa4b24ef4dfe503de2de4cf6e53f87562709d8a0",
-        "size": 5234232,
-        "version": "0.1.0-dev",
+        "release": "v0.6.0+windows.arm64",
+        "asset": "crt-cli-0.6.0-windows-aarch64.tar.xz",
+        "sha256": "6e8162b5c0be40c5b2f12ff10023658bb1db6b0c0b9e471c704568ebe2778976",
+        "size": 5531924,
+        "version": "0.6.0",
         "signature": {
-          "name": "crt-cli-0.1.0-dev-windows-aarch64-preview.20261120.1.tar.xz.sig",
+          "name": "crt-cli-0.6.0-windows-aarch64.tar.xz.sig",
           "size": 256,
-          "sha256": "b4b5eab4a7ac9f0315099a8c17091fd331d0958067b319f30f5a397118c80c63"
+          "sha256": "86d7e95a5cb848aad2d125938dc2f07c9163a83890c857ca877dabeb05e84108"
         },
         "sdk_source_publisher": true
       },
