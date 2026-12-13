@@ -2834,3 +2834,37 @@ The downloaded archives were independently extracted again and their archive and
 `release.json` and `verify.json`. The port report in the replay artifact matches the embedded verification receipt.
 Its SHA-256 is `6dd18527953581d6d106261dcb2f05141bd224d4d7c1849e9ed87784d23faab8` on x64 and
 `cf419b9c76bb88d196dbd8c5e4458ec31679c4d8a5b535cf48ee0621307088a6` on ARM64.
+
+### Linux and macOS zlib 1.4 production package verification (CLI06-03, 2026-12-13)
+
+Dispatch `release.yml` from `main` with commit `de5a8268953787a80128356aa6a5a128a9a37dad`,
+`channel: production`, `serial: 2`, `notes_file: .github/release/production-notes.md` and `verify_only: true`.
+The [six native CI rows and CI gate](https://github.com/webos21/crt-cli/actions/runs/49069613833) passed on that commit.
+All three workflow runs passed packaging and verification on fresh native runners and skipped draft staging.
+
+| Native runner | Run | Archive SHA-256 | Extracted executable SHA-256 |
+| --- | --- | --- | --- |
+| Linux x64 (`ubuntu-26.04`) | [49071316942](https://github.com/webos21/crt-cli/actions/runs/49071316942) | `3a68f8580a727d45ce3e51dcf24aa4f90b0935ac5e69be2df9de9a1f3eec4002` | `1125a89f27830582bf24f6e7c66112eee7b6686cf97e295223aca7f721e8c164` |
+| Linux arm64 (`ubuntu-26.04-arm`) | [49071319597](https://github.com/webos21/crt-cli/actions/runs/49071319597) | `a7a75effff23690c91b772ee41e508a68aeac279777332006578300a18560225` | `c291224b5dae531b21a7682ed24e5143fe544e580f8e791d7778d722ce282477` |
+| macOS arm64 (`macos-15`) | [49071321991](https://github.com/webos21/crt-cli/actions/runs/49071321991) | `d44be1a595e87d4bbe4c0dfccc8734fae7beddf7e5901c0056d526ba36a7a3ea` | `0add94bf85e914545c5e00fafb2c8364e6c4005f61eb87f4e640b6485f2cd953` |
+
+The package CLI authenticated the pinned SDK. The verifier authenticated the Host Tools bundle and used the reviewed
+recipe SHA-256 `0de5e398c7f23f66126c382ea5a9db65416437a58260c10dc40b785977983e44` with zlib 1.4 source SHA-256
+`02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584`. The SDK, Host Tools, compiler and port build
+identities are in each run's `verify.json`.
+
+All three cold builds passed both recipe tests. The independent static and shared C consumers used the port
+provider, linked and completed the compression and decompression round trip. Linux ELF loader resolution selected
+the published port's `libz.so.1` and the pinned SDK's runtime libraries. The macOS shared consumer imported
+`@rpath/libz.1.dylib` and dyld loaded the published `libz.1.4.dylib` and the pinned SDK's runtime libraries.
+
+On each host, `port verify` checked 16 inventory entries and the next build reused the original key with the same
+inventory, hashes, symlink targets and file timestamps. Wrong source bytes and a wrong Host Tools manifest pin kept
+the store empty. Altering a byte in the shared library caused both `port verify` and warm reuse to reject the item
+without replacing it. Restoring that byte restored successful verification.
+
+The independent download audit matched archive, packaged executable and inventory hashes to the release and
+verification receipts. The port report matched the embedded receipt on each host. Its SHA-256 is
+`965ce7169fa327f77d649d7c3f6b4167053ae1887977f0908ebbb88ee2ad9e0b` on Linux x64,
+`b32d111f035ea9e9ed07fc00e4a2925dd8a928cafaf300fe492fb56c3ca00320` on Linux arm64 and
+`294321ae0c7ce908ecfbc89bfb3170f9e2d59a5c11c3c562d026473df71867db` on macOS arm64.
