@@ -10,7 +10,9 @@ from unittest.mock import patch
 from ci_release import (ReleaseError, WINDOWS_REPLAY_CASES, WINDOWS_REPLAY_GROUPS, command_package, command_stage,
                         command_verify, locate_executable, locate_sdk, names, parse_sums,
                         production_sdk_publisher, render_notes, require_artifact_match, require_commit, ROOT, sums_line,
-                        verify_windows_replay, windows_image_identity, windows_package_identity)
+                        verify_windows_port_replay, verify_windows_replay, windows_image_identity, windows_package_identity)
+from replay_lifecycle_common import pins
+from replay_port_candidate_windows import REJECTIONS, ZLIB_DLL, parse_pe
 
 
 class StageReceiptTest(unittest.TestCase):
@@ -88,6 +90,67 @@ class StageReceiptTest(unittest.TestCase):
         with self.assertRaisesRegex(ReleaseError, 'full Windows package cancellation and zlib replay'):
             command_stage(self.args)
         stage.assert_not_called()
+
+    @patch('ci_release.release_signing.stage')
+    @patch('ci_release.gh', return_value=SimpleNamespace(returncode=1))
+    def test_windows_production_stage_requires_complete_port_receipt(self, _gh, stage):
+        self.args.host, self.args.date, self.args.production = 'win-x64', None, True
+        self.write_verified_payload()
+        receipt = json.loads(self.args.verification.read_bytes())
+        result = windows_port_result(self.args.host)
+        n = names(self.args.host, None, 1, production=True)
+        (self.args.release_dir / 'release.json').write_text(json.dumps({
+            'host': self.args.host, 'names': n, 'commit': self.args.commit,
+            'archive_sha256': receipt['archive_sha256'], 'archive_bytes': self.archive.stat().st_size,
+            'executable_sha256': result['executable_sha256'],
+            'sdk': {'content_sha256': result['sdk_content_sha256'], 'publisher_authentication': 'signature_verified'},
+        }), encoding='utf-8')
+        receipt['windows_replay'] = {**result, 'passed_cases': WINDOWS_REPLAY_CASES, 'results_sha256': 'e' * 64}
+        self.args.verification.write_text(json.dumps(receipt), encoding='utf-8')
+        with self.assertRaisesRegex(ReleaseError, 'Windows port replay'):
+            command_stage(self.args)
+        stage.assert_not_called()
+        receipt['windows_port'] = result
+        self.args.verification.write_text(json.dumps(receipt), encoding='utf-8')
+        command_stage(self.args)
+        stage.assert_called_once()
+
+
+def windows_port_result(host):
+    ci, host_tools, zlib, _, _ = pins(host)
+    return {'format': 1, 'host': host, 'executable_sha256': 'a' * 64, 'sdk_content_sha256': ci['sdk']['content_sha256'],
+            'host_tools_manifest_sha256': host_tools['manifest_sha256'], 'zlib_source_sha256': zlib['sha256'],
+            'zlib_version': '1.4', 'build_key': 'b' * 64, 'recipe_sha256': 'c' * 64, 'item_manifest_sha256': 'd' * 64,
+            'compiler_sha256': '2' * 64,
+            'inventory_entries': 10, 'warm_reuse': True, 'unchanged_inventory': True, 'rejections': sorted(REJECTIONS),
+            'tests': [{'name': 'roundtrip-' + linkage, 'passed': True} for linkage in ('static', 'shared')],
+            'consumers': {'static': {'executable_sha256': 'e' * 64, 'imports': ['kernel32.dll'], 'closure': {}, 'roundtrip': True},
+                          'shared': {'executable_sha256': 'f' * 64, 'imports': [ZLIB_DLL],
+                                     'closure': {ZLIB_DLL: '1' * 64}, 'roundtrip': True}}}
+
+
+class WindowsPortReceiptTest(unittest.TestCase):
+    def test_rejects_incomplete_or_mismatched_port_evidence(self):
+        result = windows_port_result('win-arm64')
+        expected = ('win-arm64', result['executable_sha256'], result['sdk_content_sha256'])
+        verify_windows_port_replay(result, *expected)
+        for field, value in [('host', 'win-x64'), ('executable_sha256', '0' * 64), ('rejections', []),
+                             ('host_tools_manifest_sha256', '0' * 64), ('zlib_source_sha256', '0' * 64),
+                             ('warm_reuse', False), ('unchanged_inventory', False), ('inventory_entries', 0),
+                             ('tests', result['tests'][:1]), ('consumers', {'static': result['consumers']['static']}),
+                             ('consumers', {**result['consumers'], 'shared': {**result['consumers']['shared'], 'closure': {}}})]:
+            with self.subTest(field=field, value=value), self.assertRaises(ReleaseError):
+                verify_windows_port_replay({**result, field: value}, *expected)
+
+    def test_pe_parser_reads_non_dll_import_names_and_checks_machine_and_kind(self):
+        image = ('  Machine: IMAGE_FILE_MACHINE_ARM64 (0xAA64)\n    IMAGE_FILE_EXECUTABLE_IMAGE (0x2)\n'
+                 'Import {\n  Name: libz.so.1.4\n}\nDelayImport {\n  Name: KERNEL32.dll\n}\n')
+        self.assertEqual(parse_pe(image, 'win-arm64', dll=False), ['kernel32.dll', ZLIB_DLL])
+        with self.assertRaisesRegex(ValueError, 'native PE'):
+            parse_pe(image, 'win-x64', dll=False)
+        with self.assertRaisesRegex(ValueError, 'IMAGE_FILE_DLL'):
+            parse_pe(image, 'win-arm64', dll=True)
+        self.assertEqual(parse_pe(image + '    IMAGE_FILE_DLL (0x2000)\n', 'win-arm64', dll=True), ['kernel32.dll', ZLIB_DLL])
 
 
 class NativeRunnerTest(unittest.TestCase):
