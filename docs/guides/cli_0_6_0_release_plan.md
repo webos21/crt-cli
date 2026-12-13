@@ -156,6 +156,9 @@ inspection tools remain test-host inputs; the product gains no Python/CMake/MSYS
 
 ## 4. Freeze and qualify one release candidate (CLI06-04)
 
+The [frozen candidate and rehearsal record](../acceptance/ci_acceptance.md#cli-060-frozen-candidate-and-production-rehearsals-cli06-04-2026-12-13)
+records the passed gates for `09dc4bc0ac8b0c635758aad5505108cfefc95473` and the five rehearsal drafts.
+
 | Host key | Native runner | Initial input baseline |
 | --- | --- | --- |
 | `linux-x64` | `ubuntu-26.04` | SDK 0.6.0 + `20261211.linux-x86_64.1` |

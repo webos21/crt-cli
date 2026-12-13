@@ -2886,3 +2886,65 @@ An actual 0.6.0 verify-only run was refused because it issued no staging receipt
 The 0.6.0 package runtime checks are recorded in the Windows,
 Linux and macOS verify-only runs above. No 0.6.0 public release was available on this date. Actual signed 0.6.0
 public-byte runtime acceptance is tracked under CLI06-05.
+
+### CLI 0.6.0 frozen candidate and production rehearsals (CLI06-04, 2026-12-13)
+
+Candidate `09dc4bc0ac8b0c635758aad5505108cfefc95473` uses CLI 0.6.0 and its committed SDK, Host Tools and source
+pins. [CI 49076118711, attempt 1](https://github.com/webos21/crt-cli/actions/runs/49076118711/attempts/1)
+passed all six native jobs and `CI gate`. The CI summaries retain the compiler versions, test and functional
+rebuild results, and full stage-1 and stage-2 SHA-256 values. These are the recorded digest prefixes:
+
+| CI host | Stage-1 SHA-256 | Stage-2 SHA-256 |
+| --- | --- | --- |
+| Linux x64 (Ubuntu 26.04) | `59f8803b9c09` | `7fc9c25ea75e` |
+| Linux arm64 (Ubuntu 26.04) | `c103b349f426` | `6d3d37e2786f` |
+| macOS arm64 (macOS 15) | `625cfc88d24d` | `8bcf9f358064` |
+| Windows x64 (Windows Server 2022) | `a5764bc54d51` | `a5eff2f753bd` |
+| Windows arm64 (Windows 11) | `0a29a78457a0` | `2c31dcbedcc7` |
+| Linux x64 compatibility (Ubuntu 24.04) | `e4263b44241c` | `54fd9f8d8e38` |
+
+The exact-SHA [full integration run 49078822026](https://github.com/webos21/crt-cli/actions/runs/49078822026)
+passed these native suites without skips. The redirect jobs each ran 54 cases with the signed bootstrap pinned at
+this commit. The rehearsal verification jobs also acquired the signed SDK through GitHub redirects using the
+executable extracted from the 0.6.0 archive.
+
+| Native host | Port build | Port store | Port oracle | Port command | Port project | Redirect |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Linux x64 | 35 | 90 | 23 | 33 | 82 | 54/54 |
+| Linux arm64 | 35 | 90 | 23 | 33 | 82 | 54/54 |
+| macOS arm64 | 40 | 105 | 41 | 33 | 81 | 54/54 |
+| Windows x64 | 36 | 97 | 21 | 33 | 83 | 54/54 |
+| Windows arm64 | 36 | 97 | 21 | 33 | 83 | 54/54 |
+
+The same SHA's [Windows console run 49078887395](https://github.com/webos21/crt-cli/actions/runs/49078887395)
+passed 40/40 cases on each Windows host. Both packaged replay jobs passed 42/42. Direct ConPTY on the exact rehearsal
+archives passed on [x64](https://github.com/webos21/crt-cli/actions/runs/49084259604) and
+[arm64](https://github.com/webos21/crt-cli/actions/runs/49086800915). Both report exit 130, the console control's
+`0xC000013A` exit, zero owned survivors and a successful rerun. The result SHA-256 values are
+`568e8b7fa9d57140335c2b079a7f89a039eb86628ad1b7e9e09cb833a852567b` on x64 and
+`edd428ae1465ec69fb8e92a061a8c7ef1f28c24ef0d736480cf740b593b28c1c` on arm64.
+
+Run `release.yml` on `main` with this commit, `channel: production`, `serial: 90`, no Preview date,
+`notes_file: .github/release/production-notes.md`, `dry_run: true` and `verify_only: false`. All five package, native
+verify and protected stage jobs passed. The independent download audit matched the archive, checksum file,
+embedded inventory and executable to the workflow receipts. The `webos21` reviewer approved the five rehearsal
+deployments after the digest checks. GitHub returned drafts with exactly the approved archive and checksum file.
+Each stage log confirmed rehearsal staging without a finalization receipt.
+
+| Native host | Rehearsal run | Draft release ID | Archive SHA-256 | Packaged executable SHA-256 |
+| --- | --- | ---: | --- | --- |
+| Linux x64 | [49085403087](https://github.com/webos21/crt-cli/actions/runs/49085403087) | 480216822 | `3a68f8580a727d45ce3e51dcf24aa4f90b0935ac5e69be2df9de9a1f3eec4002` | `1125a89f27830582bf24f6e7c66112eee7b6686cf97e295223aca7f721e8c164` |
+| Linux arm64 | [49084430285](https://github.com/webos21/crt-cli/actions/runs/49084430285) | 480207548 | `a7a75effff23690c91b772ee41e508a68aeac279777332006578300a18560225` | `c291224b5dae531b21a7682ed24e5143fe544e580f8e791d7778d722ce282477` |
+| macOS arm64 | [49081203116](https://github.com/webos21/crt-cli/actions/runs/49081203116) | 480199473 | `a7e8eaa539db42ada2f92598f51be5ce370bb8fb4c72d65002f134dd095bdaf1` | `0ab9f49727123872aa91864a8f59331278e040d385333ef9392470a44c665ca1` |
+| Windows x64 | [49081198339](https://github.com/webos21/crt-cli/actions/runs/49081198339) | 480199895 | `d2034b9a0519e758ddfd2600e2aa82f0dada53f30381836cc2e2407a394d3150` | `c017cd81faadebad29e77acb594c2b743411a9dd8f6392518b91e2b1702e40b5` |
+| Windows arm64 | [49084424746](https://github.com/webos21/crt-cli/actions/runs/49084424746) | 480217204 | `2d44ab3ea2a6933065dfc9c12ecc71559f68beb4fa167681e3d4c57f915fe547` | `59db50f8f966727a66a700c41026429a80d1bcdcc08bbd12a6bc3a2225aee036` |
+
+The first Windows arm64 and Linux arm64 rehearsal attempts
+([49084234229](https://github.com/webos21/crt-cli/actions/runs/49084234229) and
+[49084291356](https://github.com/webos21/crt-cli/actions/runs/49084291356)) stopped before packaging. The release
+workflow's Checks API query used the default 30 results and the successful `CI gate` had dropped off that page.
+[Rerunning only the gate on the same commit](https://github.com/webos21/crt-cli/actions/runs/49076118711/attempts/2/job/150986352865)
+restored visibility. The completed rehearsals above used the original candidate and workflow.
+
+The full CI, integration, cancellation, ConPTY, package and verification receipts and the five draft inventories
+are retained under `out/cli060-rc04/`. The serial-90 rehearsal drafts remain available for inspection.
