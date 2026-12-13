@@ -8,7 +8,7 @@ and staged SDKs easier to use: select an SDK, create a project, add libraries,
 and build/run/package an application without manually assembling startup
 objects, sysroots, special compiler flags, or runtime search paths.
 
-**CRT-CLI 0.5.0 is the current public CLI.** [Download the signed CLI and Dev SDK 0.6.0](#download-crt-cli-050)
+**CRT-CLI 0.6.0 is the current public CLI.** [Download the signed CLI and Dev SDK 0.6.0](#download-crt-cli-060)
 for your host, then [build your first project](#try-the-local-workflow).
 
 ## What Works Today
@@ -55,37 +55,42 @@ See the [adapter policy](docs/design/source_port_adapter.md) and
 [macOS replay](docs/acceptance/sdk_install_acceptance.md#source-port-d3-replay-macosarm64-2026-11-09) and
 [Windows/x64 implementation evidence](docs/acceptance/sdk_install_acceptance.md#source-port-d3-windowsx64-implementation-and-replay-2026-11-09).
 The bounded adapter contract is [approved and adopted](docs/compatibility.md#d3-bounded-adapter-adoption-2026-11-09).
-With Dev SDK 0.6.0, `port build zlib` requires a CLI built from `main` with the
-[zlib 1.4 adapter](docs/compatibility.md#port-adapter-entry-for-zlib-14-dev-sdk-060-2026-12-10).
-The published CLI 0.5.0 rejects that recipe; its zlib 1.3.1 port workflow is
-verified with Dev SDK 0.5.0.
+CLI 0.6.0 builds zlib 1.4 with Dev SDK 0.6.0 through the
+[reviewed adapter](docs/compatibility.md#port-adapter-entry-for-zlib-14-dev-sdk-060-2026-12-10);
+CLI 0.5.0 rejects that recipe.
 Other recipes and general dependency resolution remain planned.
 
 <!-- Existing documentation links used this anchor for the host downloads. -->
 <a name="download-the-previews"></a>
 
-## Download CRT-CLI 0.5.0
+<a name="download-crt-cli-050"></a>
+
+## Download CRT-CLI 0.6.0
 
 The five regular GitHub releases each contain one native CLI executable,
-its file inventory and license notices. Use the host's signed CLI 0.5.0 and
-Dev SDK 0.6.0 (`dev`, `02-cxx`) for the C/C++ workflow. The CLI archive runs
-without an installed SDK; building projects requires the native SDK and external
-tools. This pairing does not add Windows console Ctrl-C cancellation.
+its file inventory and license notices. Use the host's signed CLI 0.6.0 and
+Dev SDK 0.6.0 (`dev`, `02-cxx`). The CLI archive runs without an installed SDK;
+building projects requires the native SDK and external tools. On Windows use the
+`.2` SDK releases: with them, console Ctrl-C cancels a running job.
 
-| Host | Signed CRT-CLI 0.5.0 | Signed Dev SDK 0.6.0 |
+| Host | Signed CRT-CLI 0.6.0 | Signed Dev SDK 0.6.0 |
 | --- | --- | --- |
-| Linux/x86_64 | [`v0.5.0+linux.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.5.0%2Blinux.x64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Blinux.x64) |
-| Linux/aarch64 | [`v0.5.0+linux.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.5.0%2Blinux.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Blinux.arm64) |
-| macOS/arm64 (15.0 or later) | [`v0.5.0+macos.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.5.0%2Bmacos.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bmacos.arm64) |
-| Windows/x64 | [`v0.5.0+windows.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.5.0%2Bwindows.x64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bwindows.x64) |
-| Windows/arm64 | [`v0.5.0+windows.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.5.0%2Bwindows.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bwindows.arm64) |
+| Linux/x86_64 | [`v0.6.0+linux.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.6.0%2Blinux.x64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Blinux.x64) |
+| Linux/aarch64 | [`v0.6.0+linux.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.6.0%2Blinux.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Blinux.arm64) |
+| macOS/arm64 (15.0 or later) | [`v0.6.0+macos.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.6.0%2Bmacos.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bmacos.arm64) |
+| Windows/x64 | [`v0.6.0+windows.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.6.0%2Bwindows.x64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bwindows.x64.2) |
+| Windows/arm64 | [`v0.6.0+windows.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.6.0%2Bwindows.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bwindows.arm64.2) |
+
+**Windows/arm64 known limitation:** a `port build zlib` run after a canceled one
+has hung once on the published executable (and once on a candidate). Cause
+unknown; [details](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13).
 
 Verify the CLI archive and its checksum file with their separate detached
 signatures and the independently trusted
 [publisher key](https://github.com/webos21/crt/blob/main/docs/security/publisher_signing.md).
 For the SDK, also verify the manifest and toolchain contract you use against
-their exact signed release assets. See the [CLI release digests](docs/compatibility.md#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02)
-and [0.6.0 combinations](docs/compatibility.md#dev-sdk-060-adoption-exercised-combinations-d7-02-2026-12-10).
+their exact signed release assets. See the [CLI release digests and
+combinations](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13).
 Linux/aarch64
 was qualified on Ubuntu 26.04 with glibc 2.43; that is not a claim about older
 loaders or Raspberry Pi. Earlier Previews remain in
@@ -94,7 +99,7 @@ separate bootstrap pins used by CI.
 
 ## Try the Local Workflow
 
-Extract the [published CLI](#download-crt-cli-050) for your host. Keep the
+Extract the [published CLI](#download-crt-cli-060) for your host. Keep the
 verified SDK archive, release manifest and named toolchain contract together.
 Get the full manifest SHA-256 for your host from the
 [SDK qualification record](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#dev-sdk-060-public-releases-r06-03-r06-04-2026-12-10).
@@ -151,7 +156,9 @@ for missing SDK, LLVM and vendor SDK inputs.
 The released [CRT for VS Code 0.5.0](https://github.com/webos21/crt-vscode/releases/tag/v0.5.0)
 uses Editor API 1 from CLI 0.5.0: `capabilities --json`, `project info --json`
 and `export compile-commands`. Its installed workflow was verified with Dev
-SDK 0.5.0 on Linux/x86_64, macOS/arm64 and Windows/x64, not with SDK 0.6.0.
+SDK 0.5.0 on Linux/x86_64, macOS/arm64 and Windows/x64. With CLI and SDK 0.6.0
+the same VSIX is [replayed on macOS/arm64 only](docs/compatibility.md#macos-arm64-installed-vsix-050-with-cli-060-2026-12-13);
+that combination is not advertised yet.
 [Public editor API](docs/reference/bootstrap_contract.md#public-editor-api-version-1) ·
 [Installed VSIX evidence](docs/compatibility.md#vsix-050-identity-and-the-verified-editor-hosts-2026-12-02).
 
