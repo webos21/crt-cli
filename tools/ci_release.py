@@ -364,7 +364,7 @@ def replay_windows_package(host, exe, sdk, llvm_bin, tools, work, env, executabl
             'windows_port': port_result}
 
 
-def command_verify(args):
+def command_verify(args, *, package_metadata=None, expected_manifest=None):
     """Independent check of the packed archive on a fresh runner: only the archive, its sums file and the pinned SDK source."""
     require_native_host(args.host)
     n = names(args.host, args.date, args.serial, production=args.production)
@@ -380,6 +380,8 @@ def command_verify(args):
     if result.returncode != 0:
         raise ReleaseError('archive verification failed: %s' % result.stderr.strip()[-400:])
     info = json.loads(result.stdout)
+    if expected_manifest is not None and info['manifest_sha256'] != expected_manifest:
+        raise ReleaseError('the extracted inventory differs from the staged verification receipt')
     root = Path(info['root'])
     windows = args.host in WINDOWS_MACHINES
     expected_exe = 'crt-cli.exe' if windows else 'crt-cli'
@@ -395,7 +397,8 @@ def command_verify(args):
     publisher = production_sdk_publisher(args.host, host_pins, ci_pins.get('publisher')) if args.production else None
     package_replay = args.production
     if package_replay:
-        package = json.loads((release / 'release.json').read_text(encoding='utf-8'))
+        package = package_metadata if package_metadata is not None else json.loads(
+            (release / 'release.json').read_text(encoding='utf-8'))
         head = run('verification-source', ['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
         executable_sha256 = production_package_identity(package, host=args.host, commit=require_commit(head),
                                                          names=n, archive=archive, digest=digest, sdk=host_pins['sdk'])
@@ -507,6 +510,30 @@ def gh(*argv, check=True):
     return done
 
 
+def verify_production_receipt(verified, *, host, n, commit, archive, sums, digest, package_path):
+    """Require the pre-publication evidence for the exact archive before staging or replaying it."""
+    if (verified.get('host'), verified.get('tag'), verified.get('archive_sha256'), verified.get('sums_sha256')) != (
+            host, n['tag'], digest, release_signing.sha256(sums)):
+        raise ReleaseError('the files do not match the independent verification receipt')
+    if (verified.get('executable_version') != 'crt-cli ' + n['version'] or
+            verified.get('sdk_acquisition', {}).get('publisher_authentication') != 'signature_verified'):
+        raise ReleaseError('the verification receipt lacks the production CLI version or the verified SDK signature')
+    windows = host in WINDOWS_MACHINES
+    sdk = json.loads((ROOT / '.github/ci/pins.json').read_text(encoding='utf-8'))['hosts'][host]['sdk']
+    replay = verified.get('windows_replay', {})
+    if windows and (replay.get('host'), replay.get('sdk_content_sha256'), replay.get('zlib_version'), replay.get('passed_cases')) != (
+            host, sdk['content_sha256'], '1.4', WINDOWS_REPLAY_CASES):
+        raise ReleaseError('the verification receipt lacks the full Windows package cancellation and zlib replay')
+    package = json.loads(package_path.read_text(encoding='utf-8'))
+    expected = production_package_identity(package, host=host, commit=commit, names=n,
+                                           archive=archive, digest=digest, sdk=sdk)
+    if windows and (replay.get('executable_sha256') != expected
+                    or not re.fullmatch(r'[0-9a-f]{64}', str(replay.get('results_sha256')))):
+        raise ReleaseError('the Windows replay does not identify the staged executable and result')
+    verify_port_replay(verified.get('windows_port' if windows else 'port', {}), host, expected, sdk['content_sha256'])
+    return package
+
+
 def command_stage(args):
     """Create a draft from the independently verified bytes without publishing."""
     commit = require_commit(args.commit)
@@ -515,26 +542,12 @@ def command_stage(args):
     archive, sums = release / n['archive'], release / n['sums']
     digest = require_artifact_match(archive, sums.read_text(encoding='ascii'), n['archive'])
     verified = json.loads(Path(args.verification).read_text(encoding='utf-8'))
-    if (verified.get('host'), verified.get('tag'), verified.get('archive_sha256'), verified.get('sums_sha256')) != (
+    if args.production:
+        verify_production_receipt(verified, host=args.host, n=n, commit=commit, archive=archive, sums=sums, digest=digest,
+                                  package_path=release / 'release.json')
+    elif (verified.get('host'), verified.get('tag'), verified.get('archive_sha256'), verified.get('sums_sha256')) != (
             args.host, n['tag'], digest, release_signing.sha256(sums)):
         raise ReleaseError('the files do not match the independent verification receipt')
-    if args.production and (verified.get('executable_version') != 'crt-cli ' + n['version'] or
-                            verified.get('sdk_acquisition', {}).get('publisher_authentication') != 'signature_verified'):
-        raise ReleaseError('the verification receipt lacks the production CLI version or the verified SDK signature')
-    if args.production:
-        windows = args.host in WINDOWS_MACHINES
-        sdk = json.loads((ROOT / '.github/ci/pins.json').read_text(encoding='utf-8'))['hosts'][args.host]['sdk']
-        replay = verified.get('windows_replay', {})
-        if windows and (replay.get('host'), replay.get('sdk_content_sha256'), replay.get('zlib_version'), replay.get('passed_cases')) != (
-                args.host, sdk['content_sha256'], '1.4', WINDOWS_REPLAY_CASES):
-            raise ReleaseError('the verification receipt lacks the full Windows package cancellation and zlib replay')
-        package = json.loads((release / 'release.json').read_text(encoding='utf-8'))
-        expected = production_package_identity(package, host=args.host, commit=commit, names=n,
-                                                archive=archive, digest=digest, sdk=sdk)
-        if windows and (replay.get('executable_sha256') != expected
-                        or not re.fullmatch(r'[0-9a-f]{64}', str(replay.get('results_sha256')))):
-            raise ReleaseError('the Windows replay does not identify the staged executable and result')
-        verify_port_replay(verified.get('windows_port' if windows else 'port', {}), args.host, expected, sdk['content_sha256'])
     repo = args.repo
     if gh('release', 'view', n['tag'], '--repo', repo, check=False).returncode == 0:
         raise ReleaseError('a release for %s already exists; releases are never overwritten' % n['tag'])

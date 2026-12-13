@@ -13,6 +13,13 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-13
 
+### Connect signed public CLI downloads to the native package verifier
+
+Production finalization now starts a read-only replay on the release's native host. The replay verifies signed public
+bytes against the staging receipts before running the existing C/C++ and zlib package checks. Verified the public download,
+dual-signature and inventory checks on all five published 0.5.0 packages.
+[Public replay preparation](docs/acceptance/ci_acceptance.md#signed-public-cli-replay-preparation-cli06-03-2026-12-13).
+
 ### Verify zlib 1.4 with the Linux and macOS CLI 0.6.0 production packages
 
 The Linux x64, Linux arm64 and macOS arm64 verify-only runs exercised independent static and shared consumers with

@@ -2868,3 +2868,21 @@ verification receipts. The port report matched the embedded receipt on each host
 `965ce7169fa327f77d649d7c3f6b4167053ae1887977f0908ebbb88ee2ad9e0b` on Linux x64,
 `b32d111f035ea9e9ed07fc00e4a2925dd8a928cafaf300fe492fb56c3ca00320` on Linux arm64 and
 `294321ae0c7ce908ecfbc89bfb3170f9e2d59a5c11c3c562d026473df71867db` on macOS arm64.
+
+### Signed public CLI replay preparation (CLI06-03, 2026-12-13)
+
+`finalize-release.yml` calls the read-only `replay-public-release.yml` after successful production publication.
+The native job re-downloads the four public assets by HTTPS, verifies the two publisher signatures, and binds the
+archive and executable to the stage, package and native verification receipts. It calls the production package
+verifier with the public archive and the frozen pins. The job retains the public download evidence and the
+native runtime results. The same workflow can be dispatched with the original `stage_run_id` for a read-only retry.
+[Public replay procedure](../guides/development.md#replay-a-signed-public-cli-production-release).
+
+The public download and signature checks were exercised against the five existing 0.5.0 production releases.
+Their production staging receipts matched the public tags, release IDs, commits and payload inventories.
+The anonymous downloads matched GitHub's asset sizes and SHA-256 values, the archive and checksum file signatures
+verified under the pinned publisher key, and independent extraction matched each archive's embedded inventory.
+An actual 0.6.0 verify-only run was refused because it issued no staging receipt.
+The 0.6.0 package runtime checks are recorded in the Windows,
+Linux and macOS verify-only runs above. No 0.6.0 public release was available on this date. Actual signed 0.6.0
+public-byte runtime acceptance is tracked under CLI06-05.

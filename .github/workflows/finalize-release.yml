@@ -54,3 +54,13 @@ jobs:
           set -euo pipefail
           python3 tools/release_signing.py --repo "$REPO" finalize --stage-run-id "$STAGE_RUN_ID" \
             --key .github/ci/crt-release-publisher.pub | tee -a "$GITHUB_STEP_SUMMARY"
+
+  replay-public:
+    needs: finalize
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/replay-public-release.yml
+    with:
+      stage_run_id: ${{ inputs.stage_run_id }}
+      skip_preview: true

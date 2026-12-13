@@ -415,7 +415,7 @@ must resolve the published port's `libz.so.1`, `@rpath/libz.1.dylib`, or
 Wrong source bytes and Host Tools pins must leave the store empty, and both
 `port verify` and warm build must reject the same tampered item without replacing it.
 The staging job requires this evidence for the exact executable and inputs.
-Retain `release.json` to repeat the packaged check from downloaded public bytes.
+Retain the stage receipt, `release.json` and `verify.json` for the public replay and release record.
 Set `verify_only: true` to retain the candidate archive and native verification
 artifacts without invoking the staging job.
 Use `dry_run: true` to rehearse and
@@ -499,10 +499,32 @@ both signatures and the exact staged bytes before making the release
 public, then re-downloads the published assets. The archive signature format
 and name are unchanged. The private key remains offline.
 
-Download the public files into a fresh workspace, verify their digests and
-signatures, and rerun the package verifier on the target host. Record results in
-[CI acceptance](../acceptance/ci_acceptance.md) and
-[Preview acceptance](../acceptance/preview_acceptance.md).
+Record Preview public replay results in [Preview acceptance](../acceptance/preview_acceptance.md).
+
+### Replay a signed public CLI production release
+
+After the approved production finalizer succeeds, it calls
+`replay-public-release.yml` for that exact staging run. Repeat just the
+read-only verification by dispatching that workflow from `main` with the
+same non-rehearsal `stage_run_id`. Use each host's own staging run ID and run
+while the original stage, package and verification artifacts are available.
+
+The workflow selects Linux x64, Linux arm64, macOS arm64, Windows x64 or
+Windows arm64 from the staged tag and checks out the staged commit and pins.
+It checks the public tag, release identity and four assets against the staging
+receipt, then downloads those assets anonymously via their public HTTPS URLs.
+It verifies the publisher's signatures over the archive and its
+`SHA256SUMS-*` file, checks the archive size and digest and matches the
+extracted executable and inventory to the earlier native verification receipt.
+Only then does it use the public executable to acquire the signed SDK, replay
+C and C++ projects, and run the same zlib 1.4 static/shared, warm reuse and
+refusal checks as the production verifier. Windows also replays native
+cancellation and recovery.
+
+Retain the `public-release-replay-<host>-<stage-run-id>` artifact, including
+`download.json`, the new `verify.json` and the native replay logs. Use the
+read-only workflow to retry after a failed replay. Record the native public-byte
+results in [CI acceptance](../acceptance/ci_acceptance.md).
 
 <a id="linux-integration-driver"></a>
 
