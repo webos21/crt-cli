@@ -13,6 +13,13 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-13
 
+### Verify physical Ctrl-C in Windows Terminal on arm64
+
+Replay the exact ARM64 CLI 0.6.0 package from `415cd0b` on native Windows 11 26H2 with Terminal `1.25.3131.0`.
+Physical Ctrl+C and direct ConPTY both exit 130, end the same-console control, leave zero owned survivors,
+keep the unrelated process alive during the check and rerun the shell successfully.
+[ARM64 keyboard evidence](docs/acceptance/ci_acceptance.md#local-windowsarm64-terminal-replay-2026-12-13).
+
 ### Verify physical Ctrl-C in Windows Terminal on x64
 
 Use the exact Windows x64 CLI 0.6.0 candidate from `415cd0b` in an interactive Windows Terminal
