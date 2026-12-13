@@ -404,11 +404,14 @@ process cleanup and rerun. It also cancels zlib builds with SIGTERM, verifies
 static and shared zlib 1.4 round-trip tests on the successful reruns and checks
 that the warm builds reuse the verified store items. The verification artifact
 retains the executable, SDK, Host Tools and zlib source identities and replay logs.
-The Windows production verifier also builds zlib in an empty store, verifies
-that warm reuse preserves the file inventory, and builds independent static and
-shared consumers through the port provider. It checks PE machine and imports,
-then runs both consumers in fresh directories with only their audited runtime
-files. The shared consumer must import the published port's `libz.so.1.4`.
+The production verifier on each host also builds zlib in an empty store,
+verifies that warm reuse preserves the file inventory, and builds independent
+static and shared consumers through the port provider. Windows checks PE
+machine and imports and runs with an isolated runtime directory containing the
+audited closure. Linux traces ELF loader resolution and macOS records dyld's
+loaded images when running from a fresh working directory. The shared consumer
+must resolve the published port's `libz.so.1`, `@rpath/libz.1.dylib`, or
+`libz.so.1.4` for Linux, macOS, or Windows respectively.
 Wrong source bytes and Host Tools pins must leave the store empty, and both
 `port verify` and warm build must reject the same tampered item without replacing it.
 The staging job requires this evidence for the exact executable and inputs.

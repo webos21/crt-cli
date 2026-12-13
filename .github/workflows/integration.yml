@@ -457,6 +457,8 @@ jobs:
             ${{ runner.temp }}/candidate-replay/*.json
             ${{ runner.temp }}/candidate-replay/*.out
             ${{ runner.temp }}/candidate-replay/*.err
+            ${{ runner.temp }}/candidate-replay/port/report/*.out
+            ${{ runner.temp }}/candidate-replay/port/report/*.err
             ${{ runner.temp }}/candidate-replay/terminal.vt
           if-no-files-found: warn
           retention-days: 14

@@ -4,7 +4,7 @@ name: Release
 #   package  builds exactly the requested commit with the pinned published CLI and the pinned public SDK, assembles the
 #            notices and packs a deterministic archive (no write permission);
 #   verify   extracts that archive on a separate fresh runner and runs the packaged executable, including a real GitHub
-#            SDK acquisition and the C and C++ workflows. Windows production also verifies cancellation and zlib (no write permission);
+#            SDK acquisition and the C and C++ workflows. Production also verifies zlib on each host and Windows cancellation;
 #   stage    waits for approval on the `release` environment, re-checks the files, and creates a verified draft only.
 #            Non-rehearsal runs issue a receipt for the separate signature-checked finalization workflow.
 # `dry_run: true` creates a rehearsal draft without a receipt; delete it by hand.
@@ -252,6 +252,15 @@ jobs:
           path: |
             ${{ runner.temp }}/verify-work/windows-replay/report/*
             ${{ runner.temp }}/verify-work/windows-port/report/*
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload Linux and macOS zlib replay evidence
+        if: ${{ !cancelled() && inputs.channel == 'production' && !startsWith(inputs.host, 'win-') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-port-replay-${{ inputs.host }}-${{ inputs.serial }}
+          path: ${{ runner.temp }}/verify-work/port/report/*
           if-no-files-found: ignore
           retention-days: 14
 
