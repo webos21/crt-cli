@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 
-from ci_release import names, require_artifact_match, require_commit, windows_package_identity
+from ci_release import names, production_package_identity, require_artifact_match, require_commit
 from package_cli_archive import verify
 from replay_cancellation_windows import Watch, descendants
 from replay_lifecycle_common import child_env, find_tool, host_key, pins, prepare_port_inputs, sha256_file, spki_sha256
@@ -83,7 +83,7 @@ def extract(args, work, ci):
     sums = release / n['sums']
     digest = require_artifact_match(archive, sums.read_text(encoding='ascii'), archive.name)
     package = load(release / 'release.json')
-    executable = windows_package_identity(package, host=args.host, commit=require_commit(args.commit),
+    executable = production_package_identity(package, host=args.host, commit=require_commit(args.commit),
                                           names=n, archive=archive, digest=digest, sdk=ci['sdk'])
     receipt = load(args.verify_receipt)
     if (receipt.get('archive_sha256'), receipt.get('host'), receipt.get('tag'),

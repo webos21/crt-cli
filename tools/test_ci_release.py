@@ -10,9 +10,10 @@ from unittest.mock import patch
 from ci_release import (ReleaseError, WINDOWS_REPLAY_CASES, WINDOWS_REPLAY_GROUPS, command_package, command_stage,
                         command_verify, locate_executable, locate_sdk, names, parse_sums,
                         production_sdk_publisher, render_notes, require_artifact_match, require_commit, ROOT, sums_line,
-                        verify_windows_port_replay, verify_windows_replay, windows_image_identity, windows_package_identity)
+                        production_package_identity, verify_port_replay, verify_windows_replay, windows_image_identity)
 from replay_lifecycle_common import pins
-from replay_port_candidate_windows import REJECTIONS, ZLIB_DLL, parse_pe
+from replay_port_candidate_common import REJECTIONS, TARGETS, ZLIB_IMPORTS
+from replay_port_candidate_windows import ZLIB_DLL, parse_pe
 
 
 class StageReceiptTest(unittest.TestCase):
@@ -55,6 +56,13 @@ class StageReceiptTest(unittest.TestCase):
         self.args.date = None
         self.args.production = True
         self.write_verified_payload()
+        receipt, result = self.production_port_receipt()
+        self.args.verification.write_text(json.dumps(receipt), encoding='utf-8')
+        with self.assertRaisesRegex(ReleaseError, 'port replay'):
+            command_stage(self.args)
+        stage.assert_not_called()
+        receipt['port'] = result
+        self.args.verification.write_text(json.dumps(receipt), encoding='utf-8')
         command_stage(self.args)
         self.assertEqual(stage.call_args.args[1], 'v0.6.0+linux.x64')
         self.assertEqual(stage.call_args.args[5], [self.archive, self.sums])
@@ -96,18 +104,10 @@ class StageReceiptTest(unittest.TestCase):
     def test_windows_production_stage_requires_complete_port_receipt(self, _gh, stage):
         self.args.host, self.args.date, self.args.production = 'win-x64', None, True
         self.write_verified_payload()
-        receipt = json.loads(self.args.verification.read_bytes())
-        result = windows_port_result(self.args.host)
-        n = names(self.args.host, None, 1, production=True)
-        (self.args.release_dir / 'release.json').write_text(json.dumps({
-            'host': self.args.host, 'names': n, 'commit': self.args.commit,
-            'archive_sha256': receipt['archive_sha256'], 'archive_bytes': self.archive.stat().st_size,
-            'executable_sha256': result['executable_sha256'],
-            'sdk': {'content_sha256': result['sdk_content_sha256'], 'publisher_authentication': 'signature_verified'},
-        }), encoding='utf-8')
+        receipt, result = self.production_port_receipt()
         receipt['windows_replay'] = {**result, 'passed_cases': WINDOWS_REPLAY_CASES, 'results_sha256': 'e' * 64}
         self.args.verification.write_text(json.dumps(receipt), encoding='utf-8')
-        with self.assertRaisesRegex(ReleaseError, 'Windows port replay'):
+        with self.assertRaisesRegex(ReleaseError, 'port replay'):
             command_stage(self.args)
         stage.assert_not_called()
         receipt['windows_port'] = result
@@ -115,32 +115,47 @@ class StageReceiptTest(unittest.TestCase):
         command_stage(self.args)
         stage.assert_called_once()
 
+    def production_port_receipt(self):
+        receipt = json.loads(self.args.verification.read_bytes())
+        result = port_result(self.args.host)
+        n = names(self.args.host, None, 1, production=True)
+        (self.args.release_dir / 'release.json').write_text(json.dumps({
+            'host': self.args.host, 'names': n, 'commit': self.args.commit,
+            'archive_sha256': receipt['archive_sha256'], 'archive_bytes': self.archive.stat().st_size,
+            'executable_sha256': result['executable_sha256'],
+            'sdk': {'content_sha256': result['sdk_content_sha256'], 'publisher_authentication': 'signature_verified'},
+        }), encoding='utf-8')
+        return receipt, result
 
-def windows_port_result(host):
+
+def port_result(host):
     ci, host_tools, zlib, _, _ = pins(host)
+    import_name = ZLIB_IMPORTS[TARGETS[host]['os']]
     return {'format': 1, 'host': host, 'executable_sha256': 'a' * 64, 'sdk_content_sha256': ci['sdk']['content_sha256'],
             'host_tools_manifest_sha256': host_tools['manifest_sha256'], 'zlib_source_sha256': zlib['sha256'],
             'zlib_version': '1.4', 'build_key': 'b' * 64, 'recipe_sha256': 'c' * 64, 'item_manifest_sha256': 'd' * 64,
             'compiler_sha256': '2' * 64,
             'inventory_entries': 10, 'warm_reuse': True, 'unchanged_inventory': True, 'rejections': sorted(REJECTIONS),
-            'tests': [{'name': 'roundtrip-' + linkage, 'passed': True} for linkage in ('static', 'shared')],
-            'consumers': {'static': {'executable_sha256': 'e' * 64, 'imports': ['kernel32.dll'], 'closure': {}, 'roundtrip': True},
-                          'shared': {'executable_sha256': 'f' * 64, 'imports': [ZLIB_DLL],
-                                     'closure': {ZLIB_DLL: '1' * 64}, 'roundtrip': True}}}
+            'tests': [{'name': 'roundtrip-' + linkage, 'passed': True, 'actual': 'version=1.4'}
+                      for linkage in ('static', 'shared')],
+            'consumers': {'static': {'executable_sha256': 'e' * 64, 'imports': [], 'closure': {}, 'roundtrip': True},
+                          'shared': {'executable_sha256': 'f' * 64, 'imports': [import_name],
+                                     'closure': {import_name: '1' * 64}, 'roundtrip': True}}}
 
 
-class WindowsPortReceiptTest(unittest.TestCase):
+class PortReceiptTest(unittest.TestCase):
     def test_rejects_incomplete_or_mismatched_port_evidence(self):
-        result = windows_port_result('win-arm64')
-        expected = ('win-arm64', result['executable_sha256'], result['sdk_content_sha256'])
-        verify_windows_port_replay(result, *expected)
-        for field, value in [('host', 'win-x64'), ('executable_sha256', '0' * 64), ('rejections', []),
-                             ('host_tools_manifest_sha256', '0' * 64), ('zlib_source_sha256', '0' * 64),
-                             ('warm_reuse', False), ('unchanged_inventory', False), ('inventory_entries', 0),
-                             ('tests', result['tests'][:1]), ('consumers', {'static': result['consumers']['static']}),
-                             ('consumers', {**result['consumers'], 'shared': {**result['consumers']['shared'], 'closure': {}}})]:
-            with self.subTest(field=field, value=value), self.assertRaises(ReleaseError):
-                verify_windows_port_replay({**result, field: value}, *expected)
+        for host in TARGETS:
+            result = port_result(host)
+            expected = (host, result['executable_sha256'], result['sdk_content_sha256'])
+            verify_port_replay(result, *expected)
+            for field, value in [('host', 'foreign'), ('executable_sha256', '0' * 64), ('rejections', []),
+                                 ('host_tools_manifest_sha256', '0' * 64), ('zlib_source_sha256', '0' * 64),
+                                 ('warm_reuse', False), ('unchanged_inventory', False), ('inventory_entries', 0),
+                                 ('tests', result['tests'][:1]), ('consumers', {'static': result['consumers']['static']}),
+                                 ('consumers', {**result['consumers'], 'shared': {**result['consumers']['shared'], 'closure': {}}})]:
+                with self.subTest(host=host, field=field, value=value), self.assertRaises(ReleaseError):
+                    verify_port_replay({**result, field: value}, *expected)
 
     def test_pe_parser_reads_non_dll_import_names_and_checks_machine_and_kind(self):
         image = ('  Machine: IMAGE_FILE_MACHINE_ARM64 (0xAA64)\n    IMAGE_FILE_EXECUTABLE_IMAGE (0x2)\n'
@@ -180,11 +195,11 @@ class WindowsPackageReplayTest(unittest.TestCase):
             package = {'host': 'win-arm64', 'commit': 'a' * 40, 'names': n, 'archive_sha256': digest,
                        'archive_bytes': archive.stat().st_size, 'executable_sha256': 'c' * 64, 'sdk': sdk}
             expected = {'host': 'win-arm64', 'commit': 'a' * 40, 'names': n, 'archive': archive, 'digest': digest, 'sdk': sdk}
-            self.assertEqual(windows_package_identity(package, **expected), 'c' * 64)
+            self.assertEqual(production_package_identity(package, **expected), 'c' * 64)
             for field, value in [('host', 'win-x64'), ('commit', 'b' * 40), ('executable_sha256', ''),
                                  ('archive_sha256', 'd' * 64), ('sdk', {})]:
                 with self.subTest(field=field), self.assertRaises(ReleaseError):
-                    windows_package_identity({**package, field: value}, **expected)
+                    production_package_identity({**package, field: value}, **expected)
 
     def test_replay_requires_correct_artifact_complete_cases_and_zlib_version(self):
         cases = ['console Ctrl-C: shell reruns', 'console Ctrl-C: application reruns with the same lock']

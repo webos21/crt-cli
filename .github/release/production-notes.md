@@ -36,9 +36,11 @@ for the exercised SDK, Host Tools, compiler and OS versions.
   recorded separately.
   [Cancellation contract](https://github.com/webos21/crt-cli/blob/main/docs/reference/bootstrap_contract.md).
 - **zlib 1.4.** Use the reviewed recipe with the exact zlib source archive and
-  signed Host Tools. The Windows package verifier cancels a native port build
-  and checks that a retry publishes zlib 1.4, passes static and shared round-trip
-  tests, and reuses the verified item on the next build.
+  signed Host Tools. The release verifier builds zlib with the extracted CLI,
+  runs separate static and shared consumers, checks unchanged cache reuse,
+  and rejects wrong source bytes, a wrong Host Tools pin and an altered store
+  item. The Windows verifier also exercises cancellation and a successful retry
+  of the native port build.
 - **Trust.** Publisher signatures cover the individual release files. There is
   no platform code signing or notarization, and no built-in default trust or
   download URL.

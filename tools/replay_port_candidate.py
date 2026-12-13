@@ -9,55 +9,97 @@ import subprocess
 import sys
 
 from ci_bootstrap import host_key, macos_tool_paths, write_sdk_source, write_system_roots
-from ci_release import names, production_sdk_publisher, require_artifact_match, require_commit
 from package_cli_archive import verify
+from replay_port_candidate_common import ROUNDTRIP_OUTPUT, ZLIB_FILES, ZLIB_IMPORTS, replay
 from replay_lifecycle_common import ROOT, child_env, llvm_tools, pins, prepare_port_inputs, sha256_file, spki_sha256
-
-
-ROUNDTRIP = """#include <stdio.h>
-#include <string.h>
-#include <zlib.h>
-int main(void) {
-    const unsigned char input[] = "crt-cli zlib candidate";
-    unsigned char compressed[128], decoded[sizeof(input)];
-    uLongf compressed_size = sizeof(compressed), decoded_size = sizeof(decoded);
-    if (strcmp(zlibVersion(), "1.4") || compress(compressed, &compressed_size, input, sizeof(input)) != Z_OK
-        || uncompress(decoded, &decoded_size, compressed, compressed_size) != Z_OK
-        || decoded_size != sizeof(input) || memcmp(decoded, input, sizeof(input))) return 1;
-    puts("candidate zlib 1.4 round trip");
-    return 0;
-}
-"""
 
 
 def load(path):
     return json.loads(path.read_text(encoding='utf-8'))
 
 
+def inspect_consumer(invoke, sdk, item, image, host, linkage, work):
+    """Run the native image in an empty working directory and record the loader's selected files."""
+    linux = host.startswith('linux-')
+    system = 'linux' if linux else 'macos'
+    import_name = ZLIB_IMPORTS[system]
+    label = linkage + '-'
+    directory = work / ('run-' + linkage)
+    directory.mkdir()
+    if linux:
+        listing = invoke(label + 'elf', '/usr/bin/readelf', '-W', '-h', '-d', image).stdout.decode()
+        machine = 'Advanced Micro Devices X86-64' if host == 'linux-x64' else 'AArch64'
+        if not re.search(r'^\s*Machine:\s*' + re.escape(machine) + r'\s*$', listing, re.M):
+            raise ValueError(f'{linkage}: expected a native {machine} ELF')
+        imports = re.findall(r'\(NEEDED\).*?\[([^\]]+)\]', listing)
+    else:
+        arch = invoke(label + 'macho-arch', '/usr/bin/lipo', '-archs', image).stdout.strip()
+        if arch != b'arm64':
+            raise ValueError(f'{linkage}: expected a native arm64 Mach-O')
+        listing = invoke(label + 'macho-imports', '/usr/bin/otool', '-L', image).stdout.decode()
+        imports = re.findall(r'^\s+(.+?) \(compatibility version ', listing, re.M)
+    if (import_name in imports) != (linkage == 'shared'):
+        raise ValueError(f'{linkage}: unexpected zlib import {imports}')
+
+    loaded = {}
+    if linux:
+        if imports:
+            trace = invoke(label + 'loader', image, cwd=directory, extra_env={'LD_TRACE_LOADED_OBJECTS': '1'}).stdout.decode()
+            loaded = dict(re.findall(r'^\s*(\S+) => (/.*?) \(0x[0-9a-f]+\)\s*$', trace, re.M))
+            if any(name not in loaded for name in imports):
+                raise ValueError(f'{linkage}: ELF loader did not resolve every import: {trace}')
+        ran = invoke(label + 'native-run', image, cwd=directory)
+    else:
+        ran = invoke(label + 'native-run', image, cwd=directory, extra_env={'DYLD_PRINT_LIBRARIES': '1'})
+        paths = re.findall(r'^dyld\[\d+\]:\s+(?:loaded:\s+)?(?:<[^>]+>\s+)?(/.*)$',
+                           ran.stderr.decode(errors='replace'), re.M)
+        loaded = {path: path for path in paths if Path(path).resolve() != image.resolve()}
+    if ran.stdout.strip() != ROUNDTRIP_OUTPUT:
+        raise ValueError(f'{linkage}: native consumer did not complete the zlib round trip')
+
+    port_library = (item / 'lib' / ZLIB_FILES[system]).resolve(strict=True)
+    sdk_runtime = [(sdk / directory).resolve() for directory in ('bin', 'lib')]
+    closure = {}
+    for name, filename in loaded.items():
+        path = Path(filename).resolve()
+        if path == port_library:
+            closure[import_name] = sha256_file(path)
+        elif any(path.is_relative_to(directory) for directory in sdk_runtime):
+            closure[name] = sha256_file(path)
+        elif linux or not filename.startswith(('/usr/lib/', '/System/Library/')):
+            raise ValueError(f'{linkage}: loader selected a dependency outside the SDK or port: {filename}')
+    if (import_name in closure) != (linkage == 'shared') or (linkage == 'static' and closure):
+        raise ValueError(f'{linkage}: loader did not use the expected SDK/port closure: {loaded}')
+    return {'executable_sha256': sha256_file(image), 'imports': imports, 'closure': closure,
+            'loaded': loaded, 'roundtrip': True}
+
+
 def extract(args, work, sdk):
+    from ci_release import names, production_package_identity, require_artifact_match, require_commit
+
     release = args.release_dir.resolve(strict=True)
     n = names(args.host, None, args.serial, production=True)
     archive, sums = release / n['archive'], release / n['sums']
     archive_hash = require_artifact_match(archive, sums.read_text(encoding='ascii'), archive.name)
     pack, native = load(release / 'release.json'), load(args.verify_receipt)
-    if (pack['commit'], pack['host'], pack['names'], pack['archive_bytes'], pack['archive_sha256']) != (
-            require_commit(args.commit), args.host, n, archive.stat().st_size, archive_hash):
-        raise ValueError('packaged archive differs from the requested production candidate')
+    executable = production_package_identity(pack, host=args.host, commit=require_commit(args.commit), names=n,
+                                             archive=archive, digest=archive_hash, sdk=sdk)
     if (native['host'], native['tag'], native['archive_sha256'], native['sums_sha256']) != (
             args.host, n['tag'], archive_hash, sha256_file(sums)):
         raise ValueError('native verification receipt differs from the packaged archive')
-    if (pack['sdk']['content_sha256'] != sdk['content_sha256'] or native['sdk']['content_sha256'] != sdk['content_sha256']
-            or pack['sdk']['publisher_authentication'] != 'signature_verified'
+    if (native['sdk']['content_sha256'] != sdk['content_sha256']
             or native['sdk_acquisition']['publisher_authentication'] != 'signature_verified'):
         raise ValueError('the candidate was not built and verified with the selected SDK')
     info = verify(archive, work / 'extracted')
     exe = Path(info['root']) / info['executable']
-    if sha256_file(exe) != pack['executable_sha256'] or info['manifest_sha256'] != native['manifest_sha256']:
+    if sha256_file(exe) != executable or info['manifest_sha256'] != native['manifest_sha256']:
         raise ValueError('extracted executable or inventory differs from the release receipts')
     return exe, archive_hash
 
 
 def run(args):
+    from ci_release import locate_sdk, production_sdk_publisher
+
     if host_key() != args.host:
         raise ValueError('the candidate must run on its native host')
     work = args.work.resolve()
@@ -96,51 +138,10 @@ def run(args):
         raise ValueError('the candidate did not acquire the exact signed SDK')
     tools = (macos_tool_paths() if args.host == 'macos-arm64'
              else {'--' + flag: path for flag, path in llvm_tools(args.llvm_bin).items()})
-    flags = [part for flag, path in tools.items() for part in (flag, path)]
     inputs = prepare_port_inputs(host_tools, zlib, key, work / 'inputs')
-    builder = work / 'builder'
-    cli('new-builder', 'new', builder, '--language', 'c')
-    cli('bind-builder', 'build', '--project', builder, '--sdk', sdk['content_sha256'], *flags)
-    port = ('port', 'build', 'zlib', '--project', builder, '--archive', inputs['zlib'],
-            '--host-tools', inputs['host_tools'], '--host-tools-sha256', inputs['host_tools_manifest_sha256'])
-    if cli('initial-store', 'port', 'list')['items']:
-        raise ValueError('expected an empty initial port store')
-    cold = cli('build-zlib', *port)
-    key_build = cold['build_key']
-    if (cold['port'] != 'zlib' or cold['version'] != '1.4' or cold['already_published'] is not False
-            or not re.fullmatch(r'[0-9a-f]{64}', key_build)
-            or {test['name'] for test in cold['tests']} != {'roundtrip-static', 'roundtrip-shared'}
-            or not all(test['passed'] is True and test['actual'].endswith('version=1.4') for test in cold['tests'])):
-        raise ValueError('cold zlib build did not prove both expected variants')
-    if cli('verify-zlib', 'port', 'verify', key_build, '--project', builder)['build_key'] != key_build:
-        raise ValueError('port verify returned another item')
-    warm = cli('reuse-zlib', *port)
-    if warm['already_published'] is not True or warm['build_key'] != key_build:
-        raise ValueError('warm zlib build did not reuse the verified item')
-
-    consumers = {}
-    for linkage in ('static', 'shared'):
-        project = work / ('consumer-' + linkage)
-        cli('new-' + linkage, 'new', project, '--language', 'c', '--runtime-linkage', linkage)
-        manifest = project / 'crt.json'
-        config = load(manifest)
-        config['targets'][0]['ports'] = [cold['declaration']]
-        manifest.write_text(json.dumps(config, indent=2) + '\n', encoding='utf-8')
-        (project / 'src/main/main.c').write_text(ROUNDTRIP, encoding='utf-8')
-        built = cli('build-' + linkage, 'build', '--project', project, '--sdk', sdk['content_sha256'], *flags)
-        resolved, = built['ports']
-        if resolved['provider'] != 'port' or resolved['build_key'] != key_build:
-            raise ValueError(f'{linkage}: the link did not use the verified port')
-        ran = call('run-' + linkage, 'run', '--project', project)
-        if b'candidate zlib 1.4 round trip' not in ran + (work / ('run-' + linkage + '.err')).read_bytes():
-            raise ValueError(f'{linkage}: the linked zlib consumer did not run')
-        consumers[linkage] = {'executable_sha256': built['executable_sha256'], 'port': resolved}
-
-    evidence = {'passed': True, 'host': args.host, 'commit': args.commit, 'archive_sha256': archive,
-                'executable_sha256': sha256_file(exe), 'sdk_content_sha256': sdk['content_sha256'],
-                'host_tools_manifest_sha256': inputs['host_tools_manifest_sha256'], 'zlib_source_sha256': zlib['sha256'],
-                'zlib_version': cold['version'], 'build_key': key_build, 'warm_reuse': True,
-                'tests': cold['tests'], 'consumers': consumers}
+    evidence = replay(args.host, exe, sha256_file(exe), locate_sdk(home / '.crt/sdks', acquired['identity']),
+                      sdk['content_sha256'], tools, inputs, env, work / 'port', inspect_consumer)
+    evidence.update(passed=True, commit=args.commit, archive_sha256=archive)
     detail = json.dumps(evidence, indent=2)
     (work / 'result.json').write_text(detail + '\n', encoding='utf-8')
     print(detail)
