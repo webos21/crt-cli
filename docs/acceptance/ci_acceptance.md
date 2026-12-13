@@ -2761,5 +2761,19 @@ owned descendants exited, and the shell rerun succeeded. [Windows pseudoconsole 
 
 Two local Windows/x64 trials on Windows Terminal 1.25.3131.0 reached the ready state and expired without
 an observed Ctrl-C delivery to either the CLI or the independent control. The driver cleaned up the test
-processes. A confirmed physical Ctrl-C in Windows Terminal remains open on x64 and arm64.
+processes in both trials.
+
+The operator pressed Ctrl+C after the ready message in a new Windows Terminal session on December 13
+at 10:49 KST. The replay used Windows 11 24H2 build `26100.9711`, Windows Terminal `1.25.3131.0` and
+the exact x64 archive from [production run 48966373770](https://github.com/webos21/crt-cli/actions/runs/48966373770).
+The ready snapshot recorded two nested `mksh.exe` processes as child and grandchild and six owned
+descendants in all. The CLI exited `130` with empty stdout, the same-console control exited
+`0xC000013A`, and the unrelated process remained alive during the cancellation check. No owned
+descendant survived. The same shell command reran successfully and returned `rerun`.
+
+The download audit matched the archive and executable hashes to the native release receipts. The
+`result.json` SHA-256 is `5abf4675451dbf929b407a5cff9dd480eb7d1f59406c854f8533127fd8faf969`.
+The process snapshot, exit report and rerun output are retained under the ignored
+`out/cli06-04/key-terminal-x64-interactive-b713/` directory.
+The Windows Terminal physical keyboard check remains open on arm64.
 [Interactive replay procedure](../guides/development.md#replay-a-downloaded-cli-060-candidate).

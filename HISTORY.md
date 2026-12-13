@@ -13,13 +13,19 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-13
 
+### Verify physical Ctrl-C in Windows Terminal on x64
+
+Use the exact Windows x64 CLI 0.6.0 candidate from `415cd0b` in an interactive Windows Terminal
+session. Press Ctrl+C after the process tree is ready. The CLI exits 130, all owned descendants
+exit, the unrelated process survives, and the same shell command reruns successfully.
+[Windows keyboard evidence](docs/acceptance/ci_acceptance.md#windows-pseudoconsole-and-terminal-input).
+
 ### Replay the Linux and macOS CLI 0.6.0 candidates and Windows ConPTY
 
 Verify the Linux x64, Linux arm64 and macOS arm64 production archives from `415cd0b` on separate
 native runners. Acquire the signed SDK, build and reuse zlib 1.4, and run static and shared consumers with
 the exact packaged executable. Apply Ctrl-C through a native ConPTY input pipe on Windows x64 and arm64
-and match the archives, exit 130, owned-process cleanup and successful rerun. The Windows Terminal
-physical keyboard check remains open.
+and match the archives, exit 130, owned-process cleanup and successful rerun.
 [Candidate and keyboard replay evidence](docs/acceptance/ci_acceptance.md#native-cli-060-candidate-and-keyboard-replay-cli06-04-2026-12-13).
 
 ## 2026-12-12

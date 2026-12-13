@@ -67,7 +67,7 @@ Order, prerequisites and gates are in the [release plan](docs/guides/cli_0_6_0_r
 - [ ] **CLI06-04** Qualify the frozen commit and actual candidate packages across five native hosts, including both Windows Ctrl-C gates.
   Linux x64, Linux arm64 and macOS arm64 passed native archive verification and zlib 1.4 build and consumption.
   The Windows x64 and arm64 archives each passed 42/42 and both passed the direct ConPTY keyboard replay.
-  The Windows Terminal physical keyboard check remains open on both architectures.
+  The Windows Terminal physical keyboard check passed on x64 and remains open on arm64.
   [Windows archive evidence](docs/acceptance/ci_acceptance.md#native-windows-060-candidate-archives-cli06-04-2026-12-12).
   [Candidate and keyboard replay evidence](docs/acceptance/ci_acceptance.md#native-cli-060-candidate-and-keyboard-replay-cli06-04-2026-12-13).
 - [ ] **CLI06-05** Stage, obtain offline signatures, finalize and replay the public assets after explicit publication authorization.
