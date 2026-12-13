@@ -124,9 +124,10 @@ Make a bounded consumer change after its producer prerequisites are available:
   SDK/Host Tools combination, reviewed zlib scope, Windows Ctrl-C semantics and verified terminal/host limits.
   The current README must keep recommending 0.5.0 until 0.6.0 is public and reverified.
 - Extend the **test-host** artifact verifier so the executable extracted from the candidate archive performs the
-  zlib workflow itself. The `release.yml` Windows production verify job now enforces this gate on both hosts.
-  Extend the release-job coverage to Linux and macOS and reuse the artifact verifier for the post-publication replay.
+  zlib workflow itself. The `release.yml` production verify job enforces this gate on all five hosts.
+  Reuse the artifact verifier for the post-publication replay.
   [Windows production package evidence](../acceptance/ci_acceptance.md#windows-zlib-14-production-package-verification-cli06-03-2026-12-13).
+  [Linux and macOS production package evidence](../acceptance/ci_acceptance.md#linux-and-macos-zlib-14-production-package-verification-cli06-03-2026-12-13).
   Its fixture coverage must reject another executable hash, a foreign host, skipped/partial tests, bad inputs,
   timeouts and crashes. Preserve the stage/finalizer receipt's digest binding when extending verification output.
 

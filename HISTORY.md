@@ -13,6 +13,13 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-13
 
+### Verify zlib 1.4 with the Linux and macOS CLI 0.6.0 production packages
+
+The Linux x64, Linux arm64 and macOS arm64 verify-only runs exercised independent static and shared consumers with
+the extracted CLI. Loader records confirmed the shared port library. All three runs accepted unchanged warm reuse and
+refused wrong source bytes, a wrong Host Tools pin and a tampered store item. Staging requires these checks on each host.
+[Package verification evidence](docs/acceptance/ci_acceptance.md#linux-and-macos-zlib-14-production-package-verification-cli06-03-2026-12-13).
+
 ### Verify zlib 1.4 with both Windows CLI 0.6.0 production packages
 
 The x64 and arm64 verify-only release runs build and execute independent static and shared consumers with the extracted CLI.
