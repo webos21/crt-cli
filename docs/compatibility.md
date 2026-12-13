@@ -50,9 +50,18 @@ same bytes passed. The cause is unknown. The owner chose on 2026-12-13 to promot
 consent, C and C++ Build/Test/Run/Doctor, warm reuse with preserved locks, the compilation database and clangd
 completion, definitions and diagnostics. The driver installed the signed SDK explicitly; the editor did not acquire it.
 A first attempt stopped on two harness preparation errors (a mistyped SDK content prefix and a missing C++ replay
-source) and was rerun from a fresh profile; its logs are kept. Terminal Ctrl-C and Stop Task were not exercised.
-Linux/x86_64 and Windows/x64 are **not replayed**, so the VSIX is not advertised with CLI 0.6.0 yet.
-Evidence: `out/acceptance-060-vsix-macos-20261213/`.
+source) and was rerun from a fresh profile; its logs are kept in `out/acceptance-060-vsix-macos-20261213/`.
+
+**macOS Run cancellation follow-up (2026-12-14).** Reinstalled the same signed VSIX and pointed it directly at the public
+CLI executable, with the same signed SDK in a fresh private store. All six cases passed: two rounds of integrated Bash
+terminal Ctrl-C (130), CRT Run task terminal Ctrl-C (130), and Stop Task (ended task, no numeric exit code). The CLI, app
+and forked child were alive before each action and gone afterward; an unrelated control survived, the lock was unchanged,
+and the next Run exited 0. [Editor evidence](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#replay-installed-vsix-run-cancellation-on-macos-arm64).
+This does not qualify cancellation of build, test or port commands in the editor.
+
+Linux/x86_64 also passed the [installed workflow and Run cancellation](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#replay-the-public-vsix-050-with-cli-and-dev-sdk-060-on-linux-x64).
+Windows/x64 still needs the installed editor replay, including Ctrl-C and Stop Task; the standalone CLI console results
+do not cover either editor path. The editor combination is not advertised across all hosts yet.
 
 ## Dev SDK 0.6.0 adoption: exercised combinations (D7-02, 2026-12-10)
 

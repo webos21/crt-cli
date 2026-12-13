@@ -11,6 +11,15 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 [November](docs/history/HISTORY-2026-11.md) are summarized in the
 [monthly archive](docs/history/README.md), with original Git records.
 
+## 2026-12-14
+
+### Verify macOS VSIX Run cancellation with public CLI 0.6.0 (CLI06-06)
+
+The signed VSIX 0.5.0 uses the public CLI 0.6.0 executable directly with the signed Dev SDK 0.6.0 on macOS/arm64.
+Integrated Bash terminal Ctrl-C, CRT Run task terminal Ctrl-C, and Stop Task pass two rounds each with no surviving
+owned processes, no lock changes, and a successful rerun. [Compatibility record](docs/compatibility.md#macos-arm64-installed-vsix-050-with-cli-060-2026-12-13).
+Linux/x86_64 also passed; Windows/x64 is still open for the installed editor workflow and cancellation.
+
 ## 2026-12-13
 
 ### Advertise CLI 0.6.0 and replay the installed VSIX on macOS (CLI06-06, partial)
