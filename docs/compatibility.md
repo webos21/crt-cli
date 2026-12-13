@@ -11,6 +11,49 @@ the [request/handoff record](crt_host_tools_publication_request.md#macoswindows-
 prerequisite from consumer adoption. The per-host records below retain their exact scope: closing the request neither promotes integration
 pins nor closes hosted jobs, Windows/arm64 D1 (31/32), or private-DLL qualification. No format or runtime contract changes here.
 
+## CLI 0.6.0 release artifacts with the public Dev SDK 0.6.0 on five hosts (2026-12-13)
+
+CLI source `09dc4bc0ac8b0c635758aad5505108cfefc95473`; SDK producer CRT `18efe628a15da038da3ed28c91944693001b223f` for the
+Linux and macOS releases, and the signed replacement releases `+windows.x64.2` / `+windows.arm64.2` for Windows. All
+archives are public and signed (publisher SPKI `59218576956e493476bc36f7385d8e01a03ff9b92946a531b013ad3937d43fa2`).
+The digests below are of the **re-downloaded public files** run by the public replay. The source and staged-package
+records are [frozen candidate and rehearsals](acceptance/ci_acceptance.md#cli-060-frozen-candidate-and-production-rehearsals-cli06-04-2026-12-13)
+and [publication and public replay](acceptance/ci_acceptance.md#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13).
+
+| Host | Tag | Archive SHA-256 (bytes) | Executable SHA-256 | SDK release | SDK manifest / content SHA-256 | Public replay |
+| --- | --- | --- | --- | --- | --- | --- |
+| Linux/x86_64 | `v0.6.0+linux.x64` | `3a68f8580a727d45ce3e51dcf24aa4f90b0935ac5e69be2df9de9a1f3eec4002` (5,556,276) | `1125a89f27830582bf24f6e7c66112eee7b6686cf97e295223aca7f721e8c164` | [`v0.6.0+linux.x64`](https://github.com/webos21/crt/releases/tag/v0.6.0%2Blinux.x64) | `f3f314fbbccacb8cc0d43d163c776bbe07ed7bb8e56bd98bad747d852c97cab0` / `7c6ee50d6d2ea9005830d4a45a1311ed6230ee2e46b93f893479e40088ab3ad3` | [49097087572](https://github.com/webos21/crt-cli/actions/runs/49097087572) pass |
+| Linux/aarch64 | `v0.6.0+linux.arm64` | `a7a75effff23690c91b772ee41e508a68aeac279777332006578300a18560225` (5,350,280) | `c291224b5dae531b21a7682ed24e5143fe544e580f8e791d7778d722ce282477` | [`v0.6.0+linux.arm64`](https://github.com/webos21/crt/releases/tag/v0.6.0%2Blinux.arm64) | `c95766dafa4ecb45b71a45c449c22fb28bf3a7f3dc0d934aaebfc855cabf483d` / `eaa0f9a61d8fe542aac80f8b42cf660d47631c74b930b067b5e5b422272498a0` | [49097366850](https://github.com/webos21/crt-cli/actions/runs/49097366850) pass |
+| macOS/arm64 | `v0.6.0+macos.arm64` | `9988130aa7dd3c00bd23b88b377c74cefa0d9894dc7822193b740de566bb40b6` (1,306,900) | `1ab879a5a180bf82be3e3128d6f5d46a0a2dd56b62934cafd7d92ce36fdc4f33` | [`v0.6.0+macos.arm64`](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bmacos.arm64) | `ceee657d83e2fe8ea1ce1dea0b0aa5c80d3ce69d7a45c04f92b8e6be0720268a` / `0a60afc9e65b0ab7e1d953ebfb247b7e4eccf435ea23b6f1b5eeaea89dd7ff32` | [49097579879](https://github.com/webos21/crt-cli/actions/runs/49097579879) pass |
+| Windows/x64 | `v0.6.0+windows.x64` | `92ba4502c88d0968b818d1214fa108df4ec1056919259c1428d17b9ff336cfcd` (5,766,560) | `9545ea4350bbca7a026aaf6b378f506a243dac88d57c2ff64f76aa318680c2a8` | [`v0.6.0+windows.x64.2`](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bwindows.x64.2) | `4b5d33b217795f0a4f9aa8e806680d3247242dabb4b2b82b1677e0b4549c8988` / `0f6e1a9c8fc4ebd256aaa2db30fe3840b4acb32e404bc265dbb2a80215035bf0` | [49098030323](https://github.com/webos21/crt-cli/actions/runs/49098030323) pass, 42/42 |
+| Windows/arm64 | `v0.6.0+windows.arm64` | `6e8162b5c0be40c5b2f12ff10023658bb1db6b0c0b9e471c704568ebe2778976` (5,531,924) | `cff48439d282bf23f8e4ab148a57c8eaecf71ed98ea35399e6a4bcaf3c143221` | [`v0.6.0+windows.arm64.2`](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bwindows.arm64.2) | `2830e2caef8741519324e9ebd6e4200cb749797c77ee23c0f0713efe09a6c854` / `777b0f1cbfb8f8a7fff2ae028c3b8d89b9669ddbbf7722c7a9ee51f3161aa352` | [49098938774](https://github.com/webos21/crt-cli/actions/runs/49098938774) **fail 38/41**; [49101385855](https://github.com/webos21/crt-cli/actions/runs/49101385855) pass 42/42 |
+
+The port cases build zlib 1.4 (source `02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584`, recipe
+`0de5e398c7f23f66126c382ea5a9db65416437a58260c10dc40b785977983e44`) with the Host Tools `v0.6.0-hosttools.20261211`
+pinned in [`integration-pins.json`](../.github/ci/integration-pins.json). Linux used LLVM 21 and Windows LLVM 22.1.8;
+the run logs record the exact tool versions.
+
+**Known limitation, Windows/arm64.** The `port build zlib` rerun after a canceled build once hung for 900 s with only
+`mksh.exe` processes left under the CLI, first on a candidate and again on the public executable. A second replay of the
+same bytes passed. The cause is unknown. The owner chose on 2026-12-13 to promote this host with the limitation stated.
+
+### macOS arm64 installed VSIX 0.5.0 with CLI 0.6.0 (2026-12-13)
+
+| Boundary | Exercised identity |
+| --- | --- |
+| VSIX | The published `webos21.crt-vscode` 0.5.0 file, SHA-256 `5eeaeab448fd305e1d4279a392726635dd4bafaac14055c6737017e91c971fea` |
+| CLI | Public `v0.6.0+macos.arm64`, executable SHA-256 `1ab879a5a180bf82be3e3128d6f5d46a0a2dd56b62934cafd7d92ce36fdc4f33`, Editor API 1 |
+| SDK | Public `v0.6.0+macos.arm64`, content SHA-256 `0a60afc9e65b0ab7e1d953ebfb247b7e4eccf435ea23b6f1b5eeaea89dd7ff32` |
+| Editor and tools | macOS 27.2.1 arm64, VS Code 1.150.0, LLVM clangd extension 0.6.0, Apple clangd 21.0.0 with Xcode 27.2 |
+
+43 of 43 checks passed in an isolated profile: Restricted Mode, explicit CLI path, no acquisition on open, build
+consent, C and C++ Build/Test/Run/Doctor, warm reuse with preserved locks, the compilation database and clangd
+completion, definitions and diagnostics. The driver installed the signed SDK explicitly; the editor did not acquire it.
+A first attempt stopped on two harness preparation errors (a mistyped SDK content prefix and a missing C++ replay
+source) and was rerun from a fresh profile; its logs are kept. Terminal Ctrl-C and Stop Task were not exercised.
+Linux/x86_64 and Windows/x64 are **not replayed**, so the VSIX is not advertised with CLI 0.6.0 yet.
+Evidence: `out/acceptance-060-vsix-macos-20261213/`.
+
 ## Dev SDK 0.6.0 adoption: exercised combinations (D7-02, 2026-12-10)
 
 The five host pins moved to the signed public Dev SDK `v0.6.0+<os>.<architecture>` releases (producer CRT

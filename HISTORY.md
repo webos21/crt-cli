@@ -13,6 +13,12 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-13
 
+### Advertise CLI 0.6.0 and replay the installed VSIX on macOS (CLI06-06, partial)
+
+The README downloads and the compatibility record move to the public 0.6.0 archives, with the Windows/arm64 hang stated.
+The published VSIX 0.5.0 passes 43/43 with CLI 0.6.0 and Dev SDK 0.6.0 on macOS/arm64. Two editor hosts remain.
+[Record](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13).
+
 ### Publish CLI 0.6.0 on five hosts (CLI06-05)
 
 The owner signed the five production drafts staged from `09dc4bc` and approved each finalization. All five
