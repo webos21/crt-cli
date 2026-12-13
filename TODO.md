@@ -62,8 +62,11 @@ Order, prerequisites and gates are in the [release plan](docs/guides/cli_0_6_0_r
 - [x] **CLI06-02** Publish, verify and adopt the signed Windows x64 and arm64 SDK replacements
   ([SDK pins and native integration evidence](docs/acceptance/ci_acceptance.md#signed-windows-dev-sdk-replacements-for-console-ctrl-c-cli06-02-2026-12-12)).
 - [ ] **CLI06-03** Prepare version 0.6.0, reviewed notes and a package verifier that builds/consumes zlib 1.4 with the exact extracted executable.
+  The [Windows production package gate](docs/acceptance/ci_acceptance.md#windows-zlib-14-production-package-verification-cli06-03-2026-12-13)
+  passed on x64 and arm64, including independent static/shared consumers, unchanged warm reuse, wrong inputs and tampered-store refusal.
   The supplemental native replay builds, verifies and consumes zlib 1.4 with the Linux and macOS candidate artifacts.
-  The release plan's [full artifact-verifier gate](docs/guides/cli_0_6_0_release_plan.md#3-prepare-the-cli-version-and-exact-artifact-port-gate-cli06-03) remains open.
+  Linux and macOS release-job coverage and the shared post-publication replay remain in the
+  [release plan](docs/guides/cli_0_6_0_release_plan.md#3-prepare-the-cli-version-and-exact-artifact-port-gate-cli06-03).
 - [ ] **CLI06-04** Qualify the frozen commit and actual candidate packages across five native hosts, including both Windows Ctrl-C gates.
   Linux x64, Linux arm64 and macOS arm64 passed native archive verification and zlib 1.4 build and consumption.
   The Windows x64 and arm64 archives each passed 42/42 and both passed the direct ConPTY keyboard replay.

@@ -13,6 +13,13 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-13
 
+### Verify zlib 1.4 with both Windows CLI 0.6.0 production packages
+
+The x64 and arm64 verify-only release runs build and execute independent static and shared consumers with the extracted CLI.
+Both runs prove unchanged warm reuse, reject wrong source and Host Tools pins in an empty store, and reject the altered item
+on both explicit verification and warm reuse. Staging now requires the Windows port evidence for the exact package.
+[Package verification evidence](docs/acceptance/ci_acceptance.md#windows-zlib-14-production-package-verification-cli06-03-2026-12-13).
+
 ### Verify physical Ctrl-C in Windows Terminal on arm64
 
 Replay the exact ARM64 CLI 0.6.0 package from `415cd0b` on native Windows 11 26H2 with Terminal `1.25.3131.0`.
