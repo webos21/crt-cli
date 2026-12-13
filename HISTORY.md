@@ -13,6 +13,13 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-13
 
+### Qualify the frozen CLI 0.6.0 candidate and rehearse production staging
+
+Commit `09dc4bc0ac8b0c635758aad5505108cfefc95473` passed native CI, ports and redirects across the release hosts.
+Both Windows architectures passed console cancellation and the exact rehearsal archives passed ConPTY.
+All five production `dry_run: true` runs created verified rehearsal drafts under serial 90.
+[Frozen candidate evidence](docs/acceptance/ci_acceptance.md#cli-060-frozen-candidate-and-production-rehearsals-cli06-04-2026-12-13).
+
 ### Connect signed public CLI downloads to the native package verifier
 
 Production finalization now starts a read-only replay on the release's native host. The replay verifies signed public

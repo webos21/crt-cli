@@ -68,13 +68,10 @@ Order, prerequisites and gates are in the [release plan](docs/guides/cli_0_6_0_r
   passed the same checks on Linux x64, Linux arm64 and macOS arm64, including loader resolution of the port library.
   The [public download workflow](docs/guides/development.md#replay-a-signed-public-cli-production-release)
   reuses the verifier after checking both signatures and binding the downloads to their staging receipts.
-- [ ] **CLI06-04** Qualify the frozen commit and actual candidate packages across five native hosts, including both Windows Ctrl-C gates.
-  Linux x64, Linux arm64 and macOS arm64 passed native archive verification and zlib 1.4 build and consumption.
-  The Windows x64 and arm64 archives each passed 42/42 and both passed the direct ConPTY keyboard replay.
-  The Windows Terminal physical keyboard check passed on x64 and arm64. The [local ARM64 replay](docs/acceptance/ci_acceptance.md#local-windowsarm64-terminal-replay-2026-12-13)
-  also passed direct ConPTY with the same archive. The remaining CLI06-04 gates are listed in the release plan.
-  [Windows archive evidence](docs/acceptance/ci_acceptance.md#native-windows-060-candidate-archives-cli06-04-2026-12-12).
-  [Candidate and keyboard replay evidence](docs/acceptance/ci_acceptance.md#native-cli-060-candidate-and-keyboard-replay-cli06-04-2026-12-13).
+- [x] **CLI06-04** Qualify the frozen commit and actual candidate packages across five native hosts, including both Windows Ctrl-C gates.
+  Commit `09dc4bc0ac8b0c635758aad5505108cfefc95473` passed six native CI jobs, all five port suites and 54 redirect cases
+  per release host, Windows native Ctrl-C and direct ConPTY, and five production `dry_run: true` draft rehearsals.
+  [Frozen candidate evidence](docs/acceptance/ci_acceptance.md#cli-060-frozen-candidate-and-production-rehearsals-cli06-04-2026-12-13).
 - [ ] **CLI06-05** Stage, obtain offline signatures, finalize and replay the public assets after explicit publication authorization.
 - [ ] **CLI06-06** Record compatibility, perform separate consumer pin promotion and installed-VSIX replay before advertising the new editor combination.
 
