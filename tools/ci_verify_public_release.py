@@ -24,7 +24,7 @@ def production_target(staged):
         raise release.ReleaseError('the stage receipt must identify a production draft')
     for host in release.HOSTS:
         base = release.names(host, None, 1, production=True)['tag']
-        match = re.fullmatch(re.escape(base) + r'(?:\.([1-9][0-9]{0,19}))?', tag)
+        match = re.fullmatch(re.escape(base) + r'(?:\.([1-9][0-9]*))?', tag)
         if match:
             serial = int(match[1]) if match[1] else 1
             n = release.names(host, None, serial, production=True)

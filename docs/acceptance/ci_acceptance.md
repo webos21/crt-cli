@@ -2879,8 +2879,10 @@ native runtime results. The same workflow can be dispatched with the original `s
 [Public replay procedure](../guides/development.md#replay-a-signed-public-cli-production-release).
 
 The public download and signature checks were exercised against the five existing 0.5.0 production releases.
+Their production staging receipts matched the public tags, release IDs, commits and payload inventories.
 The anonymous downloads matched GitHub's asset sizes and SHA-256 values, the archive and checksum file signatures
 verified under the pinned publisher key, and independent extraction matched each archive's embedded inventory.
-These checks exercised the public-byte boundary. The 0.6.0 package runtime checks are recorded in the Windows,
+An actual 0.6.0 verify-only run was refused because it issued no staging receipt.
+The 0.6.0 package runtime checks are recorded in the Windows,
 Linux and macOS verify-only runs above. No 0.6.0 public release was available on this date. Actual signed 0.6.0
 public-byte runtime acceptance is tracked under CLI06-05.
