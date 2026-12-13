@@ -2800,3 +2800,37 @@ Both modes recorded CLI exit `130`, empty canceled stdout, same-console control 
 the unrelated process alive at the check, zero surviving owned processes and a successful shell rerun
 returning `rerun`. Package, receipt and raw replay results are under `out/key-a64-20261213/`.
 Together with the x64 record, this closes the standalone Windows Terminal keyboard check on both Windows architectures.
+
+### Windows zlib 1.4 production package verification (CLI06-03, 2026-12-13)
+
+Dispatch `release.yml` from `main` with commit `53bb15a20060b50b20232cc545bda4f314f774a1`,
+`channel: production`, `serial: 2`, `notes_file: .github/release/production-notes.md` and `verify_only: true`.
+The [six native CI rows and CI gate](https://github.com/webos21/crt-cli/actions/runs/49061454849) passed on that commit.
+Both workflow runs passed the package and independent verification jobs and skipped draft staging.
+
+| Native runner | Run | Archive SHA-256 | Extracted executable SHA-256 |
+| --- | --- | --- | --- |
+| Windows x64 (`windows-2022`) | [49063419120](https://github.com/webos21/crt-cli/actions/runs/49063419120) | `9c58c1a30f1dc1aa25f54d8c94deb3a957633a9792fc4605a6daf161c2c4a74d` | `00e5fdb55ef06b3ebc86a6ca0983357a346f8d71fd4d368b8a4399dce4fff70e` |
+| Windows ARM64 (`windows-11-arm`) | [49063421867](https://github.com/webos21/crt-cli/actions/runs/49063421867) | `fc0475f43424f5a0d3ddaa81e75e2c801df988b219aba3b5b95aa6a75878a190` | `ed0c40c7303d378f4c986e2831d90ecad9e2a6727bf7639aab9be5f691bbc70c` |
+
+The extracted CLI used the signed SDK and signed Host Tools selected in the commit's CI pins. The SDK content SHA-256
+and Host Tools manifest SHA-256 are recorded alongside the compiler SHA-256 in each `verify.json` receipt. Both used
+the reviewed recipe SHA-256 `0de5e398c7f23f66126c382ea5a9db65416437a58260c10dc40b785977983e44`
+and zlib 1.4 source SHA-256 `02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584`.
+
+Both cold builds passed the recipe's static and shared round trips. Each separate consumer resolved the new store
+item through the port provider and passed a zlib 1.4 compression/decompression round trip. The PE audit found only
+OS imports in the static consumer. The shared consumer imported `libz.so.1.4` and `libc.dll`; both were copied from the
+verified port item and SDK respectively into the isolated run directory. The audit checked the native machine and
+DLL characteristics of the runtime files and the consumers ran with no usable PATH.
+
+`port verify` checked 16 inventory entries on each host. The warm build reused the original key and the store
+inventory and file timestamps matched. Wrong source bytes and a wrong Host Tools manifest pin left the empty store
+unpublished. Flipping one byte in the shared port library caused both `port verify` and the warm build to refuse
+the item without replacing it. The original item verified again after the fixture restored that byte.
+The existing Windows cancellation replay also passed 42/42 on each package.
+
+The downloaded archives were independently extracted again and their archive and executable digests matched
+`release.json` and `verify.json`. The port report in the replay artifact matches the embedded verification receipt.
+Its SHA-256 is `6dd18527953581d6d106261dcb2f05141bd224d4d7c1849e9ed87784d23faab8` on x64 and
+`cf419b9c76bb88d196dbd8c5e4458ec31679c4d8a5b535cf48ee0621307088a6` on ARM64.
