@@ -13,6 +13,14 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-13
 
+### Publish CLI 0.6.0 on five hosts (CLI06-05)
+
+The owner signed the five production drafts staged from `09dc4bc` and approved each finalization. All five
+`v0.6.0+<host>` releases are public. Linux x64, Linux arm64, macOS arm64 and Windows x64 pass the public replay at
+the first attempt. Windows arm64 first failed 38/41 because the `port build zlib` rerun after cancellation hung for
+900 s; a second replay of the same bytes passed 42/42. The cause is open.
+[Record](docs/acceptance/ci_acceptance.md#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13).
+
 ### Qualify the frozen CLI 0.6.0 candidate and rehearse production staging
 
 Commit `09dc4bc0ac8b0c635758aad5505108cfefc95473` passed native CI, ports and redirects across the release hosts.

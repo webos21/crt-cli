@@ -72,7 +72,13 @@ Order, prerequisites and gates are in the [release plan](docs/guides/cli_0_6_0_r
   Commit `09dc4bc0ac8b0c635758aad5505108cfefc95473` passed six native CI jobs, all five port suites and 54 redirect cases
   per release host, Windows native Ctrl-C and direct ConPTY, and five production `dry_run: true` draft rehearsals.
   [Frozen candidate evidence](docs/acceptance/ci_acceptance.md#cli-060-frozen-candidate-and-production-rehearsals-cli06-04-2026-12-13).
-- [ ] **CLI06-05** Stage, obtain offline signatures, finalize and replay the public assets after explicit publication authorization.
+- [x] **CLI06-05** Stage, obtain offline signatures, finalize and replay the public assets after explicit publication authorization.
+  All five `v0.6.0+<host>` releases are public and signed, and each has a passing public replay. The first
+  Windows/arm64 replay failed: the `port build zlib` rerun after cancellation hung for 900 s; a second replay passed.
+  [Publication record](docs/acceptance/ci_acceptance.md#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13).
+- [ ] **Windows/arm64 zlib rerun hang** Find the cause of the intermittent hang after canceling `port build zlib`
+  (seen on a candidate and on the public 0.6.0 executable; the stuck tree is `mksh.exe` only). Decide before pin
+  promotion or a recommendation whether Windows/arm64 carries this as a known limitation.
 - [ ] **CLI06-06** Record compatibility, perform separate consumer pin promotion and installed-VSIX replay before advertising the new editor combination.
 
 ### Dev SDK 0.6.0 adoption

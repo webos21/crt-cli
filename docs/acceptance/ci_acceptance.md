@@ -2947,4 +2947,40 @@ workflow's Checks API query used the default 30 results and the successful `CI g
 restored visibility. The completed rehearsals above used the original candidate and workflow.
 
 The full CI, integration, cancellation, ConPTY, package and verification receipts and the five draft inventories
-are retained under `out/cli060-rc04/`. The serial-90 rehearsal drafts remain available for inspection.
+are retained under `out/cli060-rc04/`. The five serial-90 rehearsal drafts were deleted on 2026-12-13 after publication
+[preparation](#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13).
+
+## CLI 0.6.0 signed publication and public replay (CLI06-05, 2026-12-13)
+
+Five production drafts were staged with `dry_run: false`, serial 1, from the frozen commit
+`09dc4bc0ac8b0c635758aad5505108cfefc95473`. Before publication each draft matched its staging receipt, each
+`SHA256SUMS-*` file matched its archive, and all ten offline signatures verified against the pinned publisher key
+(SPKI `59218576956e493476bc36f7385d8e01a03ff9b92946a531b013ad3937d43fa2`). The owner approved each
+[`finalize-release.yml`](../../.github/workflows/finalize-release.yml) run in the `release` environment; the runs were
+dispatched one at a time. All five tags point directly to the frozen commit. The releases are not marked latest.
+
+| Tag | Stage run | Finalize run | Published (UTC) | Archive SHA-256 (bytes) | Public replay |
+| --- | --- | --- | --- | --- | --- |
+| `v0.6.0+linux.x64` | [49090957172](https://github.com/webos21/crt-cli/actions/runs/49090957172) | [49097087572](https://github.com/webos21/crt-cli/actions/runs/49097087572) | 10:15:36 | `3a68f8580a727d45ce3e51dcf24aa4f90b0935ac5e69be2df9de9a1f3eec4002` (5,556,276) | Pass |
+| `v0.6.0+linux.arm64` | [49089764956](https://github.com/webos21/crt-cli/actions/runs/49089764956) | [49097366850](https://github.com/webos21/crt-cli/actions/runs/49097366850) | 10:17:57 | `a7a75effff23690c91b772ee41e508a68aeac279777332006578300a18560225` (5,350,280) | Pass |
+| `v0.6.0+macos.arm64` | [49087290172](https://github.com/webos21/crt-cli/actions/runs/49087290172) | [49097579879](https://github.com/webos21/crt-cli/actions/runs/49097579879) | 10:20:26 | `9988130aa7dd3c00bd23b88b377c74cefa0d9894dc7822193b740de566bb40b6` (1,306,900) | Pass |
+| `v0.6.0+windows.x64` | [49087285499](https://github.com/webos21/crt-cli/actions/runs/49087285499) | [49098030323](https://github.com/webos21/crt-cli/actions/runs/49098030323) | 10:25:50 | `92ba4502c88d0968b818d1214fa108df4ec1056919259c1428d17b9ff336cfcd` (5,766,560) | Pass, 42/42 |
+| `v0.6.0+windows.arm64` | [49089537287](https://github.com/webos21/crt-cli/actions/runs/49089537287) | [49098938774](https://github.com/webos21/crt-cli/actions/runs/49098938774) | 10:34:49 | `6e8162b5c0be40c5b2f12ff10023658bb1db6b0c0b9e471c704568ebe2778976` (5,531,924) | **First failed 38/41**, second pass 42/42 |
+
+**Windows/arm64 first public replay: failed.** In run 49098938774 the signature checks, SDK acquisition, C/C++
+workflow and zlib 1.4 package replay passed. `port build zlib` canceled during configure then exited 143 with nothing
+left, but the rerun did not finish within 900 s. The three failed cases all follow from that hang: the rerun did not
+publish, the store listed nothing, and the next build was not a reuse (it built and published key
+`f290f1552ef00f799049ed92ab4d52412d193273da53dd47154f50ca9b01cf5b`). At the timeout the owned tree was `crt-cli.exe`
+with a chain of four `mksh.exe` processes and no compiler or `make`. The cause is **not known**. This is the same point
+as the earlier ARM64 candidate timeout recorded under
+[CLI06-01](#windows-console-ctrl-c-candidate-cli06-01-2026-12-11).
+
+**Second replay: passed.** A new [`replay-public-release.yml`](../../.github/workflows/replay-public-release.yml) run,
+[49101385855](https://github.com/webos21/crt-cli/actions/runs/49101385855), on the same stage run and public bytes
+passed the zlib 1.4 package replay and 42/42 cases. It shows that the hang is intermittent, not that it is corrected.
+
+Diagnostics of the failed run are kept in `out/cli060-public-replay-failure-win-arm64/` (the GitHub artifact expires
+after 14 days). The deleted rehearsal drafts' metadata and assets are in `out/cli060-rehearsal-drafts/`. No
+published asset was replaced. Consumer pins, README downloads, compatibility rows and the installed VSIX replay belong
+to CLI06-06 and are not part of this record.
