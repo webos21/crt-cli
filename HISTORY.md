@@ -13,6 +13,15 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-14
 
+### End with 128 + signal between two child jobs
+
+The CLI restored the default signal actions whenever it owned no child, so a signal between two jobs ended it by the
+signal. The handlers now stay installed after the first child and exit with 128 + signal at once when no child is owned.
+A new `native-test` case reproduced the old behavior and passes on Windows/x64, with the full 42/42 cancellation replay;
+[record and limits](docs/acceptance/ci_acceptance.md#signal-between-two-child-jobs-2026-12-14). Windows/arm64, Linux and
+macOS are pending. For the intermittent Windows/arm64 zlib rerun hang, the replay now records command lines, CPU time and
+port job logs at a timeout and can repeat only the cancel-and-rebuild case (`rerun_rounds` in `integration.yml`).
+
 ### Close the CLI 0.6.0 release and Dev SDK adoption
 
 Close CLI06-00 through CLI06-06. The [release plan](docs/guides/cli_0_6_0_release_plan.md),

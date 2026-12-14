@@ -2534,6 +2534,28 @@ Windows cancellation with these pins passed 36/36 with 9 observations on each Wi
 Unchanged on both hosts: `SIGINT`, `SIGHUP` and `SIGQUIT` cannot be sent (`ENOSYS`), and console Ctrl-C ends the CLI
 but leaves the job's processes running. This run claims no editor or console cancellation support.
 
+## Signal between two child jobs (2026-12-14)
+
+Expected behavior: a signal that arrives after one owned child ends and before the next starts exits the CLI with
+128 + signal, as a signal during a child does. `native-test` now starts an owner that completes one child, signals it
+while it owns none, and requires that exit status (SIGTERM on Windows; SIGINT, SIGTERM and SIGHUP elsewhere).
+
+On native Windows/x64 with the candidate SDK `f0bd810e...` the test failed before the change: the owner was ended by
+the signal (raw wait status 15). After the change the whole `native-test` passes 1115 checks. The CLI built from this
+change (executable SHA-256 `75e395b5cc3168db2483607dbf0426ad6184a9a1a3ab3bbe33bf0a52a1aa1647`) passes the full
+cancellation replay with console Ctrl-C and zlib 1.4, 42/42 with seven observations; report SHA-256
+`61a60c03a37b7b441268ced926ee13ddfe35660dfc1fc8a81418c7bd32226e07`. Windows/arm64, Linux and macOS have not run this
+change. The published CLI 0.6.0 does not contain it.
+
+## Windows/x64 zlib rerun repetition (2026-12-14)
+
+To look for the intermittent rerun hang, the port group repeated only "cancel zlib configure, rebuild" 15 times on
+native Windows/x64 (`--groups port --port-phases configure --repeat 15`), with the CLI and candidate SDK of the record
+above and zlib 1.4. All 15 rounds pass, 120/120, with no timeout; report SHA-256
+`4f26bcee5bded0d608d3062269911411804d26509bdf4a51df4738e159bc17a8`. The hang has been seen only on Windows/arm64, so
+this does not show that it is gone. The CI driver's `--rerun-rounds` mode, which uses the published CLI 0.6.0, has not
+run yet.
+
 ## Windows console Ctrl-C candidate (CLI06-01, 2026-12-11)
 
 `integration.yml` has a `windows-cancellation` dispatch scope for `windows-2022` and `windows-11-arm`.

@@ -43,7 +43,7 @@ def build_slow_compiler(report, cc, os_sdk, output):
     arch = 'aarch64' if os_sdk.name == 'arm64' else 'x86_64'
     builtins = resource / 'lib' / 'windows' / ('clang_rt.builtins-%s.lib' % arch)
     invoke(report, 'slowcc-ucrt', [cc, '-O1', '-fno-stack-protector', '-mno-stack-arg-probe', '-nostdlib', '-fuse-ld=lld',
-           *[flag for name in ('ucrt', 'shared', 'um') for flag in ('-imsvc', includes / name)],
+           *[flag for name in ('ucrt', 'shared', 'um') for flag in ('-isystem', includes / name)],
            source, ROOT / 'tools/native/windows_start_nocrt.c', '-o', output,
            '-Xlinker', '/entry:mainCRTStartup', '-Xlinker', '/subsystem:console', '-Xlinker', '/stack:4194304,4194304',
            '-L', os_sdk, '-L', version / 'ucrt' / os_sdk.name, '-lkernel32', '-lshell32', '-lucrt',
@@ -102,7 +102,7 @@ def install_sdk_candidate(args, work, report, seed, env):
     return identity['content_sha256']
 
 
-def run_replay(host, cli, sdk_content, llvm_bin, work, report, prepared, *, console, zlib_version=None):
+def run_replay(host, cli, sdk_content, llvm_bin, work, report, prepared, *, console, zlib_version=None, repeat=0):
     """Replay an identified CLI using the given SDK store and signed port inputs."""
     env = child_env(prepared['home'])
     seed = prepared['cli']
@@ -124,6 +124,10 @@ def run_replay(host, cli, sdk_content, llvm_bin, work, report, prepared, *, cons
     (report / 'executables.json').write_text(json.dumps(evidence, indent=2) + '\n', encoding='utf-8')
 
     extra = ['--zlib-version', zlib_version] if zlib_version else []
+    groups = ['shell', 'run', 'build', 'port', 'unsupported', *(['console'] if console else [])]
+    if repeat:
+        groups = ['port']
+        extra += ['--port-phases', 'configure', '--repeat', str(repeat)]
     logs = work / 'logs'
     try:
         done = invoke(report, 'cancellation', [sys.executable, ROOT / 'tools/replay_cancellation_windows.py', '--cli', cli,
@@ -131,7 +135,7 @@ def run_replay(host, cli, sdk_content, llvm_bin, work, report, prepared, *, cons
                       '--host-tools-sha256', prepared['host_tools_manifest_sha256'], '--zlib', prepared['zlib'],
                       '--sdk', sdk_content, '--home', prepared['home'], '--llvm-bin', llvm_bin,
                       '--os-sdk', os_sdk, '--work', work / 'jobs', '--out', logs,
-                      '--groups', 'shell', 'run', 'build', 'port', 'unsupported', *(['console'] if console else []), *extra], check=False)
+                      '--groups', *groups, *extra], check=False, timeout=5400 if repeat else 3600)
     finally:
         for path in logs.glob('*'):
             if path.suffix in ('.out', '.err', '.json'):
@@ -152,6 +156,8 @@ def main():
     candidate.add_argument('--sdk-assets', type=Path, help='external directory of locally verified candidate SDK assets')
     parser.add_argument('--sdk-commit', help='exact CRT producer commit for --sdk-run')
     parser.add_argument('--console', action='store_true', help='select the native console Ctrl-C gate')
+    parser.add_argument('--rerun-rounds', type=int, default=0,
+                        help='only repeat "cancel port configure, rebuild", with the signed CLI 0.6.0 and the pinned SDK')
     args = parser.parse_args()
     if args.host != host_key():
         parser.error('the replay must run on its native Windows host')
@@ -164,7 +170,7 @@ def main():
     report = work / 'report'
     report.mkdir()
     prepared_dir = work / 'inputs'
-    prepared = prepare(args.host, prepared_dir)
+    prepared = prepare(args.host, prepared_dir, **({'version': '0.6.0'} if args.rerun_rounds else {}))
     shutil.copyfile(prepared_dir / 'prepared.json', report / 'inputs.json')
     seed = prepared['cli']
     env = child_env(prepared['home'])
@@ -183,9 +189,10 @@ def main():
             target = project / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
-    cli = build_cli_program(report, 'cli-build', seed, project, flags, env, 'crt-cli.exe')
+    cli = Path(seed) if args.rerun_rounds else build_cli_program(report, 'cli-build', seed, project, flags, env, 'crt-cli.exe')
 
-    return run_replay(args.host, cli, sdk_content, args.llvm_bin, work, report, prepared, console=args.console)
+    return run_replay(args.host, cli, sdk_content, args.llvm_bin, work, report, prepared, console=args.console,
+                      repeat=args.rerun_rounds)
 
 
 if __name__ == '__main__':
