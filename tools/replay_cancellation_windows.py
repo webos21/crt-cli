@@ -109,6 +109,36 @@ def descendants(root, table):
     return found
 
 
+def process_state(pid):
+    """Command line and consumed CPU time of one process: a waiting chain and a spinning one look the same by name."""
+    handle = KERNEL.OpenProcess(0x1000, False, pid)
+    if not handle:
+        return {}
+    state = {}
+    ntdll = ctypes.WinDLL('ntdll')
+    ntdll.NtQueryInformationProcess.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.ULONG, ctypes.POINTER(w.ULONG)]
+    buffer, needed = ctypes.create_string_buffer(65536 + 16), w.ULONG()
+    if ntdll.NtQueryInformationProcess(handle, 60, buffer, len(buffer), ctypes.byref(needed)) == 0:  # ProcessCommandLineInformation
+        length = ctypes.c_ushort.from_buffer(buffer, 0).value
+        address = ctypes.c_void_p.from_buffer(buffer, ctypes.sizeof(ctypes.c_void_p)).value
+        if address:
+            state['command_line'] = ctypes.wstring_at(address, length // 2)
+    created, ended, kernel, user = w.FILETIME(), w.FILETIME(), w.FILETIME(), w.FILETIME()
+    if KERNEL.GetProcessTimes(w.HANDLE(handle), ctypes.byref(created), ctypes.byref(ended), ctypes.byref(kernel), ctypes.byref(user)):
+        state['cpu_ms'] = sum((t.dwHighDateTime << 32 | t.dwLowDateTime) for t in (kernel, user)) // 10000
+    KERNEL.CloseHandle(handle)
+    return state
+
+
+def port_job_logs(home):
+    """The ends of the logs of unfinished port jobs: where configure or make stopped."""
+    found = {}
+    work = Path(home) / '.crt/ports/work'
+    for path in sorted(work.glob('*/job/**/*.log')):
+        found[path.relative_to(work).as_posix()] = path.read_bytes()[-4000:].decode('utf-8', 'replace')
+    return found
+
+
 def run_to_files(argv, base, env, cwd, timeout, watch):
     """Run to completion with stdout and stderr in files; returns (exit code, None), or (None, running processes) after a timeout.
 
@@ -120,8 +150,13 @@ def run_to_files(argv, base, env, cwd, timeout, watch):
             return proc.wait(timeout=timeout), None
         except subprocess.TimeoutExpired:
             running = {pid: (pid, parent, name) for pid, parent, name in descendants(proc.pid, processes()) + watch.snapshot()}
+            first = {pid: process_state(pid) for pid in running}
+            time.sleep(5)  # CPU time that does not move means the chain is waiting, not working
             base.with_suffix('.hung.json').write_text(
-                json.dumps([{'pid': pid, 'parent': parent, 'image': name} for pid, parent, name in sorted(running.values())], indent=1),
+                json.dumps({'processes': [{'pid': pid, 'parent': parent, 'image': name, **first[pid],
+                                           'cpu_ms_5s_later': process_state(pid).get('cpu_ms')}
+                                          for pid, parent, name in sorted(running.values())],
+                            'port_job_logs': port_job_logs(env.get('HOME', cwd))}, indent=1, ensure_ascii=False),
                 encoding='utf-8')
             proc.kill()
             watch.sweep()  # only processes of the owned directories are ended
@@ -150,6 +185,7 @@ class Harness:
         (self.work / 'tmp').mkdir()
         self.watch = Watch([self.work, self.tools, self.slow.parent], [self.cli])
         self.counter = 0
+        self.port_phases, self.repeat = a.port_phases, a.repeat
         self.env = {'HOME': str(self.home), 'USERPROFILE': str(self.home), 'TEMP': str(self.work / 'tmp'), 'TMP': str(self.work / 'tmp'),
                     'PATH': '', 'SystemRoot': os.environ['SystemRoot'], 'LC_ALL': 'C'}
 
@@ -332,18 +368,21 @@ def build_cases(h):
 
 def port_cases(h):
     base_home = h.home
-    for phase in ('configure', 'make'):
-        label = 'port build zlib canceled during %s' % phase
+    for phase, round_number in ((phase, n) for n in range(1, h.repeat + 1) for phase in h.port_phases):
+        if not all(r['ok'] for r in results) and round_number > 1:
+            break  # keep the state and evidence of the first failing round
+        suffix = '' if h.repeat == 1 else ' %d' % round_number
+        label = 'port build zlib canceled during %s%s' % (phase, suffix)
         # Each phase gets a port store of its own: a published item with the same key would be reused without building anything.
-        h.home = h.work / ('home ' + phase)
+        h.home = h.work / ('home ' + phase + suffix)
         shutil.copytree(base_home / '.crt', h.home / '.crt', symlinks=True, ignore=shutil.ignore_patterns('ports'))
         h.env.update(HOME=str(h.home), USERPROFILE=str(h.home))
         cc = None
         if phase == 'configure':
-            directory = h.work / 'port-configure-compiler'
+            directory = h.work / ('port-configure-compiler' + suffix)
             directory.mkdir()
             cc = slow_compiler(h, directory, 'clang.exe')
-        project = h.new_project('port_' + phase, 'c', cc=cc)
+        project = h.new_project('port_' + phase + suffix.replace(' ', '_'), 'c', cc=cc)
         code, data = h.cli_run('prepare-' + label, 'build', '--project', project)
         if not record(label + ': the project binds', code == 0, data.get('data', {}).get('message', '')):
             continue
@@ -547,6 +586,8 @@ def main():
         parser.add_argument('--' + name, required=True)
     parser.add_argument('--groups', nargs='+', choices=('shell', 'run', 'build', 'port', 'unsupported', 'console'),
                         default=['shell', 'run', 'build', 'port', 'unsupported', 'console'])
+    parser.add_argument('--port-phases', nargs='+', choices=('configure', 'make'), default=['configure', 'make'])
+    parser.add_argument('--repeat', type=int, default=1, help='rounds of the port group; stops after the first failing round')
     parser.add_argument('--zlib-version', help='require both runtime variants and warm reuse of this zlib version')
     a = parser.parse_args()
     if os.name != 'nt':

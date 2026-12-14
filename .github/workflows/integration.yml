@@ -22,6 +22,10 @@ on:
         description: Full CRT producer commit for the candidate SDK run
         type: string
         default: ''
+      rerun_rounds:
+        description: windows-cancellation only - repeat cancel-then-rebuild of the zlib port this many times with signed CLI 0.6.0
+        type: string
+        default: ''
       candidate_host:
         description: Native host for candidate-replay
         type: choice
@@ -243,6 +247,7 @@ jobs:
           REPLAY_SCOPE: ${{ inputs.scope }}
           CRT_SDK_RUN: ${{ inputs.crt_sdk_run }}
           CRT_SDK_COMMIT: ${{ inputs.crt_sdk_commit }}
+          RERUN_ROUNDS: ${{ inputs.rerun_rounds }}
           GH_TOKEN: ${{ github.token }}
         run: |
           if (-not (Get-Command openssl -ErrorAction SilentlyContinue)) {
@@ -250,7 +255,9 @@ jobs:
             $env:PATH = "$(Join-Path $gitRoot 'usr/bin');$env:PATH"
           }
           $candidateArgs = @()
-          if ($env:REPLAY_SCOPE -eq 'windows-cancellation') {
+          if ($env:REPLAY_SCOPE -eq 'windows-cancellation' -and $env:RERUN_ROUNDS) {
+            $candidateArgs += @('--rerun-rounds', $env:RERUN_ROUNDS)
+          } elseif ($env:REPLAY_SCOPE -eq 'windows-cancellation') {
             $candidateArgs += '--console'
             if ($env:CRT_SDK_RUN -or $env:CRT_SDK_COMMIT) {
               $candidateArgs += @('--sdk-run', $env:CRT_SDK_RUN, '--sdk-commit', $env:CRT_SDK_COMMIT)

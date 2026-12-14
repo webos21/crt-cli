@@ -55,11 +55,15 @@ under an active tranche only to make its execution order legible.
 - [ ] **Windows/arm64 zlib rerun hang** Diagnose the intermittent `port build zlib` rerun hang after a canceled build.
   Use the signed CLI 0.6.0, Windows/arm64 Dev SDK `.2` and pinned Host Tools to reproduce it and capture the stalled
   `mksh.exe` process chain. Verify any fix with repeated cancel, rebuild, store publication and warm reuse on native
-  Windows/arm64. [Failed public replay and same-byte retry](docs/acceptance/ci_acceptance.md#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13).
+  Windows/arm64. The replay now captures a hung chain and can repeat only this case;
+  [15 rounds on Windows/x64](docs/acceptance/ci_acceptance.md#windowsx64-zlib-rerun-repetition-2026-12-14) did not hang,
+  and Windows/arm64 is pending. [Failed public replay and same-byte retry](docs/acceptance/ci_acceptance.md#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13).
 - [ ] **Signal delivery between Windows child jobs** Establish the expected behavior and add a native replay that
   sends a signal after one owned child exits and before the next starts. Cancellation handlers are scoped to active
   child ownership, so the default signal action can end the CLI in that interval. The configure replay now holds a
   compiler probe to exercise cancellation while a child is running.
+  The handlers now stay installed after the first child; [Windows/x64 passes](docs/acceptance/ci_acceptance.md#signal-between-two-child-jobs-2026-12-14)
+  and the other hosts are pending.
   [Observed behavior](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11) ·
   [Configure replay](docs/acceptance/ci_acceptance.md#observe-the-configure-job-before-cancellation-cli06-04-2026-12-12).
 
