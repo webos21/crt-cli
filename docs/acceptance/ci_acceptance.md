@@ -2544,8 +2544,15 @@ On native Windows/x64 with the candidate SDK `f0bd810e...` the test failed befor
 the signal (raw wait status 15). After the change the whole `native-test` passes 1115 checks. The CLI built from this
 change (executable SHA-256 `75e395b5cc3168db2483607dbf0426ad6184a9a1a3ab3bbe33bf0a52a1aa1647`) passes the full
 cancellation replay with console Ctrl-C and zlib 1.4, 42/42 with seven observations; report SHA-256
-`61a60c03a37b7b441268ced926ee13ddfe35660dfc1fc8a81418c7bd32226e07`. Windows/arm64, Linux and macOS have not run this
-change. The published CLI 0.6.0 does not contain it.
+`61a60c03a37b7b441268ced926ee13ddfe35660dfc1fc8a81418c7bd32226e07`. The published CLI 0.6.0 does not contain it.
+
+On native Windows/arm64 (LLVM 22.1.8, the signed Dev SDK `v0.6.0+windows.arm64.2`, content
+`777b0f1cbfb8f8a7fff2ae028c3b8d89b9669ddbbf7722c7a9ee51f3161aa352`) `tools/ci_bootstrap.py --tests native-test` from commit
+`f0701c2` passes with 1128 checks, including the `process` phase that holds the between-jobs case; the stage-1
+executable SHA-256 is `2074fb2255b0bb69fb5b60ff4206fa4d97a37ae48efce564af6117fa18c5a370`. This replay did not
+list the between-jobs case separately and did not run the cancellation replay with a CLI built from this change. The pull
+request's CI bootstrap passed on all six native legs (Linux x64 on two images, Linux arm64, macOS arm64, Windows x64 and
+Windows arm64), but its logs were not read for a per-host count of this case.
 
 ## Windows/x64 zlib rerun repetition (2026-12-14)
 
@@ -2553,8 +2560,24 @@ To look for the intermittent rerun hang, the port group repeated only "cancel zl
 native Windows/x64 (`--groups port --port-phases configure --repeat 15`), with the CLI and candidate SDK of the record
 above and zlib 1.4. All 15 rounds pass, 120/120, with no timeout; report SHA-256
 `4f26bcee5bded0d608d3062269911411804d26509bdf4a51df4738e159bc17a8`. The hang has been seen only on Windows/arm64, so
-this does not show that it is gone. The CI driver's `--rerun-rounds` mode, which uses the published CLI 0.6.0, has not
-run yet.
+this does not show that it is gone. The CI driver's `--rerun-rounds` mode, which uses the published CLI 0.6.0, ran on
+Windows/arm64 as recorded below.
+
+## Windows/arm64 zlib rerun repetition (2026-12-14)
+
+`tools/ci_replay_cancellation_windows.py --host win-arm64 --rerun-rounds 20` ran natively on Windows/arm64 (LLVM 22.1.8
+with the ARM64 Python) with the published CLI 0.6.0 (archive SHA-256
+`6e8162b5c0be40c5b2f12ff10023658bb1db6b0c0b9e471c704568ebe2778976`, executable SHA-256
+`cff48439d282bf23f8e4ab148a57c8eaecf71ed98ea35399e6a4bcaf3c143221`), the signed Dev SDK `v0.6.0+windows.arm64.2`
+(content `777b0f1c...`, manifest SHA-256 `2830e2caef8741519324e9ebd6e4200cb749797c77ee23c0f0713efe09a6c854`), the pinned
+Host Tools (manifest SHA-256 `3ea657ef95088ae268501c93e48b2701676ab3be8bbef858950989665034edd3`) and zlib 1.4. All 20 rounds
+pass, 140/140 with no observation, no timeout and no `*.hung.json` hang report; `results.json` SHA-256
+`b418c10852d16ff66b6fe17a3f64772b1f9669cd6822cd8f6cea18c01b577ab5`.
+
+The hang did not occur, so no stalled `mksh.exe` process chain was captured and its cause is still unknown. 20 rounds do
+not show that the hang is gone: it was intermittent before. The first attempt stopped before the first round because the
+slow-compiler UCRT fallback used the clang-cl option `-imsvc`, which the GNU-style `clang.exe` rejects; `-isystem` fixed it
+(`f0701c2`). That fallback runs only when the native link lacks the MSVC startup libraries, as on this host.
 
 ## Windows console Ctrl-C candidate (CLI06-01, 2026-12-11)
 

@@ -18,9 +18,12 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 The CLI restored the default signal actions whenever it owned no child, so a signal between two jobs ended it by the
 signal. The handlers now stay installed after the first child and exit with 128 + signal at once when no child is owned.
 A new `native-test` case reproduced the old behavior and passes on Windows/x64, with the full 42/42 cancellation replay;
-[record and limits](docs/acceptance/ci_acceptance.md#signal-between-two-child-jobs-2026-12-14). Windows/arm64, Linux and
-macOS are pending. For the intermittent Windows/arm64 zlib rerun hang, the replay now records command lines, CPU time and
-port job logs at a timeout and can repeat only the cancel-and-rebuild case (`rerun_rounds` in `integration.yml`).
+[record and limits](docs/acceptance/ci_acceptance.md#signal-between-two-child-jobs-2026-12-14). Windows/arm64 passes
+`native-test` (1128 checks) too, and the pull request's CI passed on all six native legs. For the intermittent
+Windows/arm64 zlib rerun hang, the replay now records command lines, CPU time and port job logs at a timeout and can
+repeat only the cancel-and-rebuild case (`rerun_rounds` in `integration.yml`). Twenty rounds with the published CLI
+0.6.0 on native Windows/arm64 [passed 140/140 without a hang](docs/acceptance/ci_acceptance.md#windowsarm64-zlib-rerun-repetition-2026-12-14),
+so the cause is still unknown. The slow-compiler UCRT fallback also needed `-isystem` instead of `-imsvc` there.
 
 ### Close the CLI 0.6.0 release and Dev SDK adoption
 
