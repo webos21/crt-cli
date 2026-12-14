@@ -81,9 +81,10 @@ building projects requires the native SDK and external tools. On Windows use the
 | Windows/x64 | [`v0.6.0+windows.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.6.0%2Bwindows.x64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bwindows.x64.2) |
 | Windows/arm64 | [`v0.6.0+windows.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.6.0%2Bwindows.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bwindows.arm64.2) |
 
-**Windows/arm64 known limitation:** a `port build zlib` run after a canceled one
-has hung once on the published executable (and once on a candidate). Cause
-unknown; [details](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13).
+**Windows/arm64 known limitation.** `port build zlib` has intermittently hung
+when rerun after cancellation. The same public archive passed a second replay.
+[Public replay](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13) ·
+[Windows cancellation follow-ups](TODO.md#windows-cancellation-follow-ups).
 
 Verify the CLI archive and its checksum file with their separate detached
 signatures and the independently trusted
@@ -92,10 +93,9 @@ For the SDK, also verify the manifest and toolchain contract you use against
 their exact signed release assets. See the [CLI release digests and
 combinations](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13).
 Linux/aarch64
-was qualified on Ubuntu 26.04 with glibc 2.43; that is not a claim about older
-loaders or Raspberry Pi. Earlier Previews remain in
-[release history](docs/acceptance/preview_acceptance.md), including the
-separate bootstrap pins used by CI.
+was qualified on Ubuntu 26.04 with glibc 2.43. Older loaders and Raspberry Pi
+remain outside that release scope. Earlier Previews and their original CI
+pins remain in [release history](docs/acceptance/preview_acceptance.md).
 
 ## Try the Local Workflow
 
@@ -170,8 +170,8 @@ SQLite/libpng, broader SDK profiles and self-upgrade remain
 External Clang/LLD/LLVM ar and required vendor OS SDKs are prerequisites; neither
 CRT nor this CLI bundles LLVM. The release ships one executable per host
 with declared OS dependencies, notices and no permanent launcher.
-[CI](docs/guides/development.md#continuous-integration) uses separate
-bootstrap pins; those are not the recommended release downloads.
+[CI](docs/guides/development.md#continuous-integration) bootstraps from exact
+signed CLI 0.6.0 and Dev SDK pins. See the [current CI inputs](STATUS.md#pinned-ci-inputs).
 
 The independent CRT host-tools profile supplies mksh, toybox, awk and make for
 explicit shell/port workflows. It is separate from native app builds and target
