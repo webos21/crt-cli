@@ -51,8 +51,8 @@ The signed CLI 0.6.0 packages with Dev SDK `v0.6.0+windows.x64.2` and `v0.6.0+wi
 running-job cancellation cases on both Windows hosts, including console Ctrl-C and owned process cleanup. The first
 arm64 public replay reached cancellation and cleanup, then stalled on the zlib rebuild. A second replay of the same
 public bytes passed 42/42. The original Dev SDK 0.6.0 replay remains in the adoption ledger, along with the console
-Ctrl-C limitation it exposed. The two outstanding Windows investigations are in
-[TODO](TODO.md#windows-cancellation-follow-ups).
+Ctrl-C limitation it exposed. The two Windows investigations are in
+[TODO](TODO.md#windowsarm64-zlib-rerun-hang-watch) and [HISTORY](#end-with-128--signal-between-two-child-jobs).
 [Public package evidence](docs/acceptance/ci_acceptance.md#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13) ·
 [CRT SDK-04](https://github.com/webos21/crt/blob/638eacb72898c4ffe160114d50658663bdd92c42/TODO.md#windows-cli-cancellation).
 

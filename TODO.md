@@ -50,19 +50,6 @@ under an active tranche only to make its execution order legible.
 
 ## In Progress
 
-### Windows cancellation follow-ups
-
-- [x] **Signal delivery between Windows child jobs** Establish the expected behavior and add a native replay that
-  sends a signal after one owned child exits and before the next starts. Cancellation handlers are scoped to active
-  child ownership, so the default signal action can end the CLI in that interval. The configure replay now holds a
-  compiler probe to exercise cancellation while a child is running.
-  The handlers now stay installed after the first child; [Windows/x64 and Windows/arm64 pass](docs/acceptance/ci_acceptance.md#signal-between-two-child-jobs-2026-12-14)
-  `native-test`, and the cancellation replays with a CLI built from this change pass 42/42 on Windows/x64 and 40/40 on
-  Windows/arm64. The Linux and macOS hosts passed the pull request's CI bootstrap; a separate Linux or macOS cancellation
-  replay of the change is not required for this item.
-  [Observed behavior](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11) ·
-  [Configure replay](docs/acceptance/ci_acceptance.md#observe-the-configure-job-before-cancellation-cli06-04-2026-12-12).
-
 ## Planned
 
 The [0.5.0 release closeout](HISTORY.md#close-the-standalone-cli-050-release-queue)

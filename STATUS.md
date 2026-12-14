@@ -44,7 +44,7 @@ their original inputs and limits. [0.5.0 artifact ledger](docs/compatibility.md#
 | First-build/HTTPS acquisition | Explicit pinned SDK source, CA/size/digest checks, installed-identity reuse and lock-preserving failure; Linux/macOS/Windows records are [per-host](docs/acceptance/sdk_install_acceptance.md) |
 | Independent host tools | Pinned CRT shell/make/applets for port workflows; control/app paths need no host Python, shell or CMake; [host environment](docs/acceptance/host_environment_acceptance.md) owns loader/OS limits |
 | D3 zlib source port | Published CLI 0.6.0 passed zlib 1.4 static/shared builds and independent consumers with signed Dev SDK and Host Tools on all five hosts. Windows/arm64 has an intermittent rerun hang after cancellation. [Public replay](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13). |
-| Windows CLI cancellation | CLI 0.6.0 with the `.2` SDKs cancels running owned jobs on console Ctrl-C on x64 and arm64. Public replay verified process cleanup, and the remaining Windows cases are tracked separately. [SDK-04 closeout](HISTORY.md#verify-windows-cli-cancellation-with-the-public-sdk-replacements-sdk-04) · [Follow-ups](TODO.md#windows-cancellation-follow-ups). |
+| Windows CLI cancellation | CLI 0.6.0 with the `.2` SDKs cancels running owned jobs on console Ctrl-C on x64 and arm64. Public replay verified process cleanup, and signal delivery between child jobs is fixed, and the intermittent Windows/arm64 zlib rerun hang is a Planned watch item. [SDK-04 closeout](HISTORY.md#verify-windows-cli-cancellation-with-the-public-sdk-replacements-sdk-04) · [Watch item](TODO.md#windowsarm64-zlib-rerun-hang-watch). |
 | Restricted HTTPS redirects | `fetch` and `sdk acquire` require `github-release` or an explicit authority policy to follow redirects. All five frozen 0.6.0 integration rows passed 54/54 against pinned public SDK inputs. [Hosted integration](docs/acceptance/ci_acceptance.md#cli-060-frozen-candidate-and-production-rehearsals-cli06-04-2026-12-13). |
 | Publisher signatures | The owner signs offline and attaches `<asset>.sig`; `sdk acquire`, `sdk install`, `sdk repair` and `fetch` verify it with the pinned key and report `signature_verified`, otherwise `not_verified`. CLI release drafts are staged by `release.yml` and published by `finalize-release.yml` only when both pinned-key signatures verify. Native refusal and acceptance replays (37 test-key and 10 real-key cases) are recorded on macOS/arm64, Windows/x64, Windows/arm64, Linux/x86_64 and, on 2026-11-19, Linux/arm64 ([record](docs/acceptance/ci_acceptance.md#linuxarm64-sdk-publisher-signature-replay-2026-11-19)). |
 
@@ -129,9 +129,9 @@ port-store publication test uses independent CLI processes, and the hosted Windo
   [CI monitoring record](https://github.com/webos21/crt-cli/blob/f5e466c6327fd666cee9d2e2ddb55ba794a6886b/HISTORY.md#L266-L287).
 - **0.6.0 release queue, closed.** Publication, consumer pin promotion, SDK-04
   and installed VSIX replays are complete for their recorded scope. The Windows/arm64
-  zlib rerun hang and signal handling between Windows child jobs remain open.
+  zlib rerun hang is a Planned watch item; signal handling between Windows child jobs is fixed.
   [Closeout](HISTORY.md#close-the-cli-060-release-and-dev-sdk-adoption) ·
-  [Follow-ups](TODO.md#windows-cancellation-follow-ups).
+  [Watch item](TODO.md#windowsarm64-zlib-rerun-hang-watch).
 - **Planned expansion.** SDK installation and selection currently cover native
   `dev` at `02-cxx`. Broader profiles, Full SDK installation, SQLite/libpng
   dependency resolution, SDK updates, garbage collection and self-upgrade
