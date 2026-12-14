@@ -52,20 +52,14 @@ under an active tranche only to make its execution order legible.
 
 ### Windows cancellation follow-ups
 
-- [ ] **Windows/arm64 zlib rerun hang** Diagnose the intermittent `port build zlib` rerun hang after a canceled build.
-  Use the signed CLI 0.6.0, Windows/arm64 Dev SDK `.2` and pinned Host Tools to reproduce it and capture the stalled
-  `mksh.exe` process chain. Verify any fix with repeated cancel, rebuild, store publication and warm reuse on native
-  Windows/arm64. The replay now captures a hung chain and can repeat only this case;
-  [15 rounds on Windows/x64](docs/acceptance/ci_acceptance.md#windowsx64-zlib-rerun-repetition-2026-12-14) and
-  [20 rounds on Windows/arm64](docs/acceptance/ci_acceptance.md#windowsarm64-zlib-rerun-repetition-2026-12-14) did not
-  hang, so the cause is unknown; repeat on native Windows/arm64 or the scheduled run until it appears. [Failed public replay and same-byte retry](docs/acceptance/ci_acceptance.md#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13).
-- [ ] **Signal delivery between Windows child jobs** Establish the expected behavior and add a native replay that
+- [x] **Signal delivery between Windows child jobs** Establish the expected behavior and add a native replay that
   sends a signal after one owned child exits and before the next starts. Cancellation handlers are scoped to active
   child ownership, so the default signal action can end the CLI in that interval. The configure replay now holds a
   compiler probe to exercise cancellation while a child is running.
   The handlers now stay installed after the first child; [Windows/x64 and Windows/arm64 pass](docs/acceptance/ci_acceptance.md#signal-between-two-child-jobs-2026-12-14)
-  `native-test`, and the arm64 cancellation replay with a CLI built from this change passes 40/40. The remaining gap is
-  Linux and macOS cancellation replays of the change.
+  `native-test`, and the cancellation replays with a CLI built from this change pass 42/42 on Windows/x64 and 40/40 on
+  Windows/arm64. The Linux and macOS hosts passed the pull request's CI bootstrap; a separate Linux or macOS cancellation
+  replay of the change is not required for this item.
   [Observed behavior](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11) ·
   [Configure replay](docs/acceptance/ci_acceptance.md#observe-the-configure-job-before-cancellation-cli06-04-2026-12-12).
 
@@ -206,6 +200,18 @@ and its linked assembly review. Consumer installation requires
 - [ ] **P2-01** Keep Full SDK packaging/security/source/license review on its own path;
   Full installation/profile support is not a prerequisite for the first CLI preview. Resume when CRT completes its Full SDK review;
   CLI profile and installation support then joins the stage/profile item of D2 and D5.
+
+### Windows/arm64 zlib rerun hang (watch)
+
+- [ ] **Windows/arm64 zlib rerun hang** Resume only when the symptom appears again: an intermittent `port build zlib`
+  rerun hang after a canceled build, seen once in the first public Windows/arm64 replay of CLI 0.6.0 with Dev SDK `.2`;
+  the same archive passed a second replay. [15 rounds on Windows/x64](docs/acceptance/ci_acceptance.md#windowsx64-zlib-rerun-repetition-2026-12-14)
+  and [20 rounds on Windows/arm64](docs/acceptance/ci_acceptance.md#windowsarm64-zlib-rerun-repetition-2026-12-14) did not hang,
+  so the cause is unknown and no fix exists. To investigate, run `tools/ci_replay_cancellation_windows.py --host win-arm64
+  --rerun-rounds N` on a native Windows/arm64 host, or dispatch `integration.yml` with `windows-cancellation` and
+  `rerun_rounds`; a hang leaves a `*.hung.json` report with the stalled `mksh.exe` chain. Verify any fix with repeated
+  cancel, rebuild, store publication and warm reuse. The scheduled run does not take `rerun_rounds`.
+  [Failed public replay and same-byte retry](docs/acceptance/ci_acceptance.md#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13).
 
 ### Deferred Beyond the Initial Workflow
 

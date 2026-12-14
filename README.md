@@ -84,7 +84,7 @@ building projects requires the native SDK and external tools. On Windows use the
 **Windows/arm64 known limitation.** `port build zlib` has intermittently hung
 when rerun after cancellation. The same public archive passed a second replay.
 [Public replay](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13) ·
-[Windows cancellation follow-ups](TODO.md#windows-cancellation-follow-ups).
+[Planned watch item](TODO.md#windowsarm64-zlib-rerun-hang-watch).
 
 Verify the CLI archive and its checksum file with their separate detached
 signatures and the independently trusted

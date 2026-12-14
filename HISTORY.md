@@ -26,6 +26,10 @@ repeat only the cancel-and-rebuild case (`rerun_rounds` in `integration.yml`). T
 0.6.0 on native Windows/arm64 [passed 140/140 without a hang](docs/acceptance/ci_acceptance.md#windowsarm64-zlib-rerun-repetition-2026-12-14),
 so the cause is still unknown. The slow-compiler UCRT fallback also needed `-isystem` instead of `-imsvc` there.
 
+The signal item is closed: Windows/x64 (42/42) and Windows/arm64 (40/40) cancellation replays with a CLI built from the
+change pass, and the other hosts passed the pull request's CI. The zlib rerun hang moved to a
+[Planned watch item](TODO.md#windowsarm64-zlib-rerun-hang-watch); it is resumed only if the symptom reappears.
+
 ### Close the CLI 0.6.0 release and Dev SDK adoption
 
 Close CLI06-00 through CLI06-06. The [release plan](docs/guides/cli_0_6_0_release_plan.md),
