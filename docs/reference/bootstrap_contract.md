@@ -646,12 +646,15 @@ Normal completion also kills remaining members of that owned process group.
 
 **Cancellation (POSIX hosts).** Because each child has its own process group,
 a signal to the CLI or to the terminal's foreground group does not reach it.
-While it owns a child, the CLI catches SIGINT, SIGTERM, SIGHUP and SIGQUIT
-(a signal ignored on entry stays ignored), forwards the signal to each owned
-group, sends SIGKILL after a grace period of two to three seconds if a child
-is still there, and then exits with status **128 + signal**. No final JSON
-result is written, and no output of a canceled child is published. With no
-owned child these signals keep their host action. SIGKILL of the CLI cannot be
+From its first child on, the CLI catches SIGINT, SIGTERM, SIGHUP and SIGQUIT
+(a signal ignored on entry stays ignored). While it owns a child, it forwards
+the signal to each owned group, sends SIGKILL after a grace period of two to
+three seconds if a child is still there, and then exits with status
+**128 + signal**. No final JSON result is written, and no output of a canceled
+child is published. Between two children, or after the last one, there is
+nothing to forward and the CLI exits with the same status at once, without
+cleanup, as an interrupted command. Before the first child, and in commands
+that start none, these signals keep their host action. SIGKILL of the CLI cannot be
 handled and leaves its children running. A child that moves itself or its
 descendants to another process group is outside this contract. The status is
 an exit code, not a signal termination. That choice was made against SDK

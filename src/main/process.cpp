@@ -11,53 +11,61 @@
 #include <time.h>
 #include <fcntl.h>
 #include <atomic>
+#include <cstdint>
 #include <mutex>
 namespace crtcli {
 namespace {
 // Cancellation of the CLI itself. Every child runs in a process group of its own, so a signal sent to the CLI (or to the
-// terminal's foreground group by Ctrl-C or a hangup) never reaches it. While any child is owned, these signals are only
-// recorded; each owner forwards the signal to its group and reaps it, and the last one ends the CLI with status
-// 128 + signal. It does not raise the signal again: in SDKs up to v0.5.0-rc.2, CRT's raise() and kill() of the calling
-// process only emulate the default action (SIGINT and SIGTERM end through abort(), SIGHUP and SIGQUIT do nothing).
-// Later CRT delivers them for real; the documented exit status stays until that is revisited. Port builds own children
-// on several threads. A signal that was ignored on entry (nohup) stays ignored. SIGKILL cannot be handled and leaves
-// children running.
+// terminal's foreground group by Ctrl-C or a hangup) never reaches it. From the first owned child on, the CLI handles these
+// signals for the rest of its life. While a child is owned they are only recorded; each owner forwards the signal to its
+// group and reaps it, and the last one ends the CLI with status 128 + signal. With no child owned (between two jobs, or
+// after the last one) there is nothing to forward, so the handler ends the CLI with that status at once. It does not raise
+// the signal again: in SDKs up to v0.5.0-rc.2, CRT's raise() and kill() of the calling process only emulate the default
+// action (SIGINT and SIGTERM end through abort(), SIGHUP and SIGQUIT do nothing). Later CRT delivers them for real; the
+// documented exit status stays until that is revisited. Port builds own children on several threads. A signal that was
+// ignored on entry (nohup) stays ignored. SIGKILL cannot be handled and leaves children running.
 constexpr int cancel_signals[] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT};
-constexpr size_t cancel_count = sizeof(cancel_signals) / sizeof(cancel_signals[0]);
 constexpr unsigned cancel_grace_seconds = 2;
-std::atomic<int> canceled_by{0};
-std::mutex ownership;
-unsigned owners = 0;
-struct sigaction previous_actions[cancel_count];
-bool replaced[cancel_count];
+// The number of owners (low half) and the first recorded signal (high half) change together, so a signal can never fall
+// between "no child is owned" and the next launch.
+std::atomic<std::uint64_t> ownership{0};
+static_assert(std::atomic<std::uint64_t>::is_always_lock_free, "the signal handler needs a lock-free atomic");
+std::once_flag installed;
+
+unsigned owners_in(std::uint64_t state) { return static_cast<unsigned>(state & 0xffffffffu); }
+int signal_in(std::uint64_t state) { return static_cast<int>(state >> 32); }
+int canceled_by() { return signal_in(ownership.load()); }
 
 extern "C" void record_cancellation(int number) {
-    int none = 0;
-    canceled_by.compare_exchange_strong(none, number);
+    std::uint64_t seen = ownership.load();
+    while (signal_in(seen) == 0 &&
+           !ownership.compare_exchange_weak(seen, seen | static_cast<std::uint64_t>(number) << 32)) {}
+    if (owners_in(seen) == 0) _exit(128 + (signal_in(seen) ? signal_in(seen) : number));
+}
+
+void install_cancellation_handlers() {
+    for (int number : cancel_signals) {
+        struct sigaction previous {}, action {};
+        action.sa_handler = record_cancellation;
+        sigemptyset(&action.sa_mask);
+        if (sigaction(number, nullptr, &previous) == 0 && previous.sa_handler != SIG_IGN) sigaction(number, &action, nullptr);
+    }
 }
 
 class ChildOwnership {
 public:
     ChildOwnership() {
-        std::lock_guard<std::mutex> guard(ownership);
-        require(canceled_by.load() == 0, "canceled by a signal");
-        if (owners++ != 0) return;
-        for (size_t i = 0; i < cancel_count; ++i) {
-            struct sigaction action {};
-            action.sa_handler = record_cancellation;
-            sigemptyset(&action.sa_mask);
-            replaced[i] = sigaction(cancel_signals[i], nullptr, &previous_actions[i]) == 0 &&
-                          previous_actions[i].sa_handler != SIG_IGN && sigaction(cancel_signals[i], &action, nullptr) == 0;
-        }
+        std::call_once(installed, install_cancellation_handlers);
+        std::uint64_t seen = ownership.load();
+        do {
+            require(signal_in(seen) == 0, "canceled by a signal");
+        } while (!ownership.compare_exchange_weak(seen, seen + 1));
     }
     ~ChildOwnership() {
-        std::lock_guard<std::mutex> guard(ownership);
-        if (--owners != 0) return;
-        for (size_t i = 0; i < cancel_count; ++i)
-            if (replaced[i]) sigaction(cancel_signals[i], &previous_actions[i], nullptr);
-        if (int number = canceled_by.load()) {
+        const std::uint64_t before = ownership.fetch_sub(1);
+        if (owners_in(before) == 1 && signal_in(before) != 0) {
             std::fflush(nullptr);
-            _exit(128 + number);
+            _exit(128 + signal_in(before));
         }
     }
     ChildOwnership(const ChildOwnership&) = delete;
@@ -102,7 +110,7 @@ ProcessResult execute_child(const std::vector<std::string>& argv, const ChildEnv
         throw;
     }
     int launch = ECANCELED;
-    if (canceled_by.load() == 0) {
+    if (canceled_by() == 0) {
         launch = prepared ? posix_spawn(&pid, raw[0], &actions, &attributes, raw.data(), environment.data()) : EINVAL;
     }
     posix_spawn_file_actions_destroy(&actions);
@@ -147,12 +155,12 @@ ProcessResult execute_child(const std::vector<std::string>& argv, const ChildEnv
             // A completed owned job must not leave background descendants alive.
             // Each launch owns its own process group; never kill by executable name.
             kill(-pid, SIGKILL);
-            canceled = canceled_by.load() != 0;
+            canceled = canceled_by() != 0;
             break;
         }
         if (state < 0 && errno != EINTR) { close(descriptors[0]); throw Error("waitpid failed"); }
         clock_gettime(CLOCK_MONOTONIC, &now);
-        if (int number = canceled_by.load()) {
+        if (int number = canceled_by()) {
             // Forward once so the child can end cleanly; kill the whole group if it is still there after the grace period.
             if (!forwarded) {
                 forwarded = true; forwarded_at = now;
@@ -181,7 +189,7 @@ ProcessResult execute_child(const std::vector<std::string>& argv, const ChildEnv
     close(descriptors[0]);
     // Releasing the last ownership ends the process by the recorded signal. An owner on another thread only reports it,
     // so no caller treats the output of a canceled child as a result.
-    if (canceled || canceled_by.load() != 0) { owned.reset(); throw Error("canceled by a signal"); }
+    if (canceled || canceled_by() != 0) { owned.reset(); throw Error("canceled by a signal"); }
     if (truncated && relay) std::fprintf(stderr, "[child stdout truncated at 8 MiB]\n");
     int code = timeout ? 124 : WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
     return {code, timeout, output, truncated};

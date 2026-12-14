@@ -204,6 +204,13 @@ int main(int argc, char** argv) {
         try { execute({fs::canonical(argv[0]).string(), argv[2], argv[3]}, 30, false); } catch (const Error&) { return 21; }
         return 20;
     }
+    // Stands for the CLI between two child jobs: the first one has ended and the next has not started.
+    if (argc == 3 && std::string(argv[1]) == "--between-jobs") {
+        execute({fs::canonical(argv[0]).string(), "--cwd-probe"}, 30, false);
+        write_text(argv[2], "between jobs\n");
+        sleep(10);
+        return 22;
+    }
     if (argc == 2 && std::string(argv[1]) == "--cwd-probe") { std::printf("%s", fs::current_path().string().c_str()); return 0; }
     if (argc == 2 && std::string(argv[1]) == "--sleeper") { sleep(10); return 0; }
     if (argc == 2 && std::string(argv[1]) == "--flood") {
@@ -382,6 +389,25 @@ int main(int argc, char** argv) {
                 check(!fs::exists(marker), "cancellation stops owned descendants before delayed writes: " + label);
             }
             fs::remove(marker.string() + ".started");
+        }
+        // A signal that arrives between two child jobs must end the CLI the same way as one that arrives during a job,
+        // not by the default action. Windows can only send SIGTERM to another process.
+        for (int number : windows_host ? std::vector<int>{SIGTERM} : std::vector<int>{SIGINT, SIGTERM, SIGHUP}) {
+            const std::string label = "signal " + std::to_string(number) + " between child jobs";
+            fs::remove(marker);
+            std::string self = fs::canonical(argv[0]).string(), target = marker.string(), mode = "--between-jobs";
+            char* owner_args[] = {self.data(), mode.data(), target.data(), nullptr};
+            pid_t owner = -1;
+            require(posix_spawn(&owner, self.c_str(), nullptr, nullptr, owner_args, environ) == 0, "start the owner between jobs");
+            for (int i = 0; i < 100 && !fs::exists(marker); ++i) usleep(100000);
+            check(fs::exists(marker), "the first job ended: " + label);
+            usleep(200000);
+            require(kill(owner, number) == 0, "send the signal between jobs");
+            int status = 0;
+            require(waitpid(owner, &status, 0) == owner, "wait for the signaled owner");
+            check(WIFEXITED(status) && WEXITSTATUS(status) == 128 + number, "the owner ends with 128 + the signal: " + label +
+                  " (raw wait status " + std::to_string(status) + ")");
+            fs::remove(marker);
         }
         auto parent_cwd = fs::current_path();
         auto changed_cwd = execute_child({fs::canonical(argv[0]).string(), "--cwd-probe"}, child_environment(), hostile, 30, false);
