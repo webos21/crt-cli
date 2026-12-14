@@ -43,7 +43,7 @@ def build_slow_compiler(report, cc, os_sdk, output):
     arch = 'aarch64' if os_sdk.name == 'arm64' else 'x86_64'
     builtins = resource / 'lib' / 'windows' / ('clang_rt.builtins-%s.lib' % arch)
     invoke(report, 'slowcc-ucrt', [cc, '-O1', '-fno-stack-protector', '-mno-stack-arg-probe', '-nostdlib', '-fuse-ld=lld',
-           *[flag for name in ('ucrt', 'shared', 'um') for flag in ('-imsvc', includes / name)],
+           *[flag for name in ('ucrt', 'shared', 'um') for flag in ('-isystem', includes / name)],
            source, ROOT / 'tools/native/windows_start_nocrt.c', '-o', output,
            '-Xlinker', '/entry:mainCRTStartup', '-Xlinker', '/subsystem:console', '-Xlinker', '/stack:4194304,4194304',
            '-L', os_sdk, '-L', version / 'ucrt' / os_sdk.name, '-lkernel32', '-lshell32', '-lucrt',
