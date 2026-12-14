@@ -2550,9 +2550,19 @@ On native Windows/arm64 (LLVM 22.1.8, the signed Dev SDK `v0.6.0+windows.arm64.2
 `777b0f1cbfb8f8a7fff2ae028c3b8d89b9669ddbbf7722c7a9ee51f3161aa352`) `tools/ci_bootstrap.py --tests native-test` from commit
 `f0701c2` passes with 1128 checks, including the `process` phase that holds the between-jobs case; the stage-1
 executable SHA-256 is `2074fb2255b0bb69fb5b60ff4206fa4d97a37ae48efce564af6117fa18c5a370`. This replay did not
-list the between-jobs case separately and did not run the cancellation replay with a CLI built from this change. The pull
-request's CI bootstrap passed on all six native legs (Linux x64 on two images, Linux arm64, macOS arm64, Windows x64 and
-Windows arm64), but its logs were not read for a per-host count of this case.
+list the between-jobs case separately. The pull request's CI bootstrap passed on all six native legs (Linux x64 on two
+images, Linux arm64, macOS arm64, Windows x64 and Windows arm64), but its logs were not read for a per-host count of this
+case.
+
+The cancellation replay also ran on native Windows/arm64 with a CLI built from `main` at `606a621`, which contains this
+change (`tools/ci_replay_cancellation_windows.py --host win-arm64 --console`; executable SHA-256
+`8b1a85aa38dfea687c6bab003a589cf8fccf592fa6d22392db0336aa3548e612`, built by the 0.5.0 seed CLI with the signed Dev SDK
+`v0.6.0+windows.arm64.2`, content `777b0f1cbfb8f8a7fff2ae028c3b8d89b9669ddbbf7722c7a9ee51f3161aa352`). It passes 40/40 with seven
+observations, including console Ctrl-C, with no job process left and no hang report; `results.json` SHA-256
+`4d734e58addf016c8a4326dc952b7629c389680ecb86f0382c905e697ec28221`. This entry point does not enable the two zlib 1.4
+checks of the release replay (`ci_release.py`), so 40 is not comparable to the 42 of the x64 record. The configure and make
+cancellation cases of `port build zlib` ran seven times each and passed. SIGINT, SIGHUP and SIGQUIT sent from another
+process still return `ENOSYS` (38) on this host.
 
 ## Windows/x64 zlib rerun repetition (2026-12-14)
 

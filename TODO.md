@@ -64,7 +64,8 @@ under an active tranche only to make its execution order legible.
   child ownership, so the default signal action can end the CLI in that interval. The configure replay now holds a
   compiler probe to exercise cancellation while a child is running.
   The handlers now stay installed after the first child; [Windows/x64 and Windows/arm64 pass](docs/acceptance/ci_acceptance.md#signal-between-two-child-jobs-2026-12-14)
-  `native-test`. The remaining gap is the arm64 cancellation replay with a CLI built from this change.
+  `native-test`, and the arm64 cancellation replay with a CLI built from this change passes 40/40. The remaining gap is
+  Linux and macOS cancellation replays of the change.
   [Observed behavior](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11) ·
   [Configure replay](docs/acceptance/ci_acceptance.md#observe-the-configure-job-before-cancellation-cli06-04-2026-12-12).
 
