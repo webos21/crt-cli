@@ -13,12 +13,20 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-14
 
+### Close CLI06-06 with the Windows x64 installed VSIX replay
+
+Verify the signed VSIX 0.5.0 with the public CLI 0.6.0 and signed Windows/x64 Dev SDK replacement
+in an isolated profile. Both ordinary and CRT Run task terminals deliver Ctrl-C with exit 130.
+Stop Task ends the Run task. Two rounds per path leave zero owned survivors, preserve the lock
+and allow a successful rerun. With earlier Linux and macOS passes and both consumer pin promotions,
+the editor combination is verified on the three supported hosts.
+[Compatibility record](docs/compatibility.md#windowsx64-installed-vsix-050-with-cli-060-2026-12-14).
+
 ### Verify macOS VSIX Run cancellation with public CLI 0.6.0 (CLI06-06)
 
 The signed VSIX 0.5.0 uses the public CLI 0.6.0 executable directly with the signed Dev SDK 0.6.0 on macOS/arm64.
 Integrated Bash terminal Ctrl-C, CRT Run task terminal Ctrl-C, and Stop Task pass two rounds each with no surviving
 owned processes, no lock changes, and a successful rerun. [Compatibility record](docs/compatibility.md#macos-arm64-installed-vsix-050-with-cli-060-2026-12-13).
-Linux/x86_64 also passed; Windows/x64 is still open for the installed editor workflow and cancellation.
 
 ## 2026-12-13
 
