@@ -42,81 +42,26 @@ under an active tranche only to make its execution order legible.
 
 [Completed standalone CLI 0.5.0 release](HISTORY.md#close-the-standalone-cli-050-release-queue).
 
+[Completed standalone CLI 0.6.0 release and Dev SDK 0.6.0 adoption](HISTORY.md#close-the-cli-060-release-and-dev-sdk-adoption).
+
+<a name="dev-sdk-060-adoption"></a>
+
+- [x] [**SDK-04** Windows CLI cancellation with the signed Dev SDK replacements](HISTORY.md#verify-windows-cli-cancellation-with-the-public-sdk-replacements-sdk-04).
+
 ## In Progress
 
-### CLI 0.6.0 release
+### Windows cancellation follow-ups
 
-Scope: zlib 1.4 source builds **and Windows console Ctrl-C on x64/arm64**.
-Order, prerequisites and gates are in the [release plan](docs/guides/cli_0_6_0_release_plan.md).
-
-- [x] **CLI06-00** Synchronize CRT/CLI/VSIX main, review release and native evidence, and record the bounded plan.
-- [x] **CLI06-01** Gate console Ctrl-C and verify owned descendants are reaped and the work can run again on native x64 and arm64
-  with the corrected SDK candidate ([negative and positive CI evidence](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11)).
-  The first ARM64 full replay timed out during the `port build zlib` rerun after cancellation. The cause remains open.
-  Two subsequent full replays passed 40/40 on each Windows host
-  ([record](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11)).
-  Before CLI publication, repeat cancellation and the zlib rebuild with the exact packaged executable and
-  the separately verified public SDK on each Windows host. Retain diagnostics if the hang recurs.
-  Also open: a signal that arrives between two child jobs ends the CLI by its default action, and the configure
-  checkpoint can fire there instead of during configure.
-- [x] **CLI06-02** Publish, verify and adopt the signed Windows x64 and arm64 SDK replacements
-  ([SDK pins and native integration evidence](docs/acceptance/ci_acceptance.md#signed-windows-dev-sdk-replacements-for-console-ctrl-c-cli06-02-2026-12-12)).
-- [x] **CLI06-03** Prepare version 0.6.0, reviewed notes and a package verifier that builds/consumes zlib 1.4 with the exact extracted executable.
-  The [Windows production package gate](docs/acceptance/ci_acceptance.md#windows-zlib-14-production-package-verification-cli06-03-2026-12-13)
-  passed on x64 and arm64, including independent static/shared consumers, unchanged warm reuse, wrong inputs and tampered-store refusal.
-  The [Linux and macOS production package gate](docs/acceptance/ci_acceptance.md#linux-and-macos-zlib-14-production-package-verification-cli06-03-2026-12-13)
-  passed the same checks on Linux x64, Linux arm64 and macOS arm64, including loader resolution of the port library.
-  The [public download workflow](docs/guides/development.md#replay-a-signed-public-cli-production-release)
-  reuses the verifier after checking both signatures and binding the downloads to their staging receipts.
-- [x] **CLI06-04** Qualify the frozen commit and actual candidate packages across five native hosts, including both Windows Ctrl-C gates.
-  Commit `09dc4bc0ac8b0c635758aad5505108cfefc95473` passed six native CI jobs, all five port suites and 54 redirect cases
-  per release host, Windows native Ctrl-C and direct ConPTY, and five production `dry_run: true` draft rehearsals.
-  [Frozen candidate evidence](docs/acceptance/ci_acceptance.md#cli-060-frozen-candidate-and-production-rehearsals-cli06-04-2026-12-13).
-- [x] **CLI06-05** Stage, obtain offline signatures, finalize and replay the public assets after explicit publication authorization.
-  All five `v0.6.0+<host>` releases are public and signed, and each has a passing public replay. The first
-  Windows/arm64 replay failed: the `port build zlib` rerun after cancellation hung for 900 s; a second replay passed.
-  [Publication record](docs/acceptance/ci_acceptance.md#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13).
-- [ ] **Windows/arm64 zlib rerun hang** Find the cause of the intermittent hang after canceling `port build zlib`
-  (seen on a candidate and on the public 0.6.0 executable; the stuck tree is `mksh.exe` only). Decide before pin
-  promotion or a recommendation whether Windows/arm64 carries this as a known limitation.
-- [x] **CLI06-06** Record compatibility, perform separate consumer pin promotion and installed-VSIX replay before advertising the new editor combination.
-  Bootstrap and SDK consumer pins were promoted in crt-cli#94 and crt#74. The installed VSIX 0.5.0 workflow
-  and application Run cancellation pass with CLI and Dev SDK 0.6.0 on Linux/x86_64, macOS/arm64 and Windows/x64.
-  [Compatibility and replay record](docs/compatibility.md#windowsx64-installed-vsix-050-with-cli-060-2026-12-14).
-
-### Dev SDK 0.6.0 adoption
-
-- [x] **D7-02 (0.6.0 scope)** After
-  [CRT public-byte verification](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#dev-sdk-060-public-releases-r06-03-r06-04-2026-12-10),
-  adopt the signed Dev SDK 0.6.0 pins, replay the native C/C++ workflow on the
-  five existing hosts, and record the exact exercised SDK, CLI and Host Tools
-  combinations in [compatibility](docs/compatibility.md). The broader D7-02
-  scope remains Planned; this does not require a new CLI release.
-  The pins are adopted and the source-built CLI passes the native workflow and
-  port suites on all five hosts; published CLI 0.5.0 passes on Linux x64
-  ([record](docs/compatibility.md#dev-sdk-060-adoption-exercised-combinations-d7-02-2026-12-10)).
-  The published 0.5.0 replay on Linux arm64 passes
-  ([record](docs/acceptance/lifecycle_acceptance.md#linuxaarch64-dev-sdk-060-replay-2026-12-10)).
-  The published 0.5.0 replay on macOS arm64 passes
-  ([record](docs/acceptance/lifecycle_acceptance.md#macosarm64-dev-sdk-060-replay-2026-12-10)).
-  The published 0.5.0 replay on Windows x64 passes
-  ([record](docs/acceptance/lifecycle_acceptance.md#windowsx64-dev-sdk-060-replay-2026-12-10)).
-  The published 0.5.0 replay on Windows arm64 passes
-  ([record](docs/acceptance/lifecycle_acceptance.md#windowsarm64-dev-sdk-060-replay-2026-12-11)).
-- [ ] **Windows cancellation (CRT SDK-04)** Prepare the native replay tool
-  before SDK publication. After adoption, build `crt-cli.exe` with the signed
-  SDK and verify cancellation of a running job and no surviving child
-  processes on Windows x64 and arm64. Link evidence to
-  [CRT SDK-04](https://github.com/webos21/crt/blob/main/TODO.md#windows-cli-cancellation).
-  Do not advertise Windows cancellation until this replay passes.
-  Windows x64: the replay tool (`tools/replay_cancellation_windows.py`) passes 36/36 for `SIGTERM` from a CRT parent
-  ([record](docs/acceptance/lifecycle_acceptance.md#windowsx64-dev-sdk-060-replay-2026-12-10)). **Console Ctrl-C leaves the job running**;
-  CLI06-01 passes with the [corrected candidate SDKs](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11).
-  Windows arm64: the same 36/36 and the same console Ctrl-C limit
-  ([record](docs/acceptance/lifecycle_acceptance.md#windowsarm64-dev-sdk-060-replay-2026-12-11)). Console Ctrl-C support is now a mandatory
-  CLI 0.6.0 release gate under CLI06-01; the existing SIGTERM passes do not close it.
-  With Host Tools `20261211` both hosts pass 36/36 again and shells now take `SIGTERM`; the Ctrl-C limit is unchanged
-  ([record](docs/acceptance/ci_acceptance.md#host-tools-060-pin-adoption-2026-12-11)).
+- [ ] **Windows/arm64 zlib rerun hang** Diagnose the intermittent `port build zlib` rerun hang after a canceled build.
+  Use the signed CLI 0.6.0, Windows/arm64 Dev SDK `.2` and pinned Host Tools to reproduce it and capture the stalled
+  `mksh.exe` process chain. Verify any fix with repeated cancel, rebuild, store publication and warm reuse on native
+  Windows/arm64. [Failed public replay and same-byte retry](docs/acceptance/ci_acceptance.md#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13).
+- [ ] **Signal delivery between Windows child jobs** Establish the expected behavior and add a native replay that
+  sends a signal after one owned child exits and before the next starts. Cancellation handlers are scoped to active
+  child ownership, so the default signal action can end the CLI in that interval. The configure replay now holds a
+  compiler probe to exercise cancellation while a child is running.
+  [Observed behavior](docs/acceptance/ci_acceptance.md#windows-console-ctrl-c-candidate-cli06-01-2026-12-11) ·
+  [Configure replay](docs/acceptance/ci_acceptance.md#observe-the-configure-job-before-cancellation-cli06-04-2026-12-12).
 
 ## Planned
 

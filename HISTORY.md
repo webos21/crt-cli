@@ -13,6 +13,32 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-14
 
+### Close the CLI 0.6.0 release and Dev SDK adoption
+
+Close CLI06-00 through CLI06-06. The [release plan](docs/guides/cli_0_6_0_release_plan.md),
+[candidate qualification](docs/acceptance/ci_acceptance.md#cli-060-frozen-candidate-and-production-rehearsals-cli06-04-2026-12-13)
+and [public replay](docs/acceptance/ci_acceptance.md#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13)
+record the five signed CLI releases and zlib 1.4 qualification. The CLI bootstrap and CRT SDK consumer pins moved in
+[crt-cli#94](https://github.com/webos21/crt-cli/pull/94) and [crt#74](https://github.com/webos21/crt/pull/74).
+The installed VSIX 0.5.0 workflow and application Run cancellation passed on Linux/x86_64, macOS/arm64 and Windows/x64.
+[Compatibility record](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13).
+
+Dev SDK adoption is complete for the five-host 0.6.0 scope of D7-02. The
+[adoption ledger](docs/compatibility.md#dev-sdk-060-adoption-exercised-combinations-d7-02-2026-12-10) records the
+native C/C++ and port-suite evidence and the earlier CLI 0.5.0 replays. The wider D7-02 scope remains in
+[Planned](TODO.md#d7---developer-tool-integration).
+
+### Verify Windows CLI cancellation with the public SDK replacements (SDK-04)
+
+The signed CLI 0.6.0 packages with Dev SDK `v0.6.0+windows.x64.2` and `v0.6.0+windows.arm64.2` passed the native
+running-job cancellation cases on both Windows hosts, including console Ctrl-C and owned process cleanup. The first
+arm64 public replay reached cancellation and cleanup, then stalled on the zlib rebuild. A second replay of the same
+public bytes passed 42/42. The original Dev SDK 0.6.0 replay remains in the adoption ledger, along with the console
+Ctrl-C limitation it exposed. The two outstanding Windows investigations are in
+[TODO](TODO.md#windows-cancellation-follow-ups).
+[Public package evidence](docs/acceptance/ci_acceptance.md#cli-060-signed-publication-and-public-replay-cli06-05-2026-12-13) ·
+[CRT SDK-04](https://github.com/webos21/crt/blob/638eacb72898c4ffe160114d50658663bdd92c42/TODO.md#windows-cli-cancellation).
+
 ### Close CLI06-06 with the Windows x64 installed VSIX replay
 
 Verify the signed VSIX 0.5.0 with the public CLI 0.6.0 and signed Windows/x64 Dev SDK replacement
