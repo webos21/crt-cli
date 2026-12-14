@@ -50,6 +50,24 @@ under an active tranche only to make its execution order legible.
 
 ## In Progress
 
+### P2 — Full SDK 0.6.0 consumer
+
+[CRT producer SDK-02](https://github.com/webos21/crt/blob/main/TODO.md#sdk-02--full-sdk-060) ·
+[SDK and CLI compatibility](docs/compatibility.md#shared-change-review) ·
+[VS Code VF06](https://github.com/webos21/crt-vscode/blob/main/TODO.md#vf06--full-sdk-060-editor-replay)
+
+- [ ] **P2-01** Review the producer's Full profile, cumulative stage and
+  capability/identity metadata. Exercise selection of immutable local
+  candidates through D2/D5 alongside the published Dev SDK.
+- [ ] **P2-02** Qualify install, first build and lock reuse. Exercise a UI and
+  Web app through the CLI, including the declared runtime assets and workers.
+  Verify interruption recovery and rejection of unsupported hosts and
+  incompatible or tampered archives. Preserve the established Dev SDK flow.
+- [ ] **P2-03** Adopt promoted identities after producer publication. Replay
+  the exact CLI/SDK/toolchain combination on each advertised native host
+  and record it in [compatibility](docs/compatibility.md). Hand the verified
+  CLI contract and candidate identities to the editor replay.
+
 ## Planned
 
 The [0.5.0 release closeout](HISTORY.md#close-the-standalone-cli-050-release-queue)
@@ -172,21 +190,6 @@ run.
   Debug combinations need separate native evidence. On Windows this
   includes the CRT ABI (DWARF exceptions, emutls and the CRT runtime).
   SDK-only Studio PoCs can proceed independently.
-
-### Full SDK Support (P2, producer-gated)
-
-Producer readiness and CLI support have different owners and neither blocks the first Preview.
-
-Producer gate:
-[crt Full SDK SDK-02](https://github.com/webos21/crt/blob/main/TODO.md#sdk-workflow-beyond-the-first-preview)
-and its linked assembly review. Consumer installation requires
-[D2-01](#d2---management-beyond-the-first-workflow) and
-[project lifecycle acceptance](docs/acceptance/lifecycle_acceptance.md#d2d5---project-sdk-and-creation)
-. Rehearsal and native Dev support are prior evidence.
-
-- [ ] **P2-01** Keep Full SDK packaging/security/source/license review on its own path;
-  Full installation/profile support is not a prerequisite for the first CLI preview. Resume when CRT completes its Full SDK review;
-  CLI profile and installation support then joins the stage/profile item of D2 and D5.
 
 ### Windows/arm64 zlib rerun hang (watch)
 
