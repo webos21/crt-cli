@@ -154,13 +154,13 @@ for missing SDK, LLVM and vendor SDK inputs.
 ## Editor Integration
 
 The released [CRT for VS Code 0.5.0](https://github.com/webos21/crt-vscode/releases/tag/v0.5.0)
-uses Editor API 1 from CLI 0.5.0: `capabilities --json`, `project info --json`
-and `export compile-commands`. Its installed workflow was verified with Dev
-SDK 0.5.0 on Linux/x86_64, macOS/arm64 and Windows/x64. With CLI and SDK 0.6.0
-the same VSIX is [replayed on macOS/arm64 only](docs/compatibility.md#macos-arm64-installed-vsix-050-with-cli-060-2026-12-13);
-that combination is not advertised yet.
+uses Editor API 1 for `capabilities --json`, `project info --json` and
+`export compile-commands`. The installed VSIX is verified with CLI and Dev
+SDK 0.6.0 on Linux/x86_64, macOS/arm64 and Windows/x64, including application
+Run cancellation from the integrated terminal and Stop Task.
+[0.6.0 editor compatibility](docs/compatibility.md#windowsx64-installed-vsix-050-with-cli-060-2026-12-14).
 [Public editor API](docs/reference/bootstrap_contract.md#public-editor-api-version-1) ·
-[Installed VSIX evidence](docs/compatibility.md#vsix-050-identity-and-the-verified-editor-hosts-2026-12-02).
+[Installed VSIX with SDK 0.5.0](docs/compatibility.md#vsix-050-identity-and-the-verified-editor-hosts-2026-12-02).
 
 SQLite/libpng, broader SDK profiles and self-upgrade remain
 [planned](TODO.md#planned).

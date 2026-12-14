@@ -60,8 +60,36 @@ and the next Run exited 0. [Editor evidence](https://github.com/webos21/crt-vsco
 This does not qualify cancellation of build, test or port commands in the editor.
 
 Linux/x86_64 also passed the [installed workflow and Run cancellation](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#replay-the-public-vsix-050-with-cli-and-dev-sdk-060-on-linux-x64).
-Windows/x64 still needs the installed editor replay, including Ctrl-C and Stop Task; the standalone CLI console results
-do not cover either editor path. The editor combination is not advertised across all hosts yet.
+
+### Windows/x64 installed VSIX 0.5.0 with CLI 0.6.0 (2026-12-14)
+
+| Boundary | Exercised identity |
+| --- | --- |
+| VSIX | Signed public `webos21.crt-vscode` 0.5.0, tag commit `6531d298744cdebb67cffcf7a593b23e4b89bb6a`, SHA-256 `5eeaeab448fd305e1d4279a392726635dd4bafaac14055c6737017e91c971fea` |
+| CLI | Signed public `v0.6.0+windows.x64`, producer `09dc4bc0ac8b0c635758aad5505108cfefc95473`, executable SHA-256 `9545ea4350bbca7a026aaf6b378f506a243dac88d57c2ff64f76aa318680c2a8`, Editor API 1 |
+| SDK | Signed public `v0.6.0+windows.x64.2`, producer `3d051f66e499b5d87d2c493d10a5165353a767c0`, content SHA-256 `0f6e1a9c8fc4ebd256aaa2db30fe3840b4acb32e404bc265dbb2a80215035bf0`, contract SHA-256 `ea6d978c6f9496d17fcda746a1729caf372879399c5befa3b88fb794ae6565ac` |
+| Editor and tools | Windows 11 24H2 x64 build `26100.9711`, VS Code 1.149.0 for Restricted Mode and the C workflow, 1.150.0 (`c1c08d4bc39acf595a956a93846b9cd257d466af`) for C++ and cancellation, LLVM and clangd 22.1.8, LLVM clangd extension 0.6.0, Windows SDK `10.0.28000.0/um/x64` |
+
+The installed VSIX payload matched the signed archive and used the exact public executable as `crt.cliPath`.
+Restricted Mode, trust and canceled Build left the SDK store empty. After explicit signed SDK installation,
+both C and C++ passed Build, Doctor, Test and Run. An unchanged C Test and a second C++ Build reused their
+build steps without changing the locks. Project Info reported the selected SDK, four exported compiler
+argument arrays per language matched the executed task arguments, and clangd resolved the SDK's `<stdio.h>`.
+
+In VS Code 1.150.0, the driver sent `U+0003` through `workbench.action.terminal.sendSequence` in the
+ordinary integrated terminal and the extension's CRT Run task terminal. Both rounds per terminal ended with
+CLI and editor exit `130`. Both Stop Task rounds removed the active task, with Windows process exit `1`
+and no numeric code in the editor event. In all six cases, the CLI and three nested application processes
+were alive before cancellation and gone after it, an unrelated process survived, and a new CRT Run exited
+`0` with the same lock. This exercises application Run and the terminal's control-character path. Physical
+keyboard input and shortcut mapping are outside the Windows editor evidence.
+[Editor evidence and receipt index](https://github.com/webos21/crt-vscode/blob/90189a41aba76ccda17f18130511c72ca635e68f/HISTORY.md#replay-the-installed-vsix-050-with-cli-and-dev-sdk-060-on-windows-x64).
+
+The installed editor combination with CLI and Dev SDK 0.6.0 is verified on
+[Linux/x86_64](https://github.com/webos21/crt-vscode/blob/748e4e2/HISTORY.md#replay-the-public-vsix-050-with-cli-and-dev-sdk-060-on-linux-x64),
+[macOS/arm64](#macos-arm64-installed-vsix-050-with-cli-060-2026-12-13), and Windows/x64. The CLI bootstrap
+and CRT SDK smoke pins were promoted separately. [CLI pin promotion](https://github.com/webos21/crt-cli/pull/94) ·
+[CRT pin promotion](https://github.com/webos21/crt/pull/74).
 
 ## Dev SDK 0.6.0 adoption: exercised combinations (D7-02, 2026-12-10)
 

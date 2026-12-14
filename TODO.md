@@ -79,11 +79,10 @@ Order, prerequisites and gates are in the [release plan](docs/guides/cli_0_6_0_r
 - [ ] **Windows/arm64 zlib rerun hang** Find the cause of the intermittent hang after canceling `port build zlib`
   (seen on a candidate and on the public 0.6.0 executable; the stuck tree is `mksh.exe` only). Decide before pin
   promotion or a recommendation whether Windows/arm64 carries this as a known limitation.
-- [ ] **CLI06-06** Record compatibility, perform separate consumer pin promotion and installed-VSIX replay before advertising the new editor combination.
-  Recorded and advertised for the standalone CLI; pin promotion is in crt-cli#94 and crt#74. The installed VSIX 0.5.0
-  workflow and application Run cancellation (integrated terminal Ctrl-C and Stop Task) pass with CLI and Dev SDK 0.6.0
-  on macOS/arm64 and Linux/x86_64. The same installed editor replay remains on Windows/x64.
-  [Record](docs/compatibility.md#macos-arm64-installed-vsix-050-with-cli-060-2026-12-13).
+- [x] **CLI06-06** Record compatibility, perform separate consumer pin promotion and installed-VSIX replay before advertising the new editor combination.
+  Bootstrap and SDK consumer pins were promoted in crt-cli#94 and crt#74. The installed VSIX 0.5.0 workflow
+  and application Run cancellation pass with CLI and Dev SDK 0.6.0 on Linux/x86_64, macOS/arm64 and Windows/x64.
+  [Compatibility and replay record](docs/compatibility.md#windowsx64-installed-vsix-050-with-cli-060-2026-12-14).
 
 ### Dev SDK 0.6.0 adoption
 
