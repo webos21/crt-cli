@@ -56,17 +56,32 @@ under an active tranche only to make its execution order legible.
 [SDK and CLI compatibility](docs/compatibility.md#shared-change-review) ·
 [VS Code VF06](https://github.com/webos21/crt-vscode/blob/main/TODO.md#vf06--full-sdk-060-editor-replay)
 
-- [ ] **P2-01** Review the producer's Full profile, cumulative stage and
-  capability/identity metadata. Exercise selection of immutable local
-  candidates through D2/D5 alongside the published Dev SDK.
-- [ ] **P2-02** Qualify install, first build and lock reuse. Exercise a UI and
-  Web app through the CLI, including the declared runtime assets and workers.
-  Verify interruption recovery and rejection of unsupported hosts and
-  incompatible or tampered archives. Preserve the established Dev SDK flow.
-- [ ] **P2-03** Adopt promoted identities after producer publication. Replay
-  the exact CLI/SDK/toolchain combination on each advertised native host
-  and record it in [compatibility](docs/compatibility.md). Hand the verified
-  CLI contract and candidate identities to the editor replay.
+The CLI owns installation, selection, locks, native build/run and its own
+release. Prove P2-01/02 on the macOS candidate before CRT publishes the SDK;
+give the same reviewed candidate and editor contract to VF06 for early replay.
+
+- [ ] **P2-01** Install, list, explicitly acquire and select immutable native
+  `full`/`06-web` SDKs using the producer metadata and portable toolchain
+  contract. Pin the selected profile, target and content in the project. Dev
+  and Full of the same version must coexist without changing Dev defaults or
+  existing locks. Reject unsupported hosts, incompatible profiles, and missing,
+  mismatched or tampered release inputs. This is the Full scope of D2-01 and D5-03.
+- [ ] **P2-02** Prove the installed-SDK workflow: native new/configure/build/test/run,
+  Doctor, warm reuse and locked/offline rebuild, without producer sources or
+  build paths and without requiring Python, shell or CMake. Exercise the C/C++
+  and upper-runtime fixtures, including UI/Web launch and the declared runtime
+  assets and workers. Verify interrupted installation/build recovery and owned
+  process cleanup, and keep the Dev workflow passing. This is the Full release
+  scope of D5-01 through D5-03 and D6-01/02.
+- [ ] **P2-03** After CRT publishes, pin the exact signed Full SDK release and
+  verify the CLI candidate against it on Linux x64/arm64, macOS arm64 and
+  Windows x64/arm64. Record SDK, toolchain and candidate identities in
+  [compatibility](docs/compatibility.md) (Full scope of D7-02). Existing public
+  CLI 0.6.0 does not gain Full support from this pin change.
+- [ ] **P2-04** Package, qualify, sign and publish a new Full-capable CLI on the
+  five native hosts. Verify the publicly downloaded executables against the
+  exact signed SDKs, preserve the Dev path and prior release bytes, and hand
+  the verified public combination to VF06.
 
 ## Planned
 
@@ -83,11 +98,12 @@ for D2-01 and D2-02, and
 for D2-03. Coordinate metadata and lifecycle boundaries with
 [crt D5-03](https://github.com/webos21/crt/blob/main/TODO.md#tranche-6-sdk-only-application-workflow-d5)
 and
-[crt SDK-01 and SDK-02](https://github.com/webos21/crt/blob/main/TODO.md#sdk-workflow-beyond-the-first-preview)
+[crt SDK-01](https://github.com/webos21/crt/blob/main/TODO.md#sdk-workflow-beyond-the-first-preview)
 .
 
-- [ ] **D2-01** General stage/profile/version resolution and Full-stage installation;
-  coordinate producer metadata and size/performance limits with CRT.
+- [ ] **D2-01** General stage/profile/version resolution beyond the native
+  Dev/Full pair in [P2](#p2--full-sdk-060-consumer); coordinate producer metadata
+  and size/performance limits with CRT.
 - [ ] **D2-02** Explicit SDK updates and broader installation/reference/GC policy without
   implicit project-lock migration.
 - [ ] **D2-03** Verified CLI self-upgrade: candidate health, OS-specific activation,
@@ -134,16 +150,18 @@ Acceptance:
 and
 [Web stage acceptance](https://github.com/webos21/crt/blob/main/docs/acceptance/crtweb_acceptance.md)
 as a producer baseline for workers/resources. Pair with
-[crt D5-01 through D5-03](https://github.com/webos21/crt/blob/main/TODO.md#tranche-6-sdk-only-application-workflow-d5)
+[crt D5 follow-ups](https://github.com/webos21/crt/blob/main/TODO.md#tranche-6-sdk-only-application-workflow-d5)
 .
 
-- [ ] **D5-01** Extend the bounded native new/configure/build/test/run to dependency
-  resolution and upper stages after the [0.5.0 replay](docs/acceptance/ci_acceptance.md#cli-050-production-staging-and-linuxx86_64-cancellation-replay-2026-12-02);
-  app workflows must not require Python, shell or CMake.
-- [ ] **D5-02** Validate external consumers, runtime closures, and Web worker layout
-  without producer-private headers or build-tree inputs.
-- [ ] **D5-03** Extend the initial workflow above to general locked/offline behavior,
-  dependency/template parity and broader SDK profiles; keep layout evolution explicit.
+The Full SDK scope moved to [P2](#p2--full-sdk-060-consumer).
+
+- [ ] **D5-01** Extend native new/configure/build/test/run to general dependency
+  resolution and additional stages; keep app workflows independent of Python,
+  shell and CMake.
+- [ ] **D5-02** Validate broader external consumers and runtime closures beyond
+  the Full release matrix, without producer-private headers or build-tree inputs.
+- [ ] **D5-03** Extend locked/offline behavior beyond the Dev/Full pair and cover
+  general dependency/template parity and SDK layout evolution.
 
 ### D6 - Packaging and Automation
 
@@ -156,11 +174,13 @@ and [bounded host-environment evidence](docs/acceptance/host_environment_accepta
 [crt D6-01 through D6-03](https://github.com/webos21/crt/blob/main/TODO.md#tranche-7-deployment-and-automation-contracts-d6).
 See the [0.5.0 publication record (D6-04)](docs/acceptance/ci_acceptance.md#publication-2026-12-02).
 
-- [ ] **D6-01** Extend test/package/doctor for general application workflows and
+- [ ] **D6-01** Extend test/package/doctor beyond the bounded [Full SDK
+  workflow](#p2--full-sdk-060-consumer) and
   implement versioned job events, broader cancellation, locked/offline behavior,
   and recovery/cleanup.
-- [ ] **D6-02** Validate general application packages without development
-  SDK/build/store roots, including runtime resources, notices and OS prerequisites.
+- [ ] **D6-02** Validate general application packages that run without any
+  installed SDK, build or store roots, including runtime resources, notices
+  and OS prerequisites.
 - [ ] **D6-03** Replay self-upgrade and rollback with actual CLI release
   artifacts when self-upgrade is implemented. Validate application runtime
   closures independently.
@@ -184,9 +204,9 @@ run.
   provides the separate opt-in protocol.
   Keep CLI APIs editor-neutral; `crt-vscode` is the first editor consumer, and
   standalone Studio remains a later frontend with its own S0-S5 acceptance.
-- [ ] **D7-02** Record further exercised SDK/CLI/editor versions and immutable
-  pins in [compatibility](docs/compatibility.md) beyond the
-  [0.5.0 release matrix](docs/compatibility.md#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02).
+- [ ] **D7-02** Record future SDK/CLI/editor combinations and immutable pins in
+  [compatibility](docs/compatibility.md) beyond the active
+  [Full SDK release matrix](#p2--full-sdk-060-consumer).
   Debug combinations need separate native evidence. On Windows this
   includes the CRT ABI (DWARF exceptions, emutls and the CRT runtime).
   SDK-only Studio PoCs can proceed independently.
