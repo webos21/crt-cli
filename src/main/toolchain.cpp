@@ -149,9 +149,8 @@ Json inspect_sdk(const fs::path& sdk, const Json& contract, bool allow_dirty) {
     auto actual = inventory(sdk);
     require(actual == contract.at("sdk_inventory") && sha256(actual.dump()) == contract.at("sdk_content_sha256"), "SDK content mismatch");
     auto manifest = read_json(sdk / "manifest.json");
-    auto profile = read_json(sdk / "share/crt/contracts/development.json");
-    require(manifest.at("format") == 1 && manifest.at("stage") == "02-cxx", "unsupported SDK manifest/stage");
-    require(profile.at("format") == 1 && profile.at("profile") == "dev", "unsupported SDK profile");
+    auto profile = read_sdk_profile(sdk, manifest);
+    require(contract.contains("full") == (profile.at("profile") == "full"), "SDK/toolchain profile mismatch");
     for (const auto& capability : {"crt-platform-queries-1", "json-sha2-1"}) {
         const auto& list = profile.at("capabilities");
         require(std::find(list.begin(), list.end(), Json(capability)) != list.end(), "missing SDK capability: " + std::string(capability));
@@ -165,7 +164,7 @@ Json inspect_sdk(const fs::path& sdk, const Json& contract, bool allow_dirty) {
     for (const auto& item : profile.at("runtime_sha256").items())
         require(file_sha256(inside(sdk, item.key())) == item.value(), "SDK runtime digest mismatch");
     require(profile.at("tls_trust").at("mode") == "explicit-ca-file", "unsupported TLS trust policy");
-    return {{"profile", "dev"}, {"target", contract.at("target")}, {"version", profile.at("version")}, {"producer_source_commit", commit}, {"sdk_content_sha256", contract.at("sdk_content_sha256")}, {"provenance", contract.at("provenance")}, {"allow_dirty_sdk", allow_dirty}};
+    return {{"profile", profile.at("profile")}, {"target", contract.at("target")}, {"version", profile.at("version")}, {"producer_source_commit", commit}, {"sdk_content_sha256", contract.at("sdk_content_sha256")}, {"provenance", contract.at("provenance")}, {"allow_dirty_sdk", allow_dirty}};
 }
 }
 std::map<std::string, std::string> Toolchain::read_sdk_config(const fs::path& file) {
@@ -230,6 +229,9 @@ Toolchain Toolchain::configure(const std::map<std::string, std::string>& options
     bool allow_dirty = options.count("--allow-dirty-sdk") && options.at("--allow-dirty-sdk") == "true";
     require(!options.count("--allow-dirty-sdk") || allow_dirty, "--allow-dirty-sdk accepts only true");
     result.selection = inspect_sdk(result.sdk, result.contract, allow_dirty);
+    if (result.selection.at("profile") == "full")
+        require(from_store && installation.contains("full") && stored_contract,
+                "select a Full SDK with --sdk from a verified installation using its stored toolchain contract");
     if (from_store) {
         // The directory name is derived from the content identity; a renamed or substituted directory is not that SDK.
         const std::string expected = result.selection.at("version").get<std::string>() + "-" + result.selection.at("sdk_content_sha256").get<std::string>().substr(0, 12);
@@ -264,13 +266,15 @@ Toolchain Toolchain::configure(const std::map<std::string, std::string>& options
     if (!result.os_sdk.empty()) result.local["os_sdk"] = result.os_sdk;
     return result;
 }
-std::string Toolchain::select_store_sdk(const std::string& version) {
+std::string Toolchain::select_store_sdk(const std::string& version, const std::string& profile) {
     std::vector<StoreEntry> published, candidates;
     const Json target = native_target();
+    require(profile == "dev" || profile == "full", "unsupported SDK profile: " + profile);
+    const std::string stage = profile == "full" ? "06-web" : "02-cxx";
     for (const auto& entry : SdkStore(sdk_store_root()).list()) if (published_name(entry)) published.push_back(entry);
     for (const auto& entry : published)
-        if (entry.profile == "dev" && entry.stage == "02-cxx" && entry.target == target && (version == "*" || entry.version == version)) candidates.push_back(entry);
-    require(!candidates.empty(), "no installed SDK for this host (profile dev, version " + version + "); install the matching public SDK with `crt-cli sdk install` or explicitly acquire a pinned source with `crt-cli sdk acquire --source <pinned-source.json>`; installed:" + describe(published));
+        if (entry.profile == profile && entry.stage == stage && entry.target == target && (version == "*" || entry.version == version)) candidates.push_back(entry);
+    require(!candidates.empty(), "no installed SDK for this host (profile " + profile + ", version " + version + "); install the matching public SDK with `crt-cli sdk install` or explicitly acquire a pinned source with `crt-cli sdk acquire --source <pinned-source.json>`; installed:" + describe(published));
     require(candidates.size() == 1, "several installed SDKs fit (version " + version + "); choose one with --sdk:" + describe(candidates));
     return candidates.front().directory;
 }

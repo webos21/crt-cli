@@ -36,7 +36,10 @@ def main(adapter=None):
     parser.add_argument('--hide', type=Path, action='append', default=[])
     parser.add_argument('--allow-dirty-sdk', action='store_true')
     parser.add_argument('--first-build-failure-only', action='store_true', help='focused project-binding failure/retry delta')
+    parser.add_argument('--full-sdk', action='store_true', help='focus on explicit Full acquisition and exact offline reuse')
     args = parser.parse_args()
+    if args.full_sdk and args.first_build_failure_only:
+        parser.error('choose one focused replay')
     output = args.output.resolve(); output.mkdir(parents=True, exist_ok=False)
     args.work_parent.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix='HTTPS SDK space 한글 ', dir=args.work_parent.resolve()))
@@ -48,7 +51,8 @@ def main(adapter=None):
     scratch = work / 'scratch'; scratch.mkdir()
     cli = work / 'crt-cli'; shutil.copy2(args.cli, cli)
     os_kind = adapter.os_kind if adapter else 'linux'
-    manifest_path = next(args.release_dir.glob(f'release-manifest-dev-{os_kind}-*.json'))
+    prefix = '' if args.full_sdk else 'dev-'
+    manifest_path = next(args.release_dir.glob(f'release-manifest-{prefix}{os_kind}-*.json'))
     manifest_bytes = manifest_path.read_bytes(); manifest = json.loads(manifest_bytes)
     archive = next(asset for asset in manifest['assets'] if 'install' in asset)
     policy = next(asset for asset in manifest['assets'] if asset['name'] == archive['contract'])
@@ -112,6 +116,9 @@ def main(adapter=None):
               'archive': {'name': archive['name'], 'url': origin + '/archive'}, 'contract_url': origin + '/contract',
               'sdk': {'version': archive['install']['version'], 'content_sha256': archive['install']['content_sha256'],
                       'contract_sha256': policy['sha256']}, 'timeout_seconds': 10}
+    if args.full_sdk:
+        assert archive['install']['profile'] == 'full'
+        source['sdk']['profile'] = 'full'
     results, commands = [], []
     traces = scratch / 'traces'; traces.mkdir()
     masked = sorted({Path(os.path.realpath(path)) for name in ('python3', 'python', 'sh', 'bash', 'perl', 'ruby', 'cmake', 'ninja')
@@ -181,7 +188,32 @@ def main(adapter=None):
         return len(hits) - before
 
     try:
-        if args.first_build_failure_only:
+        if args.full_sdk:
+            bad = copy.deepcopy(source)
+            del bad['sdk']['profile']
+            before = len(hits)
+            failed_source('Dev-default descriptor refuses a Full release', bad, 'pinned native Dev SDK')
+            record('profile mismatch did not download the payload', hits[before:] == ['/manifest'])
+            user_home = home('full-acquire')
+            before = len(hits)
+            reply = call('cold Full HTTPS acquisition', ['sdk', 'acquire', '--source', str(descriptor('full', source))], user_home)
+            record('Full acquisition pins all three assets', hits[before:] == ['/manifest', '/contract', '/archive'] and
+                   reply.get('data', {}).get('identity', {}).get('content_sha256') == source['sdk']['content_sha256'])
+            offline = copy.deepcopy(source)
+            offline['manifest']['url'] = 'https://localhost:1/manifest'
+            before = len(hits)
+            reply = call('offline Full receipt reuse', ['sdk', 'acquire', '--source', str(descriptor('offline', offline))], user_home)
+            record('no download for the exact Full identity', len(hits) == before and
+                   reply.get('data', {}).get('already_installed') is True and
+                   reply.get('data', {}).get('acquisition', {}).get('downloads') == [])
+            default = scratch / 'dev-default'
+            call('new Dev-default project', ['new', str(default)], user_home)
+            before = len(hits)
+            call('Dev project refuses an explicit Full acquisition source',
+                 ['configure', '--project', str(default), '--sdk-source', str(descriptor('wrong-profile', source)), *tool_flags],
+                 user_home, expect=False, message='project SDK profile differs')
+            record('Dev project profile mismatch made no network requests', len(hits) == before)
+        elif args.first_build_failure_only:
             user_home = home('failed first build HOME 한글'); project = scratch / 'failed-project'
             call('new failure-recovery project', ['new', str(project)], user_home)
             original = (project / 'crt.lock').read_bytes()

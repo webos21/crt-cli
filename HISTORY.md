@@ -11,6 +11,18 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 [November](docs/history/HISTORY-2026-11.md) are summarized in the
 [monthly archive](docs/history/README.md), with original Git records.
 
+## 2026-12-27
+
+### Install and select the native Full SDK (P2-01)
+
+The release-pinned Full profile uses the existing immutable SDK store, with
+a receipt that also binds its producer and profile sidecar. Selection is
+explicit through the project or pinned acquisition descriptor; Dev defaults
+and lock format 1 are unchanged. A source-built macOS arm64 CLI passed local
+installation and selection and explicit HTTPS acquisition with the existing
+CRT Full candidate. See the
+[replay and limits](docs/acceptance/sdk_install_acceptance.md#full-sdk-installation-and-selection-macosarm64-p2-01).
+
 ## 2026-12-14
 
 ### End with 128 + signal between two child jobs

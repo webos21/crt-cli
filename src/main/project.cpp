@@ -3,6 +3,7 @@
 #include <crtcli/host_tools.h>
 #include <crtcli/environment.h>
 #include <crtcli/sdk_acquire.h>
+#include <crtcli/sdk_store.h>
 #include <crtcli/port_store.h>
 #include <set>
 #include <map>
@@ -24,12 +25,14 @@ Json project(const fs::path& root) {
     require(manifest.at("manifest_format") == 0 || manifest.at("manifest_format") == 1, "unsupported project manifest format");
     require(identifier(manifest.at("package").at("name")), "invalid package name");
     auto sdk = manifest.at("sdk");
-    require(sdk.at("profile") == "dev" && sdk.at("target") == "native" && sdk.at("storage") == "shared-immutable", "unsupported SDK request");
+    require((sdk.at("profile") == "dev" || sdk.at("profile") == "full") &&
+            sdk.at("target") == "native" && sdk.at("storage") == "shared-immutable", "unsupported SDK request");
     require(manifest.contains("targets") != manifest.contains("application"), "declare targets or legacy application, not both");
     return manifest;
 }
 
 void match_request(const Json& manifest, const Toolchain& toolchain) {
+    require(manifest.at("sdk").at("profile") == toolchain.selection.at("profile"), "project SDK profile mismatch");
     auto version = manifest.at("sdk").at("version").get<std::string>();
     require(version == "*" || version == toolchain.selection.at("version"), "project SDK version mismatch");
 }
@@ -67,7 +70,7 @@ void require_first_build_tools(const std::map<std::string, std::string>& options
 
 void select_installed_sdk(std::map<std::string, std::string>& options, const Json& manifest) {
     if (!options.empty() && !options.count("--sdk") && !options.count("--sdk-root") && !options.count("--sdk-id"))
-        options["--sdk"] = Toolchain::select_store_sdk(manifest.at("sdk").at("version").get<std::string>());
+        options["--sdk"] = Toolchain::select_store_sdk(manifest.at("sdk").at("version"), manifest.at("sdk").at("profile"));
 }
 
 Json binding_lock(const Toolchain& toolchain) {
@@ -132,7 +135,7 @@ struct Builder {
         // directory. A raw "out/native" join mixes separators on Windows and
         // produces different literal compiler argv despite naming the same file.
         build.make_preferred();
-        consumer_options = read_json(toolchain.sdk / "share/crt/contracts/development.json").at("consumer_compile_options");
+        consumer_options = read_json(toolchain.sdk / sdk_profile_path(toolchain.selection.at("profile"))).at("consumer_compile_options");
         auto list = manifest.contains("targets") ? manifest.at("targets") : Json::array({manifest.at("application")});
         require(list.is_array() && !list.empty(), "project targets are required");
         for (const auto& target : list) add(target, false);
@@ -422,10 +425,13 @@ Reply create(const std::vector<std::string>& args) {
     require(args.size() >= 2, "usage: new <directory> [--language c|cxx] [--kind executable|static-library|shared-library] [--runtime-linkage static|shared]");
     std::map<std::string, std::string> options;
     for (size_t i = 2; i < args.size(); i += 2) {
-        require(i + 1 < args.size() && (args[i] == "--language" || args[i] == "--kind" || args[i] == "--runtime-linkage"), "unsupported/missing new option");
+        require(i + 1 < args.size() && (args[i] == "--language" || args[i] == "--kind" || args[i] == "--runtime-linkage" ||
+                args[i] == "--sdk-profile"), "unsupported/missing new option");
         require(options.emplace(args[i], args[i + 1]).second, "duplicate new option");
     }
     std::string language = options.count("--language") ? options.at("--language") : "cxx";
+    const std::string profile = options.count("--sdk-profile") ? options.at("--sdk-profile") : "dev";
+    require(profile == "dev" || profile == "full", "unsupported SDK profile: " + profile);
     std::string type = options.count("--kind") ? options.at("--kind") : "executable";
     std::string runtime = options.count("--runtime-linkage") ? options.at("--runtime-linkage") : type == "shared-library" ? "shared" : "static";
     require(language == "c" || language == "cxx", "unsupported language");
@@ -443,7 +449,7 @@ Reply create(const std::vector<std::string>& args) {
     if (type == "executable") test["sources"].push_back("src/main/greeting." + suffix);
     else test["dependencies"] = {name};
     Json manifest{{"manifest_format", 1}, {"package", {{"name", name}, {"version", "0.1.0"}}},
-        {"sdk", {{"profile", "dev"}, {"version", "*"}, {"target", "native"}, {"storage", "shared-immutable"}}},
+        {"sdk", {{"profile", profile}, {"version", "*"}, {"target", "native"}, {"storage", "shared-immutable"}}},
         {"include_dirs", {"include"}}, {"targets", {target}}, {"tests", {test}}};
     fs::create_directories(root / "src/main"); fs::create_directories(root / "src/test"); fs::create_directories(root / "include");
     write_text(root / "crt.json", manifest.dump(2) + "\n");
@@ -647,7 +653,8 @@ Reply workflow(const std::vector<std::string>& args) {
                 require(requested.count(role), std::string("SDK acquisition requires explicit ") + role);
                 native_executable(requested.at(role));
             }
-            auto acquired = acquire_sdk(requested.at("--sdk-source"), sdk_store_root(), manifest.at("sdk").at("version").get<std::string>());
+            auto acquired = acquire_sdk(requested.at("--sdk-source"), sdk_store_root(),
+                                        manifest.at("sdk").at("version"), manifest.at("sdk").at("profile"));
             requested.erase("--sdk-source");
             requested["--sdk"] = acquired.at("identity").at("directory");
         }

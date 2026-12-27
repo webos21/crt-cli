@@ -60,12 +60,13 @@ The CLI owns installation, selection, locks, native build/run and its own
 release. Prove P2-01/02 on the macOS candidate before CRT publishes the SDK;
 give the same reviewed candidate and editor contract to VF06 for early replay.
 
-- [ ] **P2-01** Install, list, explicitly acquire and select immutable native
+- [x] **P2-01** Install, list, explicitly acquire and select immutable native
   `full`/`06-web` SDKs using the producer metadata and portable toolchain
   contract. Pin the selected profile, target and content in the project. Dev
   and Full of the same version must coexist without changing Dev defaults or
   existing locks. Reject unsupported hosts, incompatible profiles, and missing,
   mismatched or tampered release inputs. This is the Full scope of D2-01 and D5-03.
+  [macOS candidate replay](docs/acceptance/sdk_install_acceptance.md#full-sdk-installation-and-selection-macosarm64-p2-01).
 - [ ] **P2-02** Prove the installed-SDK workflow: native new/configure/build/test/run,
   Doctor, warm reuse and locked/offline rebuild, without producer sources or
   build paths and without requiring Python, shell or CMake. Exercise the C/C++

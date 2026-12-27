@@ -2,8 +2,50 @@
 
 Contract: [CLI design section 3](../design/crt_cli.md) (immutable store, transactional install) and the CRT
 [install metadata](https://github.com/webos21/crt/blob/main/docs/design/sdk_development_contract.md#install-metadata-format-1-crt-31)
-(format 1). Scope of this record: local archives only; no network acquisition, updates, project-lock migration or CLI
-self-upgrade.
+(format 1). Scope: local archives and the explicit Full acquisition delta below;
+no automatic updates, project-lock migration or CLI self-upgrade.
+
+## Full SDK installation and selection, macOS/arm64 (P2-01)
+
+The macOS candidate was built with the public Dev SDK 0.6.0 from a scratch
+checkout based on CLI `77fa13bc4e411a4fc76a5eab326ca29b41544e2c` plus the
+P2-01 changes. It used the **same unpublished** SDK-02.4c inputs that the
+public CLI had refused, without repacking or changing the SDK:
+
+| Input | SHA-256 |
+| --- | --- |
+| macOS CLI candidate executable | `8bfc50d056c1ac60d2dc777f3b6d7187b8075692b269951d7944288ebec7b47c` |
+| Full release manifest (local SDK-02.4c rehearsal) | `cdcc0302fa76a555c595dd7d3530759462770c3c299a1f37e6e500ac58b19927` |
+| `crt-v0.6.0-full.ci.51898035498.1-macos-aarch64-06-web.tar.xz` | `8610678ca08c08d73013bdeee7ed5d3b116d1e6b7d0688dc15320b4a23d5fa7f` |
+| Full extracted content | `04cb5e68488aaa6919a53621eab990731a7efc095c877c194a94f2fc53aad06e` |
+| Full portable toolchain | `39d94fd2e9b6c61f81b2c6d414c0b2c84f283cb71570a7adcb49ca610a2292fb` |
+| Public Dev 0.6.0 content | `0a60afc9e65b0ab7e1d953ebfb247b7e4eccf435ea23b6f1b5eeaea89dd7ff32` |
+
+- `tools/replay_full_sdk_macos.py`: **23/23** with both producer and consumer
+  checkouts hidden and network denied by Seatbelt. Full installed, listed,
+  verified, and was selected by exact content identity. The lock retained
+  the Full profile, native target, content and contract digests. A locked
+  basic C++ project built, tested and ran. Dev and Full appeared together;
+  the default still selected Dev, a Dev project rejected a Full reference,
+  and an existing lock from the released CLI was byte-identical after a
+  warm build with the candidate. A Full manifest without its contract was
+  rejected.
+- `tools/replay_sdk_acquire_macos.py --full-sdk`: **11/11** with the same
+  assets via a private loopback HTTPS fixture, with the source trees and
+  private test key directory hidden. A Full descriptor fetched the manifest,
+  contract and archive; exact offline reuse made zero fetches. A Dev-default
+  descriptor made no payload requests, and a Dev project rejected a Full
+  descriptor before making any request.
+- Native `sdk-store-test` (124 checks) and `archive-test` (221) passed.
+  The synthetic store fixture also proves **same-version** coexistence,
+  preserving the previous Dev receipt; the two real input versions above
+  are deliberately different. Missing bindings and altered profile or
+  toolchain pins fail closed.
+
+Local logs and identities: CRT `out/sdk-02-4d-macos/p2-01-native-final/`
+and `p2-01-https-final/`. This is a macOS P2-01 candidate replay, not
+public adoption, a five-host qualification, or confirmation that the CLI
+yet consumes the upper-runtime policies under P2-02.
 
 ## Linux/x86_64 isolated replay (2026-11-03)
 

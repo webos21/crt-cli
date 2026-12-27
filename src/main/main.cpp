@@ -34,7 +34,7 @@ int main(int argc, char** argv) {
             "  sdk list|recover [--store <dir>]; sdk verify <sdk-directory> [--store <dir>]\n"
             "  port build <name> --archive <file> --host-tools <dir> --host-tools-sha256 <hex> [--project <dir>] [--jobs <n>] [--timeout <seconds>]\n"
             "  port list|recover; port verify <build-key> [--project <dir>]; port lock [--project <dir>]\n"
-            "  new <dir> [--language c|cxx]\n"
+            "  new <dir> [--language c|cxx] [--sdk-profile dev|full]\n"
             "  configure/build/test/run [--project <dir>]\n"
             "  First build: declare --cc <clang> --cxx <clang++> --linker <lld> --ar <llvm-ar> or local .sdk.json.\n"
             "  An explicit --sdk-source <file> may acquire the pinned SDK via HTTPS.\n"

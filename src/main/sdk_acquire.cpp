@@ -59,14 +59,18 @@ Json asset(const Json& manifest, const std::string& name, uint64_t maximum) {
 }
 }
 
-Json acquire_sdk(const fs::path& source, const fs::path& root, const std::string& version) {
+Json acquire_sdk(const fs::path& source, const fs::path& root, const std::string& version,
+                 const std::string& requested_profile) {
     require(fs::is_regular_file(source) && fs::file_size(source) <= 65536, "SDK source must be a regular file of at most 64 KiB");
     const auto input = read_json(source);
     keys(input, {"schema", "format", "ca_file", "ca_sha256", "manifest", "archive", "contract_url", "sdk", "timeout_seconds", "redirect_policy", "redirect_hosts", "max_redirects", "publisher"});
     require(input.at("schema") == "crt-cli.sdk-source" && input.at("format") == 0, "unsupported SDK source schema/format");
     const auto& meta = input.at("manifest"); keys(meta, {"url", "sha256", "size"});
     const auto& archive = input.at("archive"); keys(archive, {"name", "url"});
-    const auto& sdk = input.at("sdk"); keys(sdk, {"version", "content_sha256", "contract_sha256"});
+    const auto& sdk = input.at("sdk"); keys(sdk, {"version", "content_sha256", "contract_sha256", "profile"});
+    const auto profile = sdk.contains("profile") ? text(sdk, "profile") : "dev";
+    require(profile == "dev" || profile == "full", "unsupported SDK source profile");
+    require(requested_profile.empty() || requested_profile == profile, "project SDK profile differs from the pinned SDK source");
     const auto manifest_url = url(meta, "url"), manifest_pin = pin(meta, "sha256");
     const auto manifest_size = size(meta, "size", 1u << 20);
     const auto archive_url = url(archive, "url"), contract_url = url(input, "contract_url");
@@ -129,7 +133,8 @@ Json acquire_sdk(const fs::path& source, const fs::path& root, const std::string
         store.verify(directory);
         const auto receipt = store.verified_receipt(directory);
         require(receipt.at("sdk").at("content_sha256") == content_pin && receipt.at("sdk").at("version") == sdk_version &&
-                !receipt.at("contract").is_null() && receipt.at("contract").at("sha256") == contract_pin,
+                !receipt.at("contract").is_null() && receipt.at("contract").at("sha256") == contract_pin &&
+                receipt.contains("full") == (profile == "full"),
                 "installed SDK does not match the pinned SDK source identity/contract");
         require(sdk_problems(root / directory).empty(), "installed SDK source is not compatible with this native host");
         if (!publisher_pin.empty()) provenance["publisher_note"] = "installed SDK reused; no archive was downloaded, so the signature was not re-checked";
@@ -171,8 +176,10 @@ Json acquire_sdk(const fs::path& source, const fs::path& root, const std::string
     require(manifest.is_object() && manifest.at("version") == sdk_version, "release manifest version differs from SDK source");
     auto package = asset(manifest, archive_name, 1ull << 31);
     const auto metadata = InstallMetadata::from_json(package.at("install"));
-    require(metadata.content_sha256 == content_pin && metadata.version == sdk_version && metadata.stage == "02-cxx" &&
-            metadata.profile == "dev" && metadata.target == native_target(), "release manifest does not match the pinned native Dev SDK");
+    require(metadata.content_sha256 == content_pin && metadata.version == sdk_version &&
+            metadata.stage == (profile == "full" ? "06-web" : "02-cxx") &&
+            metadata.profile == profile && metadata.target == native_target(),
+            std::string("release manifest does not match the pinned native ") + (profile == "full" ? "Full SDK" : "Dev SDK"));
     const auto contract_name = text(package, "contract"); filename(contract_name);
     require(contract_name != archive_name, "archive and contract must be distinct assets");
     auto policy = asset(manifest, contract_name, 16u << 20);

@@ -28,15 +28,20 @@ compiler contract. The released CLI passed the C/C++ workflow with the signed
 Dev SDK 0.6.0 on all five native host pairs. See [STATUS](STATUS.md) for scope and
 [SDK installation acceptance](docs/acceptance/sdk_install_acceptance.md) for evidence.
 
-The current installer/project selection supports the native `dev` profile.
+The released CLI 0.6.0 supports the native `dev` profile. A newer source-built
+candidate also installs and selects `full` / `06-web` from a pinned installable
+Full release manifest. New projects remain Dev by default; opt in with
+`crt-cli new <project> --sdk-profile full`. See the
+[macOS candidate evidence](docs/acceptance/sdk_install_acceptance.md#full-sdk-installation-and-selection-macosarm64-p2-01).
+The original standalone Full archives are not CLI input.
 A fresh unresolved project can bind to an installed SDK on its first `build`
 using declared LLVM paths, then use plain build/test/run. This increment has
 [Linux/x86_64 evidence](docs/acceptance/sdk_install_acceptance.md#first-build-without-configure-linuxx86_64-2026-11-06)
 and [macOS/arm64 replay](docs/acceptance/sdk_install_acceptance.md#selection-first-build-and-pinned-https-replay-macosarm64-2026-11-06);
 [Windows/x64](docs/acceptance/sdk_install_acceptance.md#selection-first-build-and-pinned-https-replay-windowsx64-2026-11-06) and
 [Windows/arm64](docs/acceptance/sdk_install_acceptance.md#selection-first-build-and-pinned-https-replay-windowsarm64-2026-11-06)
-also have identified replay baselines. General cxx/upper-stage profile
-selection, multi-port dependency management and self-upgrade remain planned.
+also have identified replay baselines. Further profile selection, upper-runtime
+application workflows, multi-port dependency management and self-upgrade remain planned.
 [Explicit pinned HTTPS SDK acquisition](docs/reference/bootstrap_contract.md#explicit-pinned-https-sdk-source-experimental-format-0)
 is implemented with Linux, macOS and Windows replay evidence: `sdk acquire --source <file>` or first
 `build --sdk-source <file>` verifies a caller-pinned source and reuses an exact
