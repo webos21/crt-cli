@@ -125,16 +125,23 @@ by 8–64 lowercase hex digits of its content identity. Every supplied digit
 must match: references longer than the 12-digit directory suffix are checked
 against the full installation receipt identity, followed by the normal SDK
 content/provider verification. Without `--sdk`, `--sdk-id` or `--sdk-root`, the installed SDK is used
-only when exactly one fits the project (profile `dev`, this host's target, the manifest's `sdk.version`); none or several
+only when exactly one fits the project (manifest's `sdk.profile` and `sdk.version`, this host's target); none or several
 is an error that lists the candidates, so a project never follows a moving default. The directory name must equal the
 version and content identity the SDK proves, so a renamed or substituted directory is refused. `--sdk-id <relative-id>`
 (any directory under the root, traversal and escaping symlinks rejected) and `--sdk-root` remain local handoff
 selections; the three options are mutually exclusive. A SDK installed from a release manifest that names a toolchain contract keeps that contract at
 `$USER_HOME/.crt/sdks/.contracts/<directory>.json`; `configure` then needs no `--sdk-contract` (the lock records
-`contract_source: store` and the digest, `.crt/local.json` no path), and an explicit `--sdk-contract` still overrides.
+`contract_source: store` and the digest, `.crt/local.json` no path). Dev supports the existing explicit provider option.
 A contract that refers to the host's OS SDK (`@OS_SDK@`, `os_sdk.kind`) is completed on this host (`xcrun`, or
 `CRT_WINDOWS_SDK_LIBPATH`, or `--os-sdk <directory>`); the location is local state and never locked.
 Explicit pinned acquisition is defined below; general channels/GC remain later work.
+
+`new <dir>` defaults to `dev`; `new <dir> --sdk-profile full` writes
+`sdk.profile: full`. A Full project uses a verified installed `06-web` SDK
+and its stored contract. It cannot select Dev, use an unpacked handoff root,
+or replace the provider at configure time. A Dev project cannot select Full,
+even with an exact `--sdk` identity. Both profiles can share a version and
+store without a lock format change; no install migrates a project lock.
 
 ### Installation receipt (CLI-owned format 1)
 
@@ -145,6 +152,13 @@ exact version, full content SHA-256 and directory) and `contract`: either null
 (that file is required). The digest comes from the independently pinned release
 manifest/verified install request, not from reading the current stored file.
 This does not change SDK install metadata, native-provider or lock formats.
+
+Full installations require a pinned release manifest and its separately
+hashed portable contract. The install metadata must identify native
+`full` / `06-web`, including the `full.json` path and digest. The receipt
+adds a `full` object containing profile, stage, target, sidecar digest and
+producer commit. Verification and selection refuse a missing or mismatched
+Full binding. Dev receipts are unchanged.
 
 `sdk verify` validates SDK content plus receipt identity, required presence,
 contract bytes/format/portability and SDK binding. Fresh store-based configure
@@ -254,6 +268,11 @@ exclusive, at most 8 entries) and `max_redirects` (1-5, default 3) enable the re
 redirect policy of `fetch`; see "Restricted HTTPS redirects". Producer install metadata
 separately bounds extraction. Archive/contract names
 must be distinct plain file names; internal acquisition names are reserved.
+The `sdk.profile` field is optional and defaults to `dev` for existing
+descriptors. Explicitly use `"profile": "full"` in the `sdk` object to
+acquire the native Full candidate. A project/source profile mismatch fails
+before fetching. Offline reuse requires the same profile, content and
+stored contract as the descriptor.
 
 Optional `publisher` authenticates the SDK archive with a caller-pinned key (the only trust input, never a downloaded key):
 

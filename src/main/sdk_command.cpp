@@ -92,6 +92,24 @@ Reply sdk_command(const std::vector<std::string>& args) {
             require(found->contains("size") && found->at("size").is_number_unsigned() && fs::file_size(request.archive) == found->at("size").get<uint64_t>(),
                     "archive size differs from the release manifest");
             request.archive_sha256 = found->at("sha256").get<std::string>();
+            request.metadata = InstallMetadata::from_json(found->at("install"));
+            if (request.metadata->profile == "full") {
+                const auto& meta = *request.metadata;
+                const auto suffix = "." + meta.archive_format;
+                const auto stem = "crt-" + meta.version + "-" + meta.target.at("os").get<std::string>() +
+                                  "-" + meta.target.at("arch").get<std::string>() + "-06-web";
+                require(manifest.value("profile", "") == "full" && manifest.value("version", "") == meta.version &&
+                        manifest.value("target", Json()) == meta.target && manifest.value("host", Json()) == meta.target &&
+                        manifest.value("working_tree_dirty", true) == false &&
+                        name == stem + suffix && found->value("kind", "") == "sdk" &&
+                        found->value("stage", "") == meta.stage &&
+                        found->value("os", "") == meta.target.at("os") && found->value("arch", "") == meta.target.at("arch"),
+                        "release manifest does not describe the pinned native Full SDK");
+                request.full_source_commit = manifest.value("source_commit", "");
+                require(lower_hex(request.full_source_commit, 40) && manifest.value("commit", "") == request.full_source_commit,
+                        "Full SDK release manifest producer commit mismatch");
+                require(found->value("contract", "") == stem + "-toolchain.json", "Full SDK release manifest lacks its portable toolchain asset");
+            }
             if (found->contains("contract")) {
                 // The toolchain contract is another asset of the same release, named by the archive's entry and found
                 // beside the archive. Its digest and size are the manifest's, not the file's own claim.
@@ -102,6 +120,8 @@ Reply sdk_command(const std::vector<std::string>& args) {
                     if (asset.is_object() && asset.value("name", "") == contract_name) { require(!listed, "release manifest lists " + contract_name + " twice"); listed = &asset; }
                 require(listed != nullptr && listed->contains("sha256") && listed->at("sha256").is_string() && lower_hex(listed->at("sha256").get<std::string>(), 64),
                         "release manifest has no valid asset named " + contract_name);
+                if (request.metadata->profile == "full")
+                    require(listed->value("kind", "") == "toolchain", "invalid Full SDK toolchain asset kind");
                 require(contract_name == fs::path(contract_name).filename().string(), "release manifest contract name must be a plain file name");
                 request.contract = request.archive.parent_path() / contract_name;
                 require(fs::is_regular_file(request.contract), "toolchain contract not found beside the archive: " + request.contract.string());
@@ -109,7 +129,6 @@ Reply sdk_command(const std::vector<std::string>& args) {
                         "toolchain contract size differs from the release manifest");
                 request.contract_sha256 = listed->at("sha256").get<std::string>();
             }
-            request.metadata = InstallMetadata::from_json(found->at("install"));
             request.expected_content_sha256 = request.metadata->content_sha256;
         } else {
             if (!given.count("--archive-sha256")) throw Error(usage, 2);

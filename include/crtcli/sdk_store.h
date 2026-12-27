@@ -35,6 +35,7 @@ struct InstallMetadata {
     std::string version, stage, profile;
     Json target;
     std::string content_sha256;
+    std::string profile_sha256;               // required only for the Full profile
     uint64_t entries = 0, files = 0, directories = 0, symlinks = 0;
     uint64_t uncompressed_bytes = 0, max_file_bytes = 0, max_path_bytes = 0, max_depth = 0;
     static InstallMetadata from_json(const Json& value);   // throws Error on a missing or malformed field
@@ -53,6 +54,7 @@ struct InstallRequest {
     // selecting the SDK needs no other input. Never a host-specific contract (one that names a machine path).
     fs::path contract;
     std::string contract_sha256;
+    std::string full_source_commit;          // the producer commit from a pinned Full release manifest
     // Explicit repair of an existing SDK's bookkeeping, only from verified release metadata/archive/contract.
     // Empty for ordinary install. SDK bytes and project locks are never replaced.
     std::string repair_directory;
@@ -113,6 +115,9 @@ private:
 
 // Reads the identity of an extracted (or installed) SDK directory: its VERSION and the content hash of its inventory.
 SdkIdentity read_identity(const fs::path& sdk);
+
+const char* sdk_profile_path(const std::string& profile);
+Json read_sdk_profile(const fs::path& sdk, const Json& manifest);
 
 // What an SDK must be for the CLI to use it at all: the checks `configure` makes later, made at installation so a
 // store never holds an SDK that cannot be selected. Returns the reasons it is not acceptable (empty when it is).

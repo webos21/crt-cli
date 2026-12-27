@@ -11,9 +11,8 @@ struct Toolchain {
     // `--sdk <ref>` selects an SDK installed in the shared store by directory name (`<version>-<content12>`) or by a
     // content-identity prefix of at least 8 hex digits; `--sdk-root`/`--sdk-id` remain local handoff selections.
     static Toolchain configure(const std::map<std::string, std::string>& options);
-    // The store directory of the only installed dev SDK for the native target whose version matches `version` ("*" matches
-    // any). Throws, listing the candidates, when there are none or several: a project never follows a moving default.
-    static std::string select_store_sdk(const std::string& version);
+    // Select the only installed SDK matching the requested profile, native target and version ("*" matches any).
+    static std::string select_store_sdk(const std::string& version, const std::string& profile = "dev");
     static Toolchain load(const fs::path& root);
     // Pure SDK expansion shared by execution and editor export; includes compile depfile argv.
     std::vector<std::string> arguments(const std::string& operation, bool cpp,

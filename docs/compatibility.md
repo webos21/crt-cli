@@ -11,6 +11,14 @@ the [request/handoff record](crt_host_tools_publication_request.md#macoswindows-
 prerequisite from consumer adoption. The per-host records below retain their exact scope: closing the request neither promotes integration
 pins nor closes hosted jobs, Windows/arm64 D1 (31/32), or private-DLL qualification. No format or runtime contract changes here.
 
+## Full SDK candidate installation on macOS (P2-01)
+
+A local CLI candidate based on `77fa13bc` installs and selects the unpublished
+CRT SDK-02.4c Full candidate while retaining the public Dev 0.6.0 path.
+[Exact artifacts and macOS replay](acceptance/sdk_install_acceptance.md#full-sdk-installation-and-selection-macosarm64-p2-01).
+This combination is not a published CLI or SDK pin; upper-runtime applications
+and the remaining hosts still need qualification.
+
 ## CLI 0.6.0 release artifacts with the public Dev SDK 0.6.0 on five hosts (2026-12-13)
 
 CLI source `09dc4bc0ac8b0c635758aad5505108cfefc95473`; SDK producer CRT `18efe628a15da038da3ed28c91944693001b223f` for the

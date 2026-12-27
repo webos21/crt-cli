@@ -78,6 +78,89 @@ int main() {
         check(directories_in(store.root() / ".staging") == 0, "staging is empty after success");
         check(lock_directories_in(store.root() / ".locks") == 0, "locks are released after success");
 
+        // A Full SDK may coexist at the same version without rewriting a Dev receipt.
+        {
+            const auto target = native_target();
+            const auto os = target.at("os");
+            const std::string producer(40, 'a');
+            const Json provenance{{"producer_working_tree_dirty", false}, {"base_source_commit", producer},
+                                  {"compile_provenance", {{"source_commit", producer}, {"working_tree_dirty", false}}}};
+            const Json manifest{{"format", 1}, {"stage", "06-web"}, {"target", target}, {"source_commit", producer}};
+            Json profile = provenance;
+            profile.update(Json{{"format", 1}, {"profile", "full"}, {"target", target}, {"version", "1.2.3"},
+                                {"producer_source_commit", producer}, {"capabilities", {"crt-platform-queries-1", "json-sha2-1",
+                                 "crt-narrow-encoding-1", "crtgfx-1", "crtmedia-1", "crtui-1", "crtweb-1"}}});
+            auto full = sdk_entries("06-web", "06-web");
+            for (auto& item : full) {
+                if (item.name == "06-web/manifest.json") item = make_file(item.name, manifest.dump());
+                if (item.name == "06-web/share/crt/contracts/development.json")
+                    item = make_file("06-web/share/crt/contracts/full.json", profile.dump());
+            }
+            const auto archive = os == "windows" ? work.archive(zip_of(full)) : bytes_of(full);
+            const auto scratch = work.fresh();
+            const auto report = extract_archive(archive, scratch);
+            const auto sdk = scratch / "06-web";
+            const auto identity = read_identity(sdk);
+            check(failure(store, request_for(archive)).find("pinned release manifest") != std::string::npos,
+                  "archive-only install cannot bypass the Full release binding");
+            Json promise{{"format", 1}, {"archive_format", report.format}, {"root", "06-web"}, {"version", identity.version},
+                         {"stage", "06-web"}, {"profile", "full"}, {"target", target}, {"content_sha256", identity.content_sha256},
+                         {"entries", report.entries}, {"files", report.files}, {"directories", report.directories},
+                         {"symlinks", report.symlinks}, {"uncompressed_bytes", report.bytes}, {"max_file_bytes", 1000},
+                         {"max_path_bytes", 128}, {"max_depth", 8},
+                         {"profile_sidecar", {{"path", sdk_profile_path("full")}, {"sha256", file_sha256(sdk / sdk_profile_path("full"))}}}};
+            Json modes = Json::object();
+            for (const std::string mode : {"executable-static", "executable-shared", "static-library", "shared-library"})
+                modes[mode] = {{"compile_c", {"-c"}}, {"compile_cxx", {"-c"}}, {"archive", {"rcs"}},
+                               {"link_c", {"-o"}}, {"link_cxx", {"-o"}}};
+            Json contract{{"schema", "crt.experimental.native-toolchain"}, {"format", 1},
+                          {"policy", "native-targets-exceptions-rtti"},
+                          {"sdk_content_sha256", identity.content_sha256}, {"sdk_inventory", inventory(sdk)},
+                          {"target", target}, {"producer_source_commit", producer}, {"provenance", provenance},
+                          {"modes", modes}, {"full", {{"profile", "full"}, {"stage", "06-web"},
+                          {"profile_path", sdk_profile_path("full")}, {"components", {{"crtweb", Json::object()}}},
+                          {"web_runtime", {{"process_directory", "libexec/crtweb"}}}}}};
+            auto request = request_for(archive);
+            request.metadata = InstallMetadata::from_json(promise);
+            request.full_source_commit = producer;
+            check(failure(store, request).find("portable toolchain contract") != std::string::npos, "Full without a contract is refused");
+            request.contract = base / "full-toolchain.json";
+            write_text(request.contract, contract.dump());
+            request.contract_sha256 = file_sha256(request.contract);
+            const auto valid = request.metadata->profile_sha256;
+            request.metadata->profile_sha256 = std::string(64, '0');
+            check(failure(store, request).find("Full profile SHA-256 mismatch") != std::string::npos, "wrong Full profile pin refused");
+            request.metadata->profile_sha256 = valid;
+            auto foreign = contract;
+            foreign["target"] = Json{{"os", "foreign"}, {"arch", "unknown"}};
+            write_text(request.contract, foreign.dump());
+            check(failure(store, request).find("toolchain contract SHA-256 mismatch") != std::string::npos,
+                  "changed contract refused before extraction");
+            const auto contract_pin = request.contract_sha256;
+            request.contract_sha256 = file_sha256(request.contract);
+            check(failure(store, request).find("Full toolchain target") != std::string::npos,
+                  "re-pinned foreign contract does not match the Full SDK");
+            request.contract_sha256 = contract_pin;
+            write_text(request.contract, contract.dump());
+            const auto installed = store.install(request);
+            check(installed.path != first.path && installed.identity.version == first.identity.version, "Full/Dev of the same version coexist");
+            check(store.verified_receipt(installed.identity.directory()).at("full").at("profile_sha256") == valid,
+                  "receipt binds the exact Full profile");
+            check(read_json(store.receipt_path(first.identity.directory())) == plain_receipt, "Dev receipt unchanged by Full install");
+            check(store.install(request).already_installed, "Full reinstall is idempotent");
+            auto damaged = read_json(store.receipt_path(installed.identity.directory()));
+            damaged.erase("full");
+            write_text(store.receipt_path(installed.identity.directory()), damaged.dump());
+            try { store.verify(installed.identity.directory()); check(false, "unbound Full receipt verified"); }
+            catch (const Error& error) {
+                check(std::string(error.what()).find("lacks its profile and contract binding") != std::string::npos,
+                      "missing Full binding fails closed");
+            }
+            fs::remove_all(installed.path);
+            fs::remove(store.contract_path(installed.identity.directory()));
+            fs::remove(store.receipt_path(installed.identity.directory()));
+        }
+
         // Same content again, including inside a wrapper directory: nothing changes.
         auto again = store.install(request_for(flat));
         check(again.already_installed && again.path == first.path, "identical archive is idempotent");
@@ -163,7 +246,7 @@ int main() {
             expect("wrong format", [](Json& j) { j["archive_format"] = "zip"; }, "archive format");
             expect("wrong identity", [](Json& j) { j["content_sha256"] = std::string(64, 'a'); }, "content identity mismatch");
             expect("wrong version", [](Json& j) { j["version"] = "9.9.9"; }, "VERSION");
-            expect("wrong profile", [](Json& j) { j["profile"] = "full"; }, "differ from the release metadata");
+            expect("Full profile on a Dev stage", [](Json& j) { j["profile"] = "full"; }, "requires the native 06-web");
             expect("inconsistent counts", [](Json& j) { j["entries"] = 1; }, "inconsistent");
             expect("missing field", [](Json& j) { j.erase("max_depth"); }, "max_depth");
             expect("unsupported format", [](Json& j) { j["format"] = 2; }, "unsupported install metadata");

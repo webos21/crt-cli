@@ -59,8 +59,24 @@ InstallMetadata InstallMetadata::from_json(const Json& value) {
     data.target = value["target"];
     data.content_sha256 = text("content_sha256");
     require(is_hex(data.content_sha256, 64), "install metadata content_sha256 is not 64 lowercase hex digits");
+    if (data.profile == "full") {
+        require(data.stage == "06-web" && data.root == "06-web" && data.target == native_target(),
+                "Full install metadata requires the native 06-web profile and archive root");
+        const auto os = data.target.at("os"), arch = data.target.at("arch");
+        require((os == "macos" && arch == "aarch64") ||
+                ((os == "linux" || os == "windows") && (arch == "x86_64" || arch == "aarch64")),
+                "unsupported Full SDK host");
+        require(data.archive_format == (data.target.at("os") == "windows" ? "zip" : "tar.xz"),
+                "Full archive format does not match its target");
+        const auto& pin = value.at("profile_sidecar");
+        require(pin.is_object() && pin.value("path", "") == sdk_profile_path("full"),
+                "Full install metadata requires the pinned full.json sidecar");
+        data.profile_sha256 = pin.value("sha256", "");
+        require(is_hex(data.profile_sha256, 64), "Full profile SHA-256 is not 64 lowercase hex digits");
+    }
     data.entries = number("entries"); data.files = number("files"); data.directories = number("directories"); data.symlinks = number("symlinks");
-    require(data.entries == data.files + data.directories + data.symlinks, "install metadata entry counts are inconsistent");
+    require(data.files <= data.entries && data.directories <= data.entries - data.files &&
+            data.symlinks == data.entries - data.files - data.directories, "install metadata entry counts are inconsistent");
     data.uncompressed_bytes = number("uncompressed_bytes"); data.max_file_bytes = number("max_file_bytes");
     data.max_path_bytes = number("max_path_bytes"); data.max_depth = number("max_depth");
     return data;
@@ -82,31 +98,36 @@ SdkIdentity read_identity(const fs::path& sdk) {
     return identity;
 }
 
+const char* sdk_profile_path(const std::string& profile) {
+    if (profile == "dev") return "share/crt/contracts/development.json";
+    require(profile == "full", "unsupported SDK profile: " + profile);
+    return "share/crt/contracts/full.json";
+}
+
+Json read_sdk_profile(const fs::path& sdk, const Json& manifest) {
+    require(manifest.value("format", 0) == 1, "unsupported manifest format");
+    const auto stage = manifest.value("stage", "");
+    require(stage == "02-cxx" || stage == "06-web", "unsupported SDK stage");
+    const std::string expected = stage == "02-cxx" ? "dev" : "full";
+    const auto file = sdk / sdk_profile_path(expected);
+    auto other = sdk / sdk_profile_path(expected == "dev" ? "full" : "dev");
+    require(!fs::exists(other) && !fs::is_symlink(other), "SDK stage and profile do not match");
+    require(fs::is_regular_file(file) && !fs::is_symlink(file), std::string("missing ") + sdk_profile_path(expected));
+    const auto target = native_target();
+    require(manifest.value("target", Json::object()) == target, "SDK target is not this host " + target.dump());
+    auto profile = read_json(file);
+    require(profile.value("format", 0) == 1 && profile.value("profile", "") == expected, "unsupported SDK profile");
+    require(profile.value("target", Json::object()) == target, "profile target differs from this host");
+    return profile;
+}
+
 std::vector<std::string> sdk_problems(const fs::path& sdk) {
-    std::vector<std::string> problems;
-    auto need = [&](const char* relative) {
-        if (!fs::is_regular_file(sdk / relative)) { problems.push_back(std::string("missing ") + relative); return false; }
-        return true;
-    };
-    bool has_manifest = need("manifest.json"), has_profile = need("share/crt/contracts/development.json");
-    need("VERSION");
-    if (has_manifest) {
-        try {
-            auto manifest = read_json(sdk / "manifest.json");
-            if (manifest.value("format", 0) != 1) problems.push_back("unsupported manifest format");
-            if (manifest.value("stage", "") != "02-cxx") problems.push_back("unsupported SDK stage (the Development profile is 02-cxx)");
-            if (manifest.value("target", Json::object()) != native_target())
-                problems.push_back("SDK target " + manifest.value("target", Json::object()).dump() + " is not this host " + native_target().dump());
-        } catch (const std::exception& error) { problems.push_back(std::string("unreadable manifest.json: ") + error.what()); }
-    }
-    if (has_profile) {
-        try {
-            auto profile = read_json(sdk / "share/crt/contracts/development.json");
-            if (profile.value("format", 0) != 1 || profile.value("profile", "") != "dev") problems.push_back("unsupported SDK profile");
-            if (profile.value("target", Json::object()) != native_target()) problems.push_back("profile target differs from this host");
-        } catch (const std::exception& error) { problems.push_back(std::string("unreadable development.json: ") + error.what()); }
-    }
-    return problems;
+    try {
+        require(fs::is_regular_file(sdk / "manifest.json"), "missing manifest.json");
+        require(fs::is_regular_file(sdk / "VERSION"), "missing VERSION");
+        (void)read_sdk_profile(sdk, read_json(sdk / "manifest.json"));
+        return {};
+    } catch (const std::exception& error) { return {error.what()}; }
 }
 
 std::vector<std::string> SdkStore::recover() {
@@ -167,6 +188,53 @@ Json checked_contract(const fs::path& file, const std::string& expected_sha256) 
     return contract;
 }
 
+Json full_binding(const fs::path& sdk, const SdkIdentity& identity, const Json& contract,
+                  const std::string& profile_pin, const std::string& producer) {
+    const auto manifest = read_json(sdk / "manifest.json");
+    const auto profile = read_sdk_profile(sdk, manifest);
+    const auto target = manifest.at("target");
+    require(profile.at("profile") == "full" && file_sha256(sdk / sdk_profile_path("full")) == profile_pin,
+            "Full profile SHA-256 mismatch");
+    const Json provenance{{"producer_working_tree_dirty", false}, {"base_source_commit", producer},
+                          {"compile_provenance", {{"source_commit", producer}, {"working_tree_dirty", false}}}};
+    require(is_hex(producer, 40) && manifest.at("source_commit") == producer &&
+            profile.at("producer_source_commit") == producer && profile.at("version") == identity.version,
+            "Full SDK release/profile producer or version mismatch");
+    for (const auto& item : provenance.items())
+        require(profile.at(item.key()) == item.value(), "Full profile does not identify a clean producer");
+    for (const auto* cap : {"crt-platform-queries-1", "json-sha2-1", "crt-narrow-encoding-1",
+                            "crtgfx-1", "crtmedia-1", "crtui-1", "crtweb-1"}) {
+        const auto& capabilities = profile.at("capabilities");
+        require(capabilities.is_array() && std::find(capabilities.begin(), capabilities.end(), cap) != capabilities.end(),
+                std::string("Full profile lacks capability: ") + cap);
+    }
+    require(contract.value("target", Json()) == target && contract.value("producer_source_commit", "") == producer &&
+            contract.value("provenance", Json()) == provenance && contract.at("sdk_content_sha256") == identity.content_sha256 &&
+            contract.contains("sdk_inventory") && contract.at("sdk_inventory").is_array() &&
+            sha256(contract.at("sdk_inventory").dump()) == identity.content_sha256,
+            "Full toolchain target, producer or SDK inventory mismatch");
+    const auto full = contract.value("full", Json::object());
+    require(full.is_object() && full.value("profile", "") == "full" && full.value("stage", "") == "06-web" &&
+            full.value("profile_path", "") == sdk_profile_path("full") && full.contains("components") &&
+            full.at("components").is_object() && !full.at("components").empty() &&
+            full.contains("web_runtime") && full.at("web_runtime").is_object() && !full.at("web_runtime").empty(),
+            "toolchain contract lacks the Full SDK policy");
+    require(contract.value("policy", "") == "native-targets-exceptions-rtti" &&
+            contract.contains("modes") && contract.at("modes").is_object(), "toolchain contract lacks the native build policy");
+    for (const std::string mode : {"executable-static", "executable-shared", "static-library", "shared-library"}) {
+        const auto& commands = contract.at("modes").at(mode);
+        auto has_vector = [&](const char* name) {
+            return commands.contains(name) && commands.at(name).is_array() && !commands.at(name).empty() &&
+                   std::all_of(commands.at(name).begin(), commands.at(name).end(), [](const Json& arg) { return arg.is_string(); });
+        };
+        require(has_vector("compile_c") && has_vector("compile_cxx") &&
+                (mode == "static-library" ? has_vector("archive") : has_vector("link_c") && has_vector("link_cxx")),
+                "Full toolchain contract has incomplete build commands for " + mode);
+    }
+    return {{"profile", "full"}, {"stage", "06-web"}, {"target", target},
+            {"profile_sha256", profile_pin}, {"producer_source_commit", producer}};
+}
+
 void check_directory_name(const std::string& directory) {
     require(!directory.empty() && directory.find('/') == std::string::npos && directory.find('\\') == std::string::npos &&
             directory != "." && directory != ".." && directory[0] != '.', "not an SDK directory name: " + directory);
@@ -221,6 +289,12 @@ Json SdkStore::verified_receipt(const std::string& directory) const {
     check_metadata_area(root_, ".contracts");
     const auto stored = contract_path(directory);
     const auto& pin = receipt.at("contract");
+    const auto sdk = root_ / directory;
+    const auto full_profile = sdk / sdk_profile_path("full");
+    const bool full = receipt.contains("full") || fs::exists(full_profile) || fs::is_symlink(full_profile);
+    if (full)
+        require(receipt.contains("full") && receipt.at("full").is_object() && !pin.is_null(),
+                "Full SDK installation receipt lacks its profile and contract binding; use sdk repair");
     if (pin.is_null()) {
         require(!fs::exists(stored) && !fs::is_symlink(stored), "unexpected stored contract: installation receipt declares none");
     } else {
@@ -230,6 +304,13 @@ Json SdkStore::verified_receipt(const std::string& directory) const {
         require(file_sha256(stored) == pin.at("sha256"), "toolchain contract digest mismatch: stored bytes differ from the installation receipt; use sdk repair");
         auto contract = checked_contract(stored, pin.at("sha256"));
         require(contract.at("sdk_content_sha256") == receipt.at("sdk").at("content_sha256"), "the stored contract belongs to another SDK");
+        if (full) {
+            const auto& binding = receipt.at("full");
+            SdkIdentity identity{receipt.at("sdk").at("version"), receipt.at("sdk").at("content_sha256")};
+            require(full_binding(sdk, identity, contract, binding.at("profile_sha256"),
+                                 binding.at("producer_source_commit")) == binding,
+                    "stored Full SDK installation binding mismatch");
+        }
     }
     return receipt;
 }
@@ -247,6 +328,9 @@ InstallResult SdkStore::install(const InstallRequest& request) {
     // A bad contract is refused before anything is extracted.
     Json contract;
     const bool with_contract = !request.contract.empty();
+    if (request.metadata && request.metadata->profile == "full")
+        require(with_contract && is_hex(request.full_source_commit, 40),
+                "Full SDK installation requires a pinned release manifest and portable toolchain contract");
     if (with_contract) contract = checked_contract(request.contract, request.contract_sha256);
 
     // 1. The archive is verified before anything is created.
@@ -316,10 +400,15 @@ InstallResult SdkStore::install(const InstallRequest& request) {
         require(result.identity.content_sha256 == lower(request.expected_content_sha256),
                 "SDK content identity mismatch: expected " + lower(request.expected_content_sha256) + ", got " + result.identity.content_sha256);
 
+    const auto manifest = read_json(sdk / "manifest.json");
+    const auto profile = read_sdk_profile(sdk, manifest).at("profile").get<std::string>();
+    if (profile == "full")
+        require(request.metadata && request.metadata->profile == "full" && with_contract,
+                "Full SDK installation requires a pinned release manifest and portable toolchain contract");
+    else
+        require(!with_contract || !contract.contains("full"), "Full toolchain contract cannot describe a Development SDK");
     if (request.metadata) {
         const auto& promised = *request.metadata;
-        auto manifest = read_json(sdk / "manifest.json");
-        auto profile = read_optional_json(sdk / "share/crt/contracts/development.json").value("profile", "");
         require(result.identity.content_sha256 == promised.content_sha256, "SDK content identity mismatch: release metadata says " + promised.content_sha256 + ", got " + result.identity.content_sha256);
         require(result.identity.version == promised.version, "SDK VERSION " + result.identity.version + " differs from the release metadata (" + promised.version + ")");
         require(manifest.value("stage", "") == promised.stage && profile == promised.profile && manifest.value("target", Json::object()) == promised.target,
@@ -335,6 +424,8 @@ InstallResult SdkStore::install(const InstallRequest& request) {
     if (repairing) require(request.repair_directory == result.identity.directory(), "repair archive does not match the requested SDK identity");
     Json wanted{{"schema", "crt-cli.sdk-install-receipt"}, {"format", 1}, {"sdk", result.identity.to_json()},
                 {"contract", with_contract ? Json{{"sha256", lower(request.contract_sha256)}} : Json(nullptr)}};
+    if (profile == "full")
+        wanted["full"] = full_binding(sdk, result.identity, contract, request.metadata->profile_sha256, request.full_source_commit);
     const auto stored = contract_path(result.identity.directory());
     const auto receipt = receipt_path(result.identity.directory());
     if (fs::exists(result.path) || fs::is_symlink(result.path)) {
@@ -348,7 +439,8 @@ InstallResult SdkStore::install(const InstallRequest& request) {
             // only from the verified release inputs, never by hashing the current stored contract.
             if (fs::exists(receipt) || fs::is_symlink(receipt)) {
                 auto prior = read_receipt(root_, result.identity.directory());
-                require(prior == wanted || (prior.at("sdk") == wanted.at("sdk") && prior.at("contract").is_null() && with_contract),
+                require(prior == wanted || (profile == "dev" && prior.at("sdk") == wanted.at("sdk") &&
+                                             prior.at("contract").is_null() && with_contract),
                         "repair cannot change an existing installation receipt; SDK policy is immutable");
             }
             if (!with_contract) require(!fs::exists(stored) && !fs::is_symlink(stored), "repair release names no contract but one is stored");
@@ -400,7 +492,8 @@ std::vector<StoreEntry> SdkStore::list() const {
             auto manifest = read_optional_json(path / "manifest.json");
             item.target = manifest.value("target", Json::object());
             item.stage = manifest.value("stage", "");
-            item.profile = read_optional_json(path / "share/crt/contracts/development.json").value("profile", "");
+            if (item.stage == "02-cxx" || item.stage == "06-web")
+                item.profile = read_optional_json(path / sdk_profile_path(item.stage == "06-web" ? "full" : "dev")).value("profile", "");
             item.has_contract = fs::is_regular_file(contract_path(item.directory));
         } catch (const std::exception&) {}
         entries.push_back(item);
