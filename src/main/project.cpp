@@ -115,6 +115,52 @@ bool hex64(const std::string& value) {
 // A target's explicit choice of provider for a port-recipe dependency (experimental, CLI-owned; D3 step 5).
 struct PortUse { std::string name, provider, build_key; const PortAdapter* adapter = nullptr; };
 
+struct SdkLink {
+    std::vector<std::string> libraries, system;
+    bool cpp = false;
+};
+
+fs::path full_path(const Toolchain& tools, const std::string& relative, bool directory = false) {
+    require(relative.find_first_of("\\:") == std::string::npos && relative.find('\0') == std::string::npos,
+            "invalid Full SDK path: " + relative);
+    const auto resolved = inside(tools.sdk, relative);
+    require(directory ? fs::is_directory(resolved) : fs::is_regular_file(resolved),
+            "missing Full SDK path: " + relative);
+    // Keep the installed spelling of a validated alias for the native linker/loader.
+    return tools.sdk / relative;
+}
+
+std::string full_arg(const Toolchain& tools, const std::string& arg, bool system = false) {
+    require(!arg.empty() && arg.find('\0') == std::string::npos, "invalid empty or NUL Full SDK argument");
+    const auto pos = arg.find('@');
+    if (pos == std::string::npos) return arg;
+    const std::string sdk_token = "@SDK@/";
+    if (arg.compare(pos, sdk_token.size(), sdk_token) == 0) {
+        const auto prefix = arg.substr(0, pos);
+        require(prefix.empty() || prefix == "-I" || (system && prefix == "-Wl,-rpath-link,"),
+                "unsupported Full SDK path argument: " + arg);
+        return prefix + full_path(tools, arg.substr(pos + sdk_token.size()), !prefix.empty()).string();
+    }
+    const std::string token = "@HOST_LIBDIR@";
+    require(system && arg.compare(pos, token.size(), token) == 0 && tools.selection.at("target").at("os") == "linux",
+            "unsupported Full SDK argument: " + arg);
+    const auto& policy = tools.contract.at("full").at("host_library_directory");
+    const std::string arch = tools.selection.at("target").at("arch");
+    const std::string triplet = policy.at("multiarch");
+    require(policy.at("placeholder") == token && (arch == "x86_64" || arch == "aarch64") && triplet == arch + "-linux-gnu",
+            "unexpected Full SDK host-library directory policy");
+    auto dir = fs::path("/usr/lib") / triplet;
+    if (!fs::is_directory(dir)) dir = fs::path("/lib") / triplet;
+    require(fs::is_directory(dir), "missing native OS library directory for " + triplet);
+    const auto prefix = arg.substr(0, pos), suffix = arg.substr(pos + token.size());
+    if (prefix == "-Wl,-rpath-link," && suffix.empty()) return prefix + dir.string();
+    require(prefix.empty() && suffix.size() > 1 && suffix[0] == '/' &&
+            suffix.find_first_not_of("/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") == std::string::npos &&
+            suffix.find('/', 1) == std::string::npos && suffix != "/.." && fs::is_regular_file(dir / suffix.substr(1)),
+            "missing or invalid Full SDK native OS link input: " + arg);
+    return (dir / suffix.substr(1)).string();
+}
+
 struct Builder {
     fs::path root, build;
     std::map<std::string, std::vector<PortUse>> target_ports;
@@ -128,6 +174,19 @@ struct Builder {
     std::map<std::string, fs::path> outputs;
     std::map<std::string, bool> cpp;
     std::set<std::string> visiting;
+
+    const Json* component(const std::string& name) const {
+        if (!toolchain.contract.contains("full")) return nullptr;
+        const auto& components = toolchain.contract.at("full").at("components");
+        const auto found = components.find(name);
+        return found == components.end() ? nullptr : &*found;
+    }
+
+    const Json& component_variant(const std::string& name, const Json& spec, const std::string& selected) const {
+        const auto& variants = spec.at("linkage");
+        require(variants.contains(selected), "the Full SDK component '" + name + "' does not support " + selected + " linkage");
+        return variants.at(selected);
+    }
 
     Builder(fs::path source, Json declaration, const Toolchain& tools)
         : root(std::move(source)), build(inside(root, "out/native")), manifest(std::move(declaration)), toolchain(tools) {
@@ -167,6 +226,13 @@ struct Builder {
         // objects; a static archive can carry an explicit shared SDK choice.
         require(runtime == "shared" || !has_libraries || target.value("sdk_library_linkage", runtime) != "shared",
                 "shared SDK/port libraries require shared runtime linkage");
+        for (const std::string library : target.value("sdk_libraries", Json::array())) {
+            if (const auto* policy = component(library)) {
+                require(target.value("sdk_library_linkage", runtime) == runtime,
+                        "Full SDK component linkage must match the final CRT linkage: " + library);
+                component_variant(library, *policy, runtime);
+            }
+        }
         for (const auto& dependency : target.value("dependencies", Json::array()))
             check_runtime_closure(dependency.get<std::string>(), runtime, checked);
     }
@@ -223,6 +289,55 @@ struct Builder {
         auto declared = target_ports.find(name);
         if (declared != target_ports.end()) ports.insert(ports.end(), declared->second.begin(), declared->second.end());
         for (const auto& value : target.value("dependencies", Json::array())) collect(value.get<std::string>(), closure, libraries, ports);
+    }
+
+    ChildEnvironment app_environment(const std::string& name, const std::vector<std::string>& paths) const {
+        if (!toolchain.contract.contains("full")) return child_environment(false, paths);
+        std::set<std::string> closure, libraries;
+        std::vector<PortUse> ports;
+        collect(name, closure, libraries, ports);
+        const bool direct = libraries.count("crtweb"), view = libraries.count("crtweb_view");
+        if (!direct && !view) return child_environment(false, paths);
+        const auto& runtime = toolchain.contract.at("full").at("web_runtime");
+        const auto directory = full_path(toolchain, runtime.at("process_directory"), true);
+        const auto private_dir = full_path(toolchain, runtime.at("private_library_directory"), true);
+        const auto fonts = full_path(toolchain, runtime.at("font_directory"), true);
+        auto fontconfig = full_path(toolchain, runtime.at("fontconfig")).generic_string();
+        const bool windows = toolchain.selection.at("target").at("os") == "windows";
+        if (windows && fontconfig.size() > 2 && fontconfig[1] == ':')
+            fontconfig = "/" + std::string(1, static_cast<char>(std::tolower(static_cast<unsigned char>(fontconfig[0])))) + fontconfig.substr(2);
+        const auto& workers = runtime.at("workers");
+        for (auto role : {"crtweb_host", "WebProcess", "NetworkProcess", "crtweb_gpu_worker"})
+            native_executable(full_path(toolchain, workers.at(role)));
+        for (auto list : {"font_files", "manifest_runtime_artifacts", "notices"})
+            for (const auto& file : runtime.at(list)) full_path(toolchain, file);
+        for (const auto& file : runtime.at("records")) full_path(toolchain, file);
+        std::vector<std::string> search;
+        if (windows && direct) {
+            const auto& variant = component_variant("crtweb", *component("crtweb"), linkage(targets.at(name)));
+            for (const auto& dir : variant.at("dll_search")) search.push_back(full_path(toolchain, dir, true).string());
+        }
+        for (const auto& path : paths)
+            if (std::find(search.begin(), search.end(), path) == search.end()) search.push_back(path);
+        auto environment = child_environment(false, search);
+        auto set = [&](const std::string& key, const std::string& value) {
+            environment.fixed[key] = value;
+            environment.values.push_back(key + "=" + value);
+        };
+        set("CRTWEB_HOST", full_path(toolchain, workers.at("crtweb_host")).string());
+        set("CRTWEB_PROCESS_DIR", directory.string());
+        set("FONTCONFIG_FILE", fontconfig);
+        set("CRTWEB_FONT_DIR", fonts.string());
+        set("CRTWEB_PRIVATE_LIB_DIR", private_dir.string());
+        if (windows) {
+            std::vector<std::string> worker_paths;
+            for (const auto& dir : runtime.at("worker_dll_search")) worker_paths.push_back(full_path(toolchain, dir, true).string());
+            require(!worker_paths.empty(), "the Full SDK lacks the Windows Web worker search policy");
+            // WebView must apply this list in its worker launch environment,
+            // not in the app's startup DLL search (the direct C API is different).
+            set("CRTWEB_WORKER_DLL_SEARCH", child_environment(false, worker_paths).fixed.at("PATH"));
+        }
+        return environment;
     }
 
     // The published, re-verified item for a key; it must have been built for this exact SDK.
@@ -298,6 +413,10 @@ struct Builder {
         require(linkage(target) == "static" || linkage(target) == "shared", "unsupported runtime linkage");
         require(kind(target) != "shared-library" || linkage(target) == "shared", "shared libraries require shared runtime linkage");
         require(target.at("sources").is_array() && !target.at("sources").empty(), "target requires a source array");
+        if (toolchain.contract.contains("full"))
+            for (const std::string library : target.value("sdk_libraries", Json::array()))
+                require(identifier(library) && (component(library) || toolchain.contract.at("libraries").contains(library)),
+                        "the SDK contract declares no library or component '" + library + "'");
     }
 
     fs::path output(const std::string& name) const {
@@ -314,7 +433,7 @@ struct Builder {
         return inside(root, "out/native/" + file);
     }
 
-    void sdk_libraries(const std::string& target_name, const Json& target, const std::string& selected_linkage, std::vector<std::string>& libraries) {
+    void sdk_libraries(const std::string& target_name, const Json& target, const std::string& selected_linkage, SdkLink& link) {
         std::string selected = target.value("sdk_library_linkage", selected_linkage);
         require(selected == "static" || selected == "shared", "unsupported SDK library linkage");
         // A port provider's library replaces the SDK's: it is named by its item path, ahead of the SDK libraries.
@@ -326,27 +445,38 @@ struct Builder {
                 const auto layout = port_layout(*use.adapter, toolchain.selection.at("target").at("os").get<std::string>());
                 auto library = item / (selected == "static" ? layout.static_library : layout.shared_library);
                 require(fs::exists(library), "port item lacks " + library.string());
-                libraries.push_back(library.string());
+                link.libraries.push_back(library.string());
                 if (selected == "shared") rpaths.insert("-Wl,-rpath," + (item / "lib").string());
             }
         for (const auto& value : target.value("sdk_libraries", Json::array())) {
             std::string name = value;
             require(identifier(name), "invalid SDK library name");
+            if (const auto* policy = component(name)) {
+                require(selected == selected_linkage, "Full SDK component linkage must match the final CRT linkage: " + name);
+                const auto& variant = component_variant(name, *policy, selected);
+                const std::string driver = policy->at("link_driver");
+                require(driver == "source-language" || driver == "cxx", "unsupported Full SDK link driver: " + driver);
+                link.cpp |= driver == "cxx";
+                for (const auto& arg : variant.at("link_argv")) link.libraries.push_back(full_arg(toolchain, arg));
+                for (const auto& arg : variant.at("system_link_argv")) link.system.push_back(full_arg(toolchain, arg, true));
+                for (const auto& image : variant.at("shared_runtime")) full_path(toolchain, image);
+                continue;
+            }
             require(toolchain.contract.at("libraries").contains(name), "the SDK contract declares no library '" + name + "'");
             const auto& variants = toolchain.contract.at("libraries").at(name);
             require(variants.contains(selected), "the SDK contract declares no " + selected + " variant of library '" + name + "' for this target");
-            libraries.push_back(inside(toolchain.sdk, variants.at(selected).get<std::string>()).string());
+            link.libraries.push_back(inside(toolchain.sdk, variants.at(selected).get<std::string>()).string());
         }
     }
 
-    void dependencies(const Json& target, const std::string& selected_linkage, std::vector<std::string>& libraries, std::set<std::string>& seen) {
+    void dependencies(const Json& target, const std::string& selected_linkage, SdkLink& link, std::set<std::string>& seen) {
         for (const auto& value : target.value("dependencies", Json::array())) {
             std::string name = value;
             if (!seen.insert(name).second) continue;
             require(selected_linkage == "shared" || kind(targets.at(name)) != "shared-library", "transitive shared dependency requires shared runtime linkage");
-            libraries.push_back(outputs.at(name).string());
-            dependencies(targets.at(name), selected_linkage, libraries, seen);
-            sdk_libraries(name, targets.at(name), selected_linkage, libraries);
+            link.libraries.push_back(outputs.at(name).string());
+            dependencies(targets.at(name), selected_linkage, link, seen);
+            sdk_libraries(name, targets.at(name), selected_linkage, link);
             seen.erase(name); // Repeat diamond dependencies after each dependent archive.
         }
     }
@@ -381,6 +511,13 @@ struct Builder {
                 require(text.rfind("-U", 0) == 0, "unsupported SDK consumer option");
                 flags.push_back(text);
             }
+            if (is_cpp) {
+                std::vector<std::string> options;
+                for (const std::string library : target.value("sdk_libraries", Json::array()))
+                    if (const auto* policy = component(library))
+                        for (const auto& arg : policy->at("compile_cxx")) options.push_back(full_arg(toolchain, arg));
+                flags.insert(flags.end(), options.begin(), options.end());
+            }
             units.push_back({file, object, is_cpp, std::move(flags)});
         }
         return units;
@@ -399,7 +536,7 @@ struct Builder {
         }
         auto destination = output(name);
         require(!fs::is_symlink(build / destination.filename()), "build output must not be a symlink");
-        std::vector<std::string> objects, libraries;
+        std::vector<std::string> objects;
         for (const auto& unit : compile_units(name)) {
             uses_cpp |= unit.cpp;
             (toolchain.invoke("compile", unit.cpp, {unit.file.string()}, unit.object, unit.flags, {}, commands, mode(target), root) ? executed : reused)++;
@@ -407,12 +544,32 @@ struct Builder {
         }
         std::set<std::string> linked;
         rpaths.clear();
-        dependencies(target, linkage(target), libraries, linked);
-        sdk_libraries(name, target, linkage(target), libraries);
+        SdkLink link;
+        const bool archive = kind(target) == "static-library";
+        if (!archive || !toolchain.contract.contains("full")) {
+            dependencies(target, linkage(target), link, linked);
+            sdk_libraries(name, target, linkage(target), link);
+            if (toolchain.contract.contains("full") && !port_items.empty()) {
+                std::set<std::string> closure, names;
+                std::vector<PortUse> ports;
+                collect(name, closure, names, ports);
+                for (const auto& port : ports) {
+                    if (port.provider != "port") continue;
+                    const auto& variants = toolchain.contract.at("libraries").at(port.adapter->sdk_library);
+                    for (auto variant : {"static", "shared"}) {
+                        if (!variants.contains(variant)) continue;
+                        const auto sdk_file = full_path(toolchain, variants.at(variant)).string();
+                        require(std::find(link.libraries.begin(), link.libraries.end(), sdk_file) == link.libraries.end(),
+                                "Full SDK component closure also supplies port '" + port.name + "'; choose one provider");
+                    }
+                }
+            }
+        }
         // The SDK's link recipes have no extra-argument slot; the run-time search path for a shared port library travels in
         // the library list (flags there are part of the command key and are not hashed as files).
-        if (kind(target) != "static-library") libraries.insert(libraries.end(), rpaths.begin(), rpaths.end());
-        (toolchain.invoke(kind(target) == "static-library" ? "archive" : "link", uses_cpp, objects, destination, {}, libraries, commands, mode(target), root) ? executed : reused)++;
+        if (!archive) link.libraries.insert(link.libraries.end(), rpaths.begin(), rpaths.end());
+        (toolchain.invoke(archive ? "archive" : "link", uses_cpp || link.cpp, objects, destination, {},
+                         link.libraries, commands, mode(target), root, link.system) ? executed : reused)++;
         outputs[name] = destination;
         cpp[name] = uses_cpp;
         visiting.erase(name);
@@ -507,8 +664,9 @@ Json inspect_project(const fs::path& root) {
             require(active.insert(name).second, "target dependency cycle: " + name);
             const auto& target = builder.targets.at(name);
             for (const auto& dependency : target.value("dependencies", Json::array())) plan(dependency.get<std::string>());
-            std::vector<std::string> libraries;
-            builder.sdk_libraries(name, target, linkage(target), libraries);
+            SdkLink link;
+            if (kind(target) != "static-library" || !tools.contract.contains("full"))
+                builder.sdk_libraries(name, target, linkage(target), link);
             for (const auto& unit : builder.compile_units(name))
                 entries.push_back({{"directory", root.string()}, {"file", unit.file.string()},
                     {"output", unit.object.string()}, {"arguments", tools.arguments("compile", unit.cpp,
@@ -543,14 +701,15 @@ Reply environment_report(const std::vector<std::string>& args) {
         if (args[i] == "--profile" && args[i + 1] == "port-build") return host_environment(args);
     std::map<std::string, std::string> options;
     for (size_t i = 1; i < args.size(); i += 2) {
-        require(i + 1 < args.size() && (args[i] == "--profile" || args[i] == "--project"), "unsupported/missing env option");
+        require(i + 1 < args.size() && (args[i] == "--profile" || args[i] == "--project" || args[i] == "--target"), "unsupported/missing env option");
         require(options.emplace(args[i], args[i + 1]).second, "duplicate env option");
     }
     require(options.count("--profile"), "env requires --profile control|app-build|app-run");
     const auto& profile = options.at("--profile");
     require(profile == "control" || profile == "app-build" || profile == "app-run", "unsupported environment profile");
+    require(profile == "app-run" || !options.count("--target"), "env --target requires the app-run profile");
     Json data{{"environment_format", 0}, {"profile", profile}, {"build_host", native_target()}, {"scope", "child-process"}};
-    std::vector<std::string> runtime;
+    auto environment = child_environment(profile == "app-build");
     if (profile == "control") {
         require(!options.count("--project"), "control does not accept --project");
     } else {
@@ -562,9 +721,25 @@ Reply environment_report(const std::vector<std::string>& args) {
         data["selection"] = toolchain.selection;
         if (profile == "app-build") data["executables"] = {{"cc", toolchain.cc.string()}, {"cxx", toolchain.cxx.string()},
                                                          {"linker", toolchain.linker.string()}, {"ar", toolchain.archiver.string()}};
-        else runtime = {(toolchain.sdk / "bin").string(), (toolchain.sdk / "lib").string()};
+        else {
+            const std::vector<std::string> runtime{(toolchain.sdk / "bin").string(), (toolchain.sdk / "lib").string()};
+            environment = child_environment(false, runtime);
+            if (toolchain.contract.contains("full") || options.count("--target")) {
+                Builder builder(root, manifest, toolchain);
+                auto list = manifest.contains("targets") ? manifest.at("targets") : Json::array({manifest.at("application")});
+                if (options.count("--target")) {
+                    const auto& target = options.at("--target");
+                    require(builder.targets.count(target) && kind(builder.targets.at(target)) == "executable",
+                            "env app-run target must name an executable");
+                    environment = builder.app_environment(target, runtime);
+                } else for (const auto& entry : list) {
+                    if (kind(entry) != "executable") continue;
+                    environment = builder.app_environment(entry.at("name"), runtime);
+                    break;
+                }
+            }
+        }
     }
-    auto environment = child_environment(profile == "app-build", runtime);
     data["fixed"] = environment.fixed;
     data["inherited_names"] = environment.inherited_names;
     data["other_inheritance"] = "none";
@@ -622,8 +797,13 @@ Reply workflow(const std::vector<std::string>& args) {
     require(args[0] == "configure" || args[0] == "build" || args[0] == "test" || args[0] == "run", "unsupported command or arguments");
     fs::path root = fs::current_path();
     std::map<std::string, std::string> options;
+    std::vector<std::string> application_arguments;
     const std::set<std::string> configure_options{"--sdk", "--sdk-root", "--sdk-id", "--sdk-source", "--os-sdk", "--sdk-contract", "--contract-sha256", "--cc", "--cxx", "--linker", "--ar", "--allow-dirty-sdk", "--sdk-config"};
     for (size_t i = 1; i < args.size(); i += 2) {
+        if (args[0] == "run" && args[i] == "--") {
+            application_arguments.assign(args.begin() + i + 1, args.end());
+            break;
+        }
         require(i + 1 < args.size() && (args[i] == "--project" || (args[0] != "configure" && args[i] == "--target") ||
             ((args[0] == "configure" || args[0] == "build") && configure_options.count(args[i]))), "unsupported/missing workflow option");
         require(options.emplace(args[i], args[i + 1]).second, "duplicate workflow option");
@@ -718,13 +898,16 @@ Reply workflow(const std::vector<std::string>& args) {
             auto test = builder.build_one(target.at("name"));
             unsigned timeout = target.value("timeout_seconds", 180u);
             require(timeout >= 1 && timeout <= 3600, "test timeout_seconds must be between 1 and 3600");
-            auto child = execute({test.string(), primary.empty() ? "" : builder.output(primary).string(), root.string()}, timeout, true, false, runtime_path);
+            auto child = execute_child({test.string(), primary.empty() ? "" : builder.output(primary).string(), root.string()},
+                                       builder.app_environment(target.at("name"), runtime_path), {}, timeout);
             outcomes.push_back({{"name", target.at("name")}, {"exit_code", child.exit_code}, {"timed_out", child.timed_out}, {"stdout_truncated", child.output_truncated}});
             if (child.exit_code) code = 1;
         }
         require(!outcomes.empty(), "unknown test target");
     } else if (args[0] == "run") {
-        auto child = execute({builder.output(chosen).string()}, 180, true, false, runtime_path);
+        std::vector<std::string> argv{builder.output(chosen).string()};
+        argv.insert(argv.end(), application_arguments.begin(), application_arguments.end());
+        auto child = execute_child(argv, builder.app_environment(chosen, runtime_path));
         outcomes.push_back({{"exit_code", child.exit_code}, {"timed_out", child.timed_out}, {"stdout_truncated", child.output_truncated}});
         code = child.exit_code ? 1 : 0;
     }

@@ -74,6 +74,8 @@ give the same reviewed candidate and editor contract to VF06 for early replay.
   assets and workers. Verify interrupted installation/build recovery and owned
   process cleanup, and keep the Dev workflow passing. This is the Full release
   scope of D5-01 through D5-03 and D6-01/02.
+  [macOS component/WebView and Dev replay](docs/acceptance/sdk_install_acceptance.md#component-and-web-runtime-replay)
+  passed; native Linux/Windows and interruption/owned-cleanup coverage remain.
 - [ ] **P2-03** After CRT publishes, pin the exact signed Full SDK release and
   verify the CLI candidate against it on Linux x64/arm64, macOS arm64 and
   Windows x64/arm64. Record SDK, toolchain and candidate identities in

@@ -304,7 +304,7 @@ Toolchain Toolchain::load(const fs::path& root) {
     require(result.selection == lock.at("selection"), "locked SDK/toolchain identity mismatch");
     return result;
 }
-std::vector<std::string> Toolchain::arguments(const std::string& operation, bool cpp, const std::vector<std::string>& inputs, const fs::path& output, const std::vector<std::string>& extra, const std::vector<std::string>& libraries, const std::string& mode) const {
+std::vector<std::string> Toolchain::arguments(const std::string& operation, bool cpp, const std::vector<std::string>& inputs, const fs::path& output, const std::vector<std::string>& extra, const std::vector<std::string>& libraries, const std::string& mode, const std::vector<std::string>& system_link) const {
     std::vector<std::string> argv{(operation == "archive" ? archiver : cpp ? cxx : cc).string()};
     const auto& recipe = contract.at("modes").at(mode);
     if (!extra.empty()) {
@@ -332,12 +332,15 @@ std::vector<std::string> Toolchain::arguments(const std::string& operation, bool
             argv.push_back(arg);
         }
     }
-    if (operation == "link") argv.push_back("--ld-path=" + linker.string());
+    if (operation == "link") {
+        argv.push_back("--ld-path=" + linker.string());
+        argv.insert(argv.end(), system_link.begin(), system_link.end());
+    }
     if (operation == "compile") argv.insert(argv.begin() + 1, {"-MD", "-MF", output.string() + ".d"});
     return argv;
 }
-bool Toolchain::invoke(const std::string& operation, bool cpp, const std::vector<std::string>& inputs, const fs::path& output, const std::vector<std::string>& extra, const std::vector<std::string>& libraries, Json& commands, const std::string& mode, const fs::path& directory) const {
-    auto argv = arguments(operation, cpp, inputs, output, extra, libraries, mode);
+bool Toolchain::invoke(const std::string& operation, bool cpp, const std::vector<std::string>& inputs, const fs::path& output, const std::vector<std::string>& extra, const std::vector<std::string>& libraries, Json& commands, const std::string& mode, const fs::path& directory, const std::vector<std::string>& system_link) const {
+    auto argv = arguments(operation, cpp, inputs, output, extra, libraries, mode, system_link);
     // The reuse key covers the command line, the selected SDK/tool identity and the content of every input outside the SDK.
     auto key_file = fs::path(output.string() + ".key"), depfile = fs::path(output.string() + ".d");
     std::string command = sha256(selection.dump() + std::string(1, '\0') + directory.string() + std::string(1, '\0') + [&] { std::string joined; for (const auto& arg : argv) joined += arg + '\0'; return joined; }());
@@ -353,7 +356,11 @@ bool Toolchain::invoke(const std::string& operation, bool cpp, const std::vector
     require(fs::is_regular_file(output), "compiler did not produce output");
     std::vector<std::string> dependencies = inputs;
     if (operation == "compile") dependencies = parse_depfile(read_text(depfile));
-    else dependencies.insert(dependencies.end(), libraries.begin(), libraries.end());
+    else {
+        dependencies.insert(dependencies.end(), libraries.begin(), libraries.end());
+        for (const auto& arg : system_link)
+            if (fs::path(arg).is_absolute()) dependencies.push_back(arg);
+    }
     Json recorded = Json::object();
     for (const auto& dependency : dependencies) {
         if (!dependency.empty() && dependency[0] == '-') continue;   // a linker flag carried in the library list, not a file

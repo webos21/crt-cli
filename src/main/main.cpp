@@ -9,8 +9,10 @@ int main(int argc, char** argv) {
     bool json = false; std::string command = "invalid";
     try {
         std::vector<std::string> args;
+        bool application_arguments = false;
         for (int i = 1; i < argc; ++i) {
-            if (std::string(argv[i]) == "--json") { require(!json, "duplicate --json"); json = true; }
+            if (std::string(argv[i]) == "--" && !args.empty() && args.front() == "run") application_arguments = true;
+            if (!application_arguments && std::string(argv[i]) == "--json") { require(!json, "duplicate --json"); json = true; }
             else args.emplace_back(argv[i]);
         }
         if (args.empty() || args == std::vector<std::string>{"--help"}) return print_reply({0, "help", {{"usage", "crt-cli [--json] --help|--version|capabilities|project|export|doctor|shell|fetch|sdk|port|env|new|configure|build|test|run"}},
@@ -22,7 +24,7 @@ int main(int argc, char** argv) {
             "  doctor [--scope self] [--resources <dir> --resources-sha256 <hex>] [--publisher-key <pem> --signature <file>]\n"
             "  doctor --scope project [--project <dir>]\n"
             "  doctor --scope environment --host-tools <dir> --host-tools-sha256 <hex>\n"
-            "  env --profile control|app-build|app-run [--project <dir>]\n"
+            "  env --profile control|app-build|app-run [--project <dir>] [--target <app-run target>]\n"
             "  env --profile port-build --host-tools <dir> --host-tools-sha256 <hex> --work-root <new-dir> [--project <dir>]\n"
             "  shell --host-tools <dir> --host-tools-sha256 <hex> --work-root <new-dir> --script <file> [--directory <dir>] [--timeout <seconds>] [--project <dir>]\n"
             "  fetch --url <https-url> --ca-file <pem> --output <file> --sha256 <hex> --size <bytes> [--redirect-policy github-release|--redirect-hosts <list>] [--max-redirects <1-5>] [--publisher-key <pem> --signature <file>]\n"
@@ -36,6 +38,7 @@ int main(int argc, char** argv) {
             "  port list|recover; port verify <build-key> [--project <dir>]; port lock [--project <dir>]\n"
             "  new <dir> [--language c|cxx] [--sdk-profile dev|full]\n"
             "  configure/build/test/run [--project <dir>]\n"
+            "  run [--project <dir>] [--target <name>] [-- <application arguments>]\n"
             "  First build: declare --cc <clang> --cxx <clang++> --linker <lld> --ar <llvm-ar> or local .sdk.json.\n"
             "  An explicit --sdk-source <file> may acquire the pinned SDK via HTTPS.\n"
             "  Existing bindings require explicit configure to change SDK/tools."}, json);

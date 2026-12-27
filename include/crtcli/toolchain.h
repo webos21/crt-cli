@@ -18,10 +18,11 @@ struct Toolchain {
     std::vector<std::string> arguments(const std::string& operation, bool cpp,
                 const std::vector<std::string>& inputs, const fs::path& output,
                 const std::vector<std::string>& extra, const std::vector<std::string>& libraries,
-                const std::string& mode = "executable-static") const;
+                const std::string& mode = "executable-static", const std::vector<std::string>& system_link = {}) const;
     // Returns false when the up-to-date output of an identical earlier command was reused.
     bool invoke(const std::string& operation, bool cpp, const std::vector<std::string>& inputs,
                 const fs::path& output, const std::vector<std::string>& extra, const std::vector<std::string>& libraries,
-                Json& commands, const std::string& mode = "executable-static", const fs::path& directory = {}) const;
+                Json& commands, const std::string& mode = "executable-static", const fs::path& directory = {},
+                const std::vector<std::string>& system_link = {}) const;
 };
 }

@@ -11,6 +11,17 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 [November](docs/history/HISTORY-2026-11.md) are summarized in the
 [monthly archive](docs/history/README.md), with original Git records.
 
+## 2026-12-28
+
+### Consume Full SDK components and launch packaged WebView (P2-02)
+
+The native project driver consumes component compile/link policy, and Web
+targets receive worker and resource paths from the verified installed SDK.
+The unchanged macOS candidate passed static/shared GFX, Media, Skia and UI
+and a real WebView smoke (HTML, JavaScript, pixels). The public Dev 0.6.0
+selection and lock remained compatible.
+[Native evidence and limits](docs/acceptance/sdk_install_acceptance.md#component-and-web-runtime-replay).
+
 ## 2026-12-27
 
 ### Install and select the native Full SDK (P2-01)
