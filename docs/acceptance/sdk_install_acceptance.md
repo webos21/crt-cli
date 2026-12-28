@@ -122,9 +122,65 @@ Reproduce with `tools/replay_full_apps_macos.py --cli <staged-cli>
 --manifest-sha256 <P2-01-manifest-sha256> --output <new-results-directory>`.
 Local evidence: CRT `out/sdk-02-4d-macos/p2-02-apps-final/` (per-command
 JSON/stderr and summary) and `p2-02-dev-control/`. This supersedes the
-preflight app failures above. Native Linux/Windows replay, forced
-interruption/recovery and owned-worker teardown under cancellation
-are not qualified by this macOS run; P2-02 remains open.
+preflight app failures above. Forced interruption/recovery was not part of
+the macOS run; the hosted replay below records that coverage separately.
+
+## Full SDK native application and recovery replay (P2-02 closeout)
+
+The unpublished SDK-02.4a archive and extracted content pins were retained:
+CRT run `51918060321` for Linux x64/arm64 and `51898035498` for Windows
+x64/arm64. The producer's SDK-02.4c collector attached portable toolchain
+and install metadata without repacking the archives. The native CLI
+executables were the tested stage-2 artifacts from
+[PR #99 CI](https://github.com/webos21/crt-cli/actions/runs/52191300191)
+(PR head `22e5540`, CI checkout `1bca6b8`, merged as `e64d1f9`).
+
+| Host | CLI executable SHA-256 | Portable toolchain SHA-256 |
+| --- | --- | --- |
+| Linux x64 | `fb99c236aeb7408b8f9a26fd41570575004cd35e5194b0970ee4c054d8415708` | `bf8dca067b66afcefb11449bb0e9664d0cde649b9b1b62d80ae51b6aff463f13` |
+| Linux arm64 | `c326c6026c5f388a661838775375e33ddaffda5825e36421f925734493d8103f` | `9fffb4a461677d62abab1963e145bada8d86d40aaf5281003a3ef97b05a06500` |
+| Windows x64 | `8199eda208134c2cbe1085e382802e4ce334e223be9774b50bea4dcdf25ab993` | `ee2a9ff03e1f059a64a5a4684982a3d2063e14e584aa4680f74afa8cae1cac57` |
+| Windows arm64 | `74d5f59c2146eb85b3dcbcab4f99af27642c227c33ac149c878fe8b8c1906e18` | `c1b36d5e57fa1cc41693e4f93cc4928b0fc07ac6e1a74b6ec339250147a6849a` |
+
+[Native run 52197406339](https://github.com/webos21/crt-cli/actions/runs/52197406339)
+passed ten app/linkage cases and two forced recovery cases per Linux host.
+Both Windows hosts passed eight app/linkage cases and both recovery cases.
+The Windows Web C API and WebView built, but the harness incorrectly
+compared a mixed-separator directory string to a normalized one and
+stopped before execution. The test-only
+[Windows follow-up 52208199850](https://github.com/webos21/crt-cli/actions/runs/52208199850)
+compared paths with `PureWindowsPath` and ran just those two Web cases on
+each Windows host. The CLI, SDK archive, extracted content, portable
+contract and local release manifest digests matched the first run.
+
+- **Apps (10/10 per host):** GFX software-frame submission, Media WAV
+  decode, Skia CPU raster and core UI rendering each passed with static
+  and shared linkage. Shared Web C API passed its version probe; the
+  separate-process WebView passed HTML load, JavaScript and pixel checks
+  through both `test` and `run -- --smoke`. The Windows receipts confirmed
+  that only the direct Web C API adds the private DLL directory to the
+  application's startup PATH. All positive cases passed project Doctor
+  and warm rebuild with zero executed actions and an unchanged lock.
+- **Recovery (2/2 per host):** forcibly stopping installation during
+  extraction published no SDK. `sdk recover` removed the dead transaction
+  and a fresh install verified. Forcibly stopping the CLI during build
+  left an unkeyed partial object; retry recompiled and relinked, ran the
+  recovered program, and kept the lock. The test supervisor terminated the
+  parked compiler; this is not evidence of automatic worker cleanup after
+  an uncatchable CLI kill.
+
+These hosted commands used a fresh SDK store, explicit native tools and
+app builds from the installed SDK only. Python orchestrated outside the
+CLI app builds. The hosted runners did not repeat the macOS source-hiding
+and network-denial controls. The macOS normal Web worker shutdown and the
+Dev 0.6.0 control are recorded above.
+
+Reproduction entry point:
+[`tools/replay_full_candidate_native.py`](https://github.com/webos21/crt-cli/blob/c7a35e23882af68fabd259669c50b483a4936cc6/tools/replay_full_candidate_native.py)
+(`prepare`, then `replay`; use `--windows-web-only` for the Windows follow-up).
+Local receipts are under CRT `out/p2-02-native-reports-52197406339/` and
+`out/p2-02-native-reports-52208199850/`. This closes P2-02's unpublished
+candidate workflow, not signed SDK/CLI qualification or publication (P2-03/04).
 
 ## Linux/x86_64 isolated replay (2026-11-03)
 

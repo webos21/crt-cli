@@ -67,15 +67,16 @@ give the same reviewed candidate and editor contract to VF06 for early replay.
   existing locks. Reject unsupported hosts, incompatible profiles, and missing,
   mismatched or tampered release inputs. This is the Full scope of D2-01 and D5-03.
   [macOS candidate replay](docs/acceptance/sdk_install_acceptance.md#full-sdk-installation-and-selection-macosarm64-p2-01).
-- [ ] **P2-02** Prove the installed-SDK workflow: native new/configure/build/test/run,
+- [x] **P2-02** Prove the installed-SDK workflow: native new/configure/build/test/run,
   Doctor, warm reuse and locked/offline rebuild, without producer sources or
   build paths and without requiring Python, shell or CMake. Exercise the C/C++
   and upper-runtime fixtures, including UI/Web launch and the declared runtime
   assets and workers. Verify interrupted installation/build recovery and owned
   process cleanup, and keep the Dev workflow passing. This is the Full release
   scope of D5-01 through D5-03 and D6-01/02.
-  [macOS component/WebView and Dev replay](docs/acceptance/sdk_install_acceptance.md#component-and-web-runtime-replay)
-  passed; native Linux/Windows and interruption/owned-cleanup coverage remain.
+  [Candidate closeout evidence](docs/acceptance/sdk_install_acceptance.md#full-sdk-native-application-and-recovery-replay-p2-02-closeout):
+  macOS app and Dev controls passed; Linux/Windows x64/arm64 passed apps
+  and forced install/build recovery. Signed-release replay remains P2-03.
 - [ ] **P2-03** After CRT publishes, pin the exact signed Full SDK release and
   verify the CLI candidate against it on Linux x64/arm64, macOS arm64 and
   Windows x64/arm64. Record SDK, toolchain and candidate identities in

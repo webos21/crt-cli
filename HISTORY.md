@@ -13,6 +13,16 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-28
 
+### Close the Full SDK candidate application and recovery replay (P2-02)
+
+The unchanged Linux and Windows x64/arm64 Full candidates passed ten app
+cases and two forced recovery cases per host across runs `52197406339`
+and `52208199850`. The Windows follow-up fixed the harness path comparison
+only and verified both Web C API and actual WebView execution with the same
+bytes. Together with the macOS app and Dev controls this closes P2-02;
+signed SDK/CLI qualification remains open.
+[Receipts and limits](docs/acceptance/sdk_install_acceptance.md#full-sdk-native-application-and-recovery-replay-p2-02-closeout).
+
 ### Consume Full SDK components and launch packaged WebView (P2-02)
 
 The native project driver consumes component compile/link policy, and Web
