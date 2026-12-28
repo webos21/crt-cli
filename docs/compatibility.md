@@ -16,8 +16,9 @@ pins nor closes hosted jobs, Windows/arm64 D1 (31/32), or private-DLL qualificat
 A local CLI candidate based on `77fa13bc` installs and selects the unpublished
 CRT SDK-02.4c Full candidate while retaining the public Dev 0.6.0 path.
 [Exact artifacts and macOS replay](acceptance/sdk_install_acceptance.md#full-sdk-installation-and-selection-macosarm64-p2-01).
-This combination is not a published CLI or SDK pin; upper-runtime applications
-and the remaining hosts still need qualification.
+The P2-02 CLI also passed [upper-runtime application and WebView replay](acceptance/sdk_install_acceptance.md#component-and-web-runtime-replay)
+on the same SDK bytes, with the Dev 0.6.0 control unchanged. Those are local
+macOS results, not published CLI or SDK pins or qualification on other hosts.
 
 ## CLI 0.6.0 release artifacts with the public Dev SDK 0.6.0 on five hosts (2026-12-13)
 

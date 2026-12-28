@@ -47,6 +47,85 @@ and `p2-01-https-final/`. This is a macOS P2-01 candidate replay, not
 public adoption, a five-host qualification, or confirmation that the CLI
 yet consumes the upper-runtime policies under P2-02.
 
+## Full SDK application preflight, macOS/arm64 (P2-02)
+
+Reused the exact CLI executable and unpublished SDK inputs from P2-01 on
+macOS 27.2.1 with Xcode 27.3. The CLI app-building sources match the merged
+CLI `00a9dec` (`#98`); the SDK producer was `109c8249`. Seatbelt hid both
+checkouts, denied networking, and blocked undeclared interpreters/build tools.
+The CLI installed the pinned Full SDK into a private store. Each test
+project selected it by content digest and declared the native Xcode tools
+explicitly (Clang, Clang++, Darwin ld and ar). No SDK compiler wrapper or
+hand-written linker flags were added to the CLI projects.
+
+| Application | Shared CRT linkage | Static CRT linkage |
+| --- | --- | --- |
+| GFX software frame | Created a hidden native window and submitted a software frame | Link failed on CoreGraphics and Objective-C symbols |
+| Media WAV demux/decode | Decoded an 8 kHz mono WAV with the packaged runtime | Link failed on FFmpeg symbols |
+| Core UI | Pixel, widget and 40-cycle lifecycle checks passed | Same checks passed |
+| Skia CPU raster | Link failed on `SkSurfaces::Raster` and other Skia symbols | Same failure |
+| Web C API | Loaded `libcrtweb` and checked its API version; no worker exercised | Not applicable; shared-only API |
+| Packaged WebView example | Build rejected `crtui_skia` because the flat library map has no shared variant | Not attempted |
+
+All five passing application/linkage cases completed
+`new --sdk-profile full`, explicit `configure --sdk <content-sha256>`,
+`build`, `test`, `run`, project Doctor (binding check), and an offline warm
+build with zero executed actions and a byte-identical lock. The UI check
+is a renderer smoke, not an interactive window acceptance run.
+
+The [CRT producer replay](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#full-portable-toolchain-contract-sdk-024b)
+used the same SDK bytes and exercised Skia and WebView directly from the
+portable contract. The CLI currently resolves only `libraries` entries,
+so it misses the ordered link inputs, system arguments, compiler options
+and driver policies under `full.components`. In particular, the SDK
+explicitly supports linking the static UI Skia companion into a shared
+CRT application; treating that companion as a requested dylib is incorrect.
+Consume that component contract and apply `full.web_runtime` to worker,
+font and resource resolution before repeating the native WebView launch.
+This preflight did not exercise interruption/recovery, owned-worker cleanup
+or a new Dev replay; it does not close P2-02.
+
+Local logs and receipts: CRT `out/sdk-02-4d-macos/p2-02-preflight/` and the
+corrected GFX replay under `p2-02-gfx/`. The latter supersedes the first
+GFX attempt, which had a syntax error in the temporary fixture.
+
+### Component and Web runtime replay
+
+The CLI now resolves Full component closures and the packaged Web runtime
+policy. The same macOS arm64 host and unpublished SDK inputs above passed
+all ten application/linkage cases with the updated CLI (local executable
+SHA-256 `eeeb3a414aca4cc35613c540ad718d420122f0b94b43bec9e998417ed786364a`):
+
+- GFX software frame, Media WAV decode, Skia CPU raster and core UI renderer:
+  all four passed with both static and shared CRT linkage.
+- Shared Web C API: version probe passed. Static selection was refused
+  at configure, before linking.
+- Shared WebView: the packaged browser example built with the static UI
+  Skia companion and shared CRT/GFX dependencies. Both CLI `test` and
+  `run -- --smoke` reported `load=pass pixels=pass script=pass` using
+  the installed host, worker layout and fontconfig. No worker from the
+  replay's SDK path remained after exit.
+
+The passing cases reused their warm build with zero executed actions and
+unchanged locks; project Doctor validated the binding. The Seatbelt
+replay hid producer/CLI source and build trees, denied undeclared
+interpreters/build tools, and allowed Unix-socket IPC for WebView only,
+not IP traffic. The Python harness orchestrates these checks outside the
+restricted consumer process. It supplies only the test source and WAV,
+not headers, libraries, worker paths or linker flags. Non-Web app-run
+environments had no Web variables. Separately, the P2-01 native replay
+passed 23/23 with the updated CLI, retaining the public Dev 0.6.0 default,
+byte-identical Dev project lock, and zero-action Dev warm rebuild.
+
+Reproduce with `tools/replay_full_apps_macos.py --cli <staged-cli>
+--full-release <sdk-02.4c-assets> --crt-source <crt-checkout>
+--manifest-sha256 <P2-01-manifest-sha256> --output <new-results-directory>`.
+Local evidence: CRT `out/sdk-02-4d-macos/p2-02-apps-final/` (per-command
+JSON/stderr and summary) and `p2-02-dev-control/`. This supersedes the
+preflight app failures above. Native Linux/Windows replay, forced
+interruption/recovery and owned-worker teardown under cancellation
+are not qualified by this macOS run; P2-02 remains open.
+
 ## Linux/x86_64 isolated replay (2026-11-03)
 
 `tools/replay_sdk_install_linux.py` runs every CLI call in bubblewrap: user/ipc/uts/net namespaces (no network), read-only

@@ -84,6 +84,17 @@ C++ link requirements. SDK library names use `sdk_libraries`; optional
 defaulting to target runtime linkage. Static archives do not embed dependency
 libraries: executable/shared consumers resolve their transitive dependencies.
 
+With an explicitly selected Full SDK, a `sdk_libraries` name in
+`full.components` uses that component's policy instead of the flat artifact
+lookup. Its `compile_cxx` options apply only to that target's C++ sources.
+At the final link, the component selects the driver as needed and supplies
+ordered `link_argv` at `@LIBRARIES@` and `system_link_argv` after the base
+command. A component must provide the final CRT linkage; an explicit
+`sdk_library_linkage` override may not switch it to a different CRT domain.
+For example, `["crtui_skia", "crtweb_view"]` supports a shared CRT target
+even though the UI Skia companion is an archive. The component policy does
+not change Dev or ordinary flat SDK library resolution.
+
 Shared SDK/port selections, including an explicit `sdk_library_linkage: "shared"`
 on a transitive static-library dependency, require the final executable's
 `runtime_linkage: "shared"`. The complete closure is checked before configure
@@ -631,7 +642,24 @@ Human output is the diagnostic JSON, not a shell script to evaluate.
 | --- | --- | --- |
 | `control` | None; `--project` is rejected | Fixed PATH `/nonexistent`, locale `C`, bounded inheritance |
 | `app-build` | Configured local project, verified SDK/provider/tools | Control values plus `CRT_SPAWN_NATIVE_WINDOWS=1` for Windows vendor tools; compiler roles use absolute executable paths |
-| `app-run` | Same verified project binding | Control values; Windows PATH contains only the selected SDK's `bin` and `lib` runtime directories |
+| `app-run` | Same verified project binding | Control values and the selected SDK's runtime lookup policy |
+
+`env --profile app-run --target <name>` selects the environment of one
+executable (default: the first application). `run -- <args>` forwards
+arguments without interpreting them as CLI options. For Full applications
+using `crtweb` or `crtweb_view`, `run` and `test` bind
+`CRTWEB_HOST`, `CRTWEB_PROCESS_DIR`, `FONTCONFIG_FILE`,
+`CRTWEB_FONT_DIR`, and `CRTWEB_PRIVATE_LIB_DIR` from the selected installed
+SDK. Use `CRTWEB_HOST` in `WebView::launch`. The C API can use its normal
+process-directory setting or the declared environment. None of these paths
+come from the caller's environment, and unrelated targets do not get them.
+
+On Windows the direct Web C API needs its declared `dll_search` in the
+app child's PATH before PE loads the public DLL. For the out-of-process
+WebView, the CLI exposes the validated `CRTWEB_WORKER_DLL_SEARCH` list for
+the application's worker launcher instead of exposing private Web DLLs to
+the application loader. The packaged browser sample sets its worker PATH
+from the installed host location. No global library search path is changed.
 
 `fixed` contains computed variable values; `inherited_names` lists only present
 names from `HOME`, `USERPROFILE`, `TMPDIR`, `SystemRoot`. Inherited values are
@@ -649,7 +677,7 @@ and canonical project path. Only `app-build` lists compiler executable roles.
 Validation reuses `Toolchain::load`, including SDK inventory, provider and tool
 digests and the native compiler resource-directory query; it requires installed
 development inputs even for the `app-run` diagnostic. It does not inspect a
-packaged application's runtime closure. Runtime-only package acceptance remains
+packaged application's mapped library closure. Runtime-only package acceptance remains
 separate. No SDK acquisition, tool discovery or host-tools identity is invented.
 
 The independent `port-build` profile and non-interactive `shell` are described
