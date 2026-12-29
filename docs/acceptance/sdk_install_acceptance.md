@@ -242,6 +242,30 @@ test receipts are in `out/wayland-app-run-linux-x64/results/`; editor
 receipts are in the editor checkout's
 `out/vf06-full-060-2-wayland-linux-x64/results/`.
 
+### Hosted public Full SDK replay
+
+The [Full SDK pins](../../.github/ci/full-sdk-pins.json) identify the signed
+0.6.0 serial-2 release, archive, manifest, toolchain, and installed content
+for each of the five native hosts at [CRT producer publication](https://github.com/webos21/crt/blob/fcbb95d51f0a5e5e2b24ea6d3e16eb94fd9c8a90/docs/acceptance/release_qualification.md#full-sdk-060-serial-2-public-releases).
+The replay uses per-host stage-2 executable digests from the successful
+[main CI run 52470418407](https://github.com/webos21/crt-cli/actions/runs/52470418407)
+at `1da44fd3c902779d9c728f3dd70c01d4f34d1632`.
+
+[Replay public Full SDK](../../.github/workflows/replay-full-sdk.yml) runs
+Linux arm64, macOS arm64, Windows x64 and Windows arm64. Each job verifies
+the public manifest and toolchain signatures and runs the pinned CLI's
+HTTPS acquire with the archive signature. It checks same-version Dev/Full
+selection, project Doctor, warm build and unchanged locks, then verifies
+the installed SDKs again. The UI renderer and shipped WebView smoke check
+pixels and the native Web worker path on hosted runners. The Linux x64
+desktop replay above covers visible-window presentation and editor tasks.
+
+The per-host `full-sdk-replay-<host>` artifact contains the exact input
+identities, native tool versions, CLI results and per-command logs. A local
+replay uses `python3 tools/ci_full_sdk_replay.py --host <host> --work
+<new-directory>` with `--llvm-bin` on Linux or Windows. It requires access
+to the retained CI artifact for the pinned executable.
+
 ## Linux/x86_64 isolated replay (2026-11-03)
 
 `tools/replay_sdk_install_linux.py` runs every CLI call in bubblewrap: user/ipc/uts/net namespaces (no network), read-only
@@ -2957,3 +2981,32 @@ follow-up from CLI `76a0f1a` / CRT `cb3e0145` is merged above: it uses the
 same producer source/run but different per-host SDK bytes and a freshly built
 Mac CLI. Its earlier physical-x64 pending statement is superseded by this
 section, without relabeling Mac execution as a Windows test.
+
+## Public Full SDK 0.6.0 serial 2 on five native hosts (P2-03)
+
+The [replay workflow](../../.github/workflows/replay-full-sdk.yml) acquired the
+signed public serial 2 of each host from an empty store, verified the pins in
+[`full-sdk-pins.json`](../../.github/ci/full-sdk-pins.json), kept Dev and Full
+side by side, and configured, built, tested and ran the Dev, UI and Web
+applications. All five hosts used one CLI candidate: commit
+`1da44fd3c902779d9c728f3dd70c01d4f34d1632`, artifacts of
+[CI 52470418407](https://github.com/webos21/crt-cli/actions/runs/52470418407).
+
+| Host | Passing run |
+| --- | --- |
+| Linux x64, Linux arm64, Windows x64, Windows arm64 | [52481233856](https://github.com/webos21/crt-cli/actions/runs/52481233856) |
+| macOS arm64 | [52478030391](https://github.com/webos21/crt-cli/actions/runs/52478030391) |
+
+The macOS job of 52481233856 was cancelled because no hosted runner picked it
+up. The two runs differ only by the added Linux x64 matrix row.
+
+Both Windows hosts first failed `web-test` with exit 1 and no output
+([52476369719](https://github.com/webos21/crt-cli/actions/runs/52476369719)). `web-env` showed that `SystemRoot` was not
+forwarded: the harness copies `os.environ`, which upper-cases names on Windows,
+and CRT `getenv` is case-sensitive. The harness now passes `SystemRoot` with
+that spelling, after which both hosts passed. The CLI itself is unchanged, so a
+parent that hands it `SYSTEMROOT` still gets the same failure (P2-04).
+
+Not covered: these are hosted runners without a desktop session, so Web launch
+is the `--smoke` path; interrupted install/build recovery was not repeated
+(P2-02 covers it); no new CLI was packaged or published.

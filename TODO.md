@@ -77,7 +77,7 @@ give the same reviewed candidate and editor contract to VF06 for early replay.
   [Candidate closeout evidence](docs/acceptance/sdk_install_acceptance.md#full-sdk-native-application-and-recovery-replay-p2-02-closeout):
   macOS app and Dev controls passed; Linux/Windows x64/arm64 passed apps
   and forced install/build recovery. Signed-release replay remains P2-03.
-- [ ] **P2-03** After CRT publishes, pin the exact signed Full SDK release and
+- [x] **P2-03** After CRT publishes, pin the exact signed Full SDK release and
   verify the CLI candidate against it on Linux x64/arm64, macOS arm64 and
   Windows x64/arm64. Record SDK, toolchain and candidate identities in
   [compatibility](docs/compatibility.md) (Full scope of D7-02). Existing public
@@ -86,11 +86,14 @@ give the same reviewed candidate and editor contract to VF06 for early replay.
   passed signed installation, selection and locks. The
   [Wayland follow-up](docs/acceptance/sdk_install_acceptance.md#linux-wayland-app-run-follow-up)
   passed normal UI/Web launch with the locally built CLI.
+  [Five-host replay](docs/acceptance/sdk_install_acceptance.md#public-full-sdk-060-serial-2-on-five-native-hosts-p2-03)
+  passed with one CLI candidate.
 
 - [ ] **P2-04** Package, qualify, sign and publish a new Full-capable CLI on the
   five native hosts. Verify the publicly downloaded executables against the
   exact signed SDKs, preserve the Dev path and prior release bytes, and hand
-  the verified public combination to VF06.
+  the verified public combination to VF06. On Windows, forward `SystemRoot` to
+  children whatever its case in the CLI's environment (see the P2-03 replay).
 
 ## Planned
 

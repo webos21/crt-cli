@@ -139,6 +139,8 @@ def write_sdk_source(path, pem, sdk, *, publisher=None):
         'sdk': {'version': sdk['version'], 'content_sha256': sdk['content_sha256'], 'contract_sha256': sdk['contract_sha256']},
         'redirect_policy': 'github-release', 'timeout_seconds': 300,
     }
+    if 'profile' in sdk:
+        source['sdk']['profile'] = sdk['profile']
     if publisher is not None:
         signature = sdk.get('signature')
         publisher_signature.check_signature_pin('SDK archive', signature)
