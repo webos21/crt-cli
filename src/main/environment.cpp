@@ -1,14 +1,27 @@
 #include <crtcli/environment.h>
 #include <crt/platform.h>
 #include <cstdlib>
+#include <cstring>
+#include <strings.h>
+#include <unistd.h>
 namespace crtcli {
 namespace {
 void inherit(ChildEnvironment& environment, const char* name) {
-    if (const char* value = std::getenv(name)) {
+    const char* value = std::getenv(name);
+    if (!value && std::string(crt_get_platform_info()->os) == "windows") value = find_environment(environ, name, true);
+    if (value) {
         environment.values.push_back(std::string(name) + "=" + value);
         environment.inherited_names.push_back(name);
     }
 }
+}
+
+const char* find_environment(const char* const* entries, const char* name, bool ignore_case) {
+    const std::size_t length = std::strlen(name);
+    for (; entries && *entries; ++entries)
+        if ((ignore_case ? strncasecmp(*entries, name, length) : std::strncmp(*entries, name, length)) == 0 &&
+            (*entries)[length] == '=') return *entries + length + 1;
+    return nullptr;
 }
 
 ChildEnvironment child_environment(bool host_tool, const std::vector<std::string>& runtime_path) {

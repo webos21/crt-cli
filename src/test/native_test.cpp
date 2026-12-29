@@ -345,6 +345,10 @@ int main(int argc, char** argv) {
         check(environment.at("environment_format") == 0 && environment.at("fixed") == child_environment().fixed &&
               environment.at("inherited_names") == child_environment().inherited_names && !environment.contains("selection"), "SDK-free control diagnostic parity");
         check(environment.dump().find("ambient-value-for-") == std::string::npos, "diagnostic does not expose ambient values");
+        const char* const spelled[] = {"SYSTEMROOT_EXTRA=no", "SYSTEMROOT=C:\\Windows", nullptr};
+        check(!find_environment(spelled, "SystemRoot", false), "exact environment names keep their case");
+        const char* found = find_environment(spelled, "SystemRoot", true);
+        check(found && std::string(found) == "C:\\Windows", "Windows environment names ignore case");
         auto app = app_run_environment({});
         auto app_child = execute_child({fs::canonical(argv[0]).string(), "--environment-probe"}, app, {}, 30, false);
         auto app_values = Json::parse(app_child.output);
