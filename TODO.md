@@ -82,6 +82,11 @@ give the same reviewed candidate and editor contract to VF06 for early replay.
   Windows x64/arm64. Record SDK, toolchain and candidate identities in
   [compatibility](docs/compatibility.md) (Full scope of D7-02). Existing public
   CLI 0.6.0 does not gain Full support from this pin change.
+  [Linux x64 replay](docs/acceptance/sdk_install_acceptance.md#public-full-sdk-060-serial-2-on-linux-x64-p2-03)
+  passed signed installation, selection and locks. The
+  [Wayland follow-up](docs/acceptance/sdk_install_acceptance.md#linux-wayland-app-run-follow-up)
+  passed normal UI/Web launch with the locally built CLI.
+
 - [ ] **P2-04** Package, qualify, sign and publish a new Full-capable CLI on the
   five native hosts. Verify the publicly downloaded executables against the
   exact signed SDKs, preserve the Dev path and prior release bytes, and hand

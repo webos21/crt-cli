@@ -182,6 +182,66 @@ Local receipts are under CRT `out/p2-02-native-reports-52197406339/` and
 `out/p2-02-native-reports-52208199850/`. This closes P2-02's unpublished
 candidate workflow, not signed SDK/CLI qualification or publication (P2-03/04).
 
+## Public Full SDK 0.6.0 serial 2 on Linux x64 (P2-03)
+
+On 2026-12-29, Ubuntu 26.04.1 LTS x86_64 (glibc 2.43) used Ubuntu LLVM
+21.1.8 and the reviewed Linux x64 stage-2 CLI candidate from
+[CI 52191300191](https://github.com/webos21/crt-cli/actions/runs/52191300191).
+The CLI build commit was `1bca6b8cf05994039431fad5ea5d3f55ec78e366` and
+its executable SHA-256 was `fb99c236aeb7408b8f9a26fd41570575004cd35e5194b0970ee4c054d8415708`.
+
+| Input | Verified SHA-256 |
+| --- | --- |
+| [Public Full SDK serial 2](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bfull.linux.x64.2) release manifest | `985f85cc7d5cfb4e383661dd644a15f33176c2dbf9cb597d4d0cfd829dca3b63` |
+| Full SDK archive | `9584ffd318b17b26730ff63bdd42f967b087ec2890280bbfeaa884e0811ac042` |
+| Installed Full SDK content | `5e6b230d7347e1dfe8a8bf82cc085338baa1ac4e13be67fa4acf929cfcb4a304` |
+| Full portable toolchain | `1e166f635d4ddfead7f3893121323fcff941425fd09595dd19bcf94f9fadbbb4` |
+
+Explicit HTTPS `sdk acquire` installed the release from an empty private store.
+It reported `signature_verified` for the archive and zero downloads on exact
+reuse. Independent verification checked the publisher signatures on the
+manifest, archive and toolchain. Same-version signed Dev and Full SDKs listed
+together and passed `sdk verify` before and after the editor replay. Default
+selection picked Dev. A Full project rejected the Dev SDK with its unresolved
+lock intact. Explicit Full selection and editor first build recorded native
+target, profile, content and toolchain identities. Warm builds reused every
+action and preserved the resolved Full and Dev locks.
+
+**Original candidate result.** The hosted CLI app-run environment dropped
+`XDG_RUNTIME_DIR` and `WAYLAND_DISPLAY`. Both visible apps built through
+installed VSIX 0.5.0 and then exited 1 without a window. The same binaries
+exited 0 with those two variables added to the CLI-reported environment.
+Test-only fixtures supplied those variables explicitly for subsequent editor
+runs. Local receipts and the baseline controls are under the editor
+checkout's `out/vf06-full-060-2-linux-x64/results/`.
+
+### Linux Wayland app-run follow-up
+
+The local CLI built from `057ca3cce04e46dd4656750da17b6df558a67a6d` with the
+Wayland environment change used signed Dev SDK 0.6.0 and Ubuntu LLVM
+21.1.8. The executable SHA-256 is
+`b6b0f170c6a3224ddd5c224ce86c5611086a09c5cbe14f4f88ef477949e6127d`.
+It acquired the same public Full SDK serial 2 from the exact pinned HTTPS
+inputs in a fresh private store and reported `signature_verified`.
+
+Linux application and test processes inherit `XDG_RUNTIME_DIR` and
+`WAYLAND_DISPLAY` when present. Environment checks covered the installed
+Full UI and Web projects, the Dev project, the absent-variable case, and
+the control and app-build profiles. Inherited values stay out of the
+diagnostic result. Web host, worker and font paths still come from the
+selected SDK contract. The Linux native suite passed 1,057 checks and
+the Editor API suite passed 389 checks.
+
+Using the installed signed VSIX 0.5.0 with VS Code 1.151.1, the source-built
+CLI passed visible UI and Web Build, Test and Run. The fixture sources
+contained no Wayland variable assignments. Both projects passed terminal
+Ctrl-C and Stop Task, then relaunched with unchanged project locks.
+The Linux x64 desktop result applies to this local CLI build. P2-03 replay
+on the other hosts and P2-04 publication remain open. Local CLI build and
+test receipts are in `out/wayland-app-run-linux-x64/results/`; editor
+receipts are in the editor checkout's
+`out/vf06-full-060-2-wayland-linux-x64/results/`.
+
 ## Linux/x86_64 isolated replay (2026-11-03)
 
 `tools/replay_sdk_install_linux.py` runs every CLI call in bubblewrap: user/ipc/uts/net namespaces (no network), read-only

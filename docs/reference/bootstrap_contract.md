@@ -642,7 +642,7 @@ Human output is the diagnostic JSON, not a shell script to evaluate.
 | --- | --- | --- |
 | `control` | None; `--project` is rejected | Fixed PATH `/nonexistent`, locale `C`, bounded inheritance |
 | `app-build` | Configured local project, verified SDK/provider/tools | Control values plus `CRT_SPAWN_NATIVE_WINDOWS=1` for Windows vendor tools; compiler roles use absolute executable paths |
-| `app-run` | Same verified project binding | Control values and the selected SDK's runtime lookup policy |
+| `app-run` | Same verified project binding | Control values, Linux Wayland session variables when present, and the selected SDK's runtime lookup policy |
 
 `env --profile app-run --target <name>` selects the environment of one
 executable (default: the first application). `run -- <args>` forwards
@@ -661,9 +661,12 @@ the application's worker launcher instead of exposing private Web DLLs to
 the application loader. The packaged browser sample sets its worker PATH
 from the installed host location. No global library search path is changed.
 
-`fixed` contains computed variable values; `inherited_names` lists only present
-names from `HOME`, `USERPROFILE`, `TMPDIR`, `SystemRoot`. Inherited values are
-never printed. Other ambient variables, including PATH, compiler/loader inputs
+`fixed` contains computed variable values. `inherited_names` lists present
+names from `HOME`, `USERPROFILE`, `TMPDIR`, and `SystemRoot`. Linux `app-run`
+also inherits `XDG_RUNTIME_DIR` and `WAYLAND_DISPLAY` when present, for both
+`run` and executed test targets. These two variables let the application
+connect to the caller's Wayland session. Diagnostics display inherited names
+only. Other ambient variables, including PATH, compiler/loader inputs
 and credentials, are excluded from children. `control` describes helper-child
 construction, not the environment of the already-running CLI. This filtering
 is not an OS sandbox; inherited home paths can still affect tool behavior. The list is what the CLI passes: the operating system may add its own

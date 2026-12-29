@@ -2,6 +2,15 @@
 #include <crt/platform.h>
 #include <cstdlib>
 namespace crtcli {
+namespace {
+void inherit(ChildEnvironment& environment, const char* name) {
+    if (const char* value = std::getenv(name)) {
+        environment.values.push_back(std::string(name) + "=" + value);
+        environment.inherited_names.push_back(name);
+    }
+}
+}
+
 ChildEnvironment child_environment(bool host_tool, const std::vector<std::string>& runtime_path) {
     const bool windows = std::string(crt_get_platform_info()->os) == "windows";
     std::string search = "/nonexistent";
@@ -18,11 +27,15 @@ ChildEnvironment child_environment(bool host_tool, const std::vector<std::string
     if (host_tool && windows) result.fixed["CRT_SPAWN_NATIVE_WINDOWS"] = "1";
     for (auto it = result.fixed.begin(); it != result.fixed.end(); ++it)
         result.values.push_back(it.key() + "=" + it.value().get<std::string>());
-    for (const auto& key : {"HOME", "USERPROFILE", "TMPDIR", "SystemRoot"}) {
-        if (const char* value = std::getenv(key)) {
-            result.values.push_back(std::string(key) + "=" + value);
-            result.inherited_names.push_back(key);
-        }
+    for (const auto& key : {"HOME", "USERPROFILE", "TMPDIR", "SystemRoot"}) inherit(result, key);
+    return result;
+}
+
+ChildEnvironment app_run_environment(const std::vector<std::string>& runtime_path) {
+    auto result = child_environment(false, runtime_path);
+    if (std::string(crt_get_platform_info()->os) == "linux") {
+        inherit(result, "XDG_RUNTIME_DIR");
+        inherit(result, "WAYLAND_DISPLAY");
     }
     return result;
 }

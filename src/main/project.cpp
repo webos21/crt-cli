@@ -292,12 +292,12 @@ struct Builder {
     }
 
     ChildEnvironment app_environment(const std::string& name, const std::vector<std::string>& paths) const {
-        if (!toolchain.contract.contains("full")) return child_environment(false, paths);
+        if (!toolchain.contract.contains("full")) return app_run_environment(paths);
         std::set<std::string> closure, libraries;
         std::vector<PortUse> ports;
         collect(name, closure, libraries, ports);
         const bool direct = libraries.count("crtweb"), view = libraries.count("crtweb_view");
-        if (!direct && !view) return child_environment(false, paths);
+        if (!direct && !view) return app_run_environment(paths);
         const auto& runtime = toolchain.contract.at("full").at("web_runtime");
         const auto directory = full_path(toolchain, runtime.at("process_directory"), true);
         const auto private_dir = full_path(toolchain, runtime.at("private_library_directory"), true);
@@ -319,7 +319,7 @@ struct Builder {
         }
         for (const auto& path : paths)
             if (std::find(search.begin(), search.end(), path) == search.end()) search.push_back(path);
-        auto environment = child_environment(false, search);
+        auto environment = app_run_environment(search);
         auto set = [&](const std::string& key, const std::string& value) {
             environment.fixed[key] = value;
             environment.values.push_back(key + "=" + value);
@@ -723,7 +723,7 @@ Reply environment_report(const std::vector<std::string>& args) {
                                                          {"linker", toolchain.linker.string()}, {"ar", toolchain.archiver.string()}};
         else {
             const std::vector<std::string> runtime{(toolchain.sdk / "bin").string(), (toolchain.sdk / "lib").string()};
-            environment = child_environment(false, runtime);
+            environment = app_run_environment(runtime);
             if (toolchain.contract.contains("full") || options.count("--target")) {
                 Builder builder(root, manifest, toolchain);
                 auto list = manifest.contains("targets") ? manifest.at("targets") : Json::array({manifest.at("application")});
