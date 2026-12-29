@@ -45,7 +45,7 @@ WINDOWS_MACHINES = {
     'win-arm64': ('IMAGE_FILE_MACHINE_ARM64 (0xAA64)', '0xAA64', 'ARM64'),
 }
 PREVIEW_VERSION = '0.1.0-dev'
-PRODUCTION_VERSION = '0.6.0'
+PRODUCTION_VERSION = '0.7.0'
 WINDOWS_REPLAY_GROUPS = ['shell', 'run', 'build', 'port', 'unsupported', 'console']
 WINDOWS_REPLAY_CASES = 42
 HOST_NAMES = {'linux-x64': 'Linux x86_64', 'linux-arm64': 'Linux aarch64',

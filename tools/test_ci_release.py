@@ -64,7 +64,7 @@ class StageReceiptTest(unittest.TestCase):
         receipt['port'] = result
         self.args.verification.write_text(json.dumps(receipt), encoding='utf-8')
         command_stage(self.args)
-        self.assertEqual(stage.call_args.args[1], 'v0.6.0+linux.x64')
+        self.assertEqual(stage.call_args.args[1], 'v0.7.0+linux.x64')
         self.assertEqual(stage.call_args.args[5], [self.archive, self.sums])
         self.assertIs(stage.call_args.kwargs['prerelease'], False)
 
@@ -248,11 +248,11 @@ class WindowsImageIdentityTest(unittest.TestCase):
 class NamesTest(unittest.TestCase):
     def test_production_uses_a_host_tag_and_stable_machine_archive(self):
         linux = names('linux-x64', None, 1, production=True)
-        self.assertEqual(linux['tag'], 'v0.6.0+linux.x64')
-        self.assertEqual(linux['archive'], 'crt-cli-0.6.0-linux-x86_64.tar.xz')
+        self.assertEqual(linux['tag'], 'v0.7.0+linux.x64')
+        self.assertEqual(linux['archive'], 'crt-cli-0.7.0-linux-x86_64.tar.xz')
         windows = names('win-arm64', '', 2, production=True)
-        self.assertEqual(windows['tag'], 'v0.6.0+windows.arm64.2')
-        self.assertEqual(windows['archive'], 'crt-cli-0.6.0-windows-aarch64.tar.xz')
+        self.assertEqual(windows['tag'], 'v0.7.0+windows.arm64.2')
+        self.assertEqual(windows['archive'], 'crt-cli-0.7.0-windows-aarch64.tar.xz')
 
     def test_production_rejects_a_preview_date(self):
         with self.assertRaisesRegex(ReleaseError, 'do not take a Preview date'):
