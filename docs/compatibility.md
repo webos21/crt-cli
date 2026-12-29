@@ -23,6 +23,16 @@ also passed native application and forced recovery checks. These are
 unpublished candidate combinations. P2-03 will pin and qualify exact signed
 release assets separately.
 
+## Public Full SDK serial 2 with the Linux x64 CLI candidate (P2-03)
+
+The [Linux x64 replay](acceptance/sdk_install_acceptance.md#public-full-sdk-060-serial-2-on-linux-x64-p2-03)
+qualified signed HTTPS installation, same-version Dev/Full selection and
+project lock reuse for the reviewed CLI candidate and the serial-2 SDK.
+The [Wayland follow-up](acceptance/sdk_install_acceptance.md#linux-wayland-app-run-follow-up)
+qualified visible UI and Web launch through Editor API 1 on the source-built
+CLI with the same SDK and signed VSIX 0.5.0. P2-04 owns Full-capable CLI
+publication.
+
 ## CLI 0.6.0 release artifacts with the public Dev SDK 0.6.0 on five hosts (2026-12-13)
 
 CLI source `09dc4bc0ac8b0c635758aad5505108cfefc95473`; SDK producer CRT `18efe628a15da038da3ed28c91944693001b223f` for the

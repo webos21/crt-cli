@@ -308,10 +308,12 @@ int main(int argc, char** argv) {
         NativePhase phase("process");
         // Compare the actual spawned environment with the shared builder while the parent carries hostile inputs.
         std::map<std::string, Json> saved;
-        for (const auto& name : {"CRT_CLI_TEST_SECRET", "CPATH", "LIBRARY_PATH", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"}) {
+        for (const auto& name : {"CRT_CLI_TEST_SECRET", "CPATH", "LIBRARY_PATH", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH",
+                                 "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY"}) {
             const char* old = std::getenv(name);
             saved[name] = old ? Json(old) : Json(nullptr);
-            require(setenv(name, "must-not-reach-child", 1) == 0, "set environment sentinel");
+            const auto value = std::string("ambient-value-for-") + name;
+            require(setenv(name, value.c_str(), 1) == 0, "set environment sentinel");
         }
         for (bool host_tool : {false, true}) {
             // A CRT child must use CRT descriptor propagation on Windows; the native-host hint is for vendor tools.
@@ -342,7 +344,22 @@ int main(int argc, char** argv) {
         auto environment = invoke(cli, {"env", "--profile", "control"});
         check(environment.at("environment_format") == 0 && environment.at("fixed") == child_environment().fixed &&
               environment.at("inherited_names") == child_environment().inherited_names && !environment.contains("selection"), "SDK-free control diagnostic parity");
-        check(environment.dump().find("must-not-reach-child") == std::string::npos, "diagnostic does not expose ambient values");
+        check(environment.dump().find("ambient-value-for-") == std::string::npos, "diagnostic does not expose ambient values");
+        auto app = app_run_environment({});
+        auto app_child = execute_child({fs::canonical(argv[0]).string(), "--environment-probe"}, app, {}, 30, false);
+        auto app_values = Json::parse(app_child.output);
+        check(app_child.exit_code == 0 && !app_values.contains("CRT_CLI_TEST_SECRET") && !app_values.contains("LD_LIBRARY_PATH"),
+              "application environment excludes unrelated ambient values");
+        const bool linux_host = std::string(crt_get_platform_info()->os) == "linux";
+        for (const auto& name : {"XDG_RUNTIME_DIR", "WAYLAND_DISPLAY"}) {
+            check(app_values.contains(name) == linux_host &&
+                  (std::find(app.inherited_names.begin(), app.inherited_names.end(), name) != app.inherited_names.end()) == linux_host,
+                  "only Linux application children inherit Wayland session names");
+            if (linux_host) check(app_values.at(name) == std::getenv(name), "application receives the original Wayland session value");
+            unsetenv(name);
+        }
+        check(app_run_environment({}).inherited_names == child_environment().inherited_names,
+              "application environment does not supply absent Wayland variables");
         for (const auto& entry : saved) {
             if (entry.second.is_null()) unsetenv(entry.first.c_str());
             else setenv(entry.first.c_str(), entry.second.get<std::string>().c_str(), 1);

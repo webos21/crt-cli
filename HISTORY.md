@@ -11,6 +11,16 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 [November](docs/history/HISTORY-2026-11.md) are summarized in the
 [monthly archive](docs/history/README.md), with original Git records.
 
+## 2026-12-29
+
+### Forward Wayland session variables to Linux application runs
+
+Linux `app-run` forwards the present `XDG_RUNTIME_DIR` and
+`WAYLAND_DISPLAY` values to application and test processes. A locally
+built CLI with the signed public Full SDK 0.6.0 serial 2 passed visible
+UI and Web launch from installed VSIX 0.5.0.
+[Replay and artifact identities](docs/acceptance/sdk_install_acceptance.md#linux-wayland-app-run-follow-up).
+
 ## 2026-12-28
 
 ### Close the Full SDK candidate application and recovery replay (P2-02)
