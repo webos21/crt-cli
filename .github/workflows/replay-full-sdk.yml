@@ -25,6 +25,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - host: linux-x64
+            runner: ubuntu-26.04
           - host: linux-arm64
             runner: ubuntu-26.04-arm
           - host: macos-arm64
@@ -44,7 +46,7 @@ jobs:
           architecture: ${{ matrix.host == 'win-arm64' && 'arm64' || '' }}
 
       - name: Install Linux LLVM and Full SDK host dependencies
-        if: matrix.host == 'linux-arm64'
+        if: startsWith(matrix.host, 'linux-')
         shell: bash
         run: |
           set -euo pipefail
@@ -88,7 +90,7 @@ jobs:
           set -euo pipefail
           args=(--host "$HOST_NAME" --work "$RUNNER_TEMP/full-sdk-replay")
           case "$HOST_NAME" in
-            linux-arm64) args+=(--llvm-bin /usr/lib/llvm-21/bin) ;;
+            linux-*) args+=(--llvm-bin /usr/lib/llvm-21/bin) ;;
             win-*) args+=(--llvm-bin 'C:/Program Files/LLVM/bin') ;;
           esac
           python tools/ci_full_sdk_replay.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
