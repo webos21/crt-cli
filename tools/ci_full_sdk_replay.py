@@ -225,6 +225,9 @@ def replay(ci, pins):
     # The Actions token is used only to retrieve the pinned CLI artifact.
     for name in ('GH_TOKEN', 'GITHUB_TOKEN'):
         ci.env.pop(name, None)
+    if ci.host.startswith('win-'):
+        # WebView builds its native AF_UNIX address from TMPDIR.
+        ci.env['TMPDIR'] = str(ci.work / 'tmp')
     slot = pins['hosts'][ci.host]
     ci.summary.update(os=platform.platform(), full=slot, cli=pins['cli'])
     tools = ci.tools()
