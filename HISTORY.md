@@ -13,6 +13,13 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-29
 
+### Qualify the signed Full SDK 0.6.0 serial 2 with one CLI candidate (P2-03)
+
+Signed acquisition and the Dev/UI/Web applications passed on Linux x64/arm64,
+macOS arm64 and Windows x64/arm64. The Windows `web-test` failure came from the
+replay harness passing `SYSTEMROOT` to a case-sensitive CLI. See
+[acceptance](docs/acceptance/sdk_install_acceptance.md#public-full-sdk-060-serial-2-on-five-native-hosts-p2-03).
+
 ### Forward Wayland session variables to Linux application runs
 
 Linux `app-run` forwards the present `XDG_RUNTIME_DIR` and

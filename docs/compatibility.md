@@ -1935,3 +1935,15 @@ pass. This consumes the existing public compiler policy without a format or
 capability change. [Exact inputs, commands and limits](acceptance/ci_acceptance.md#raspberry-pi-arm64-native-compatibility-ci-02-2026-11-25)
 and the linked producer handoff own the evidence. No newer producer artifacts,
 32-bit Pi OS or general distribution range is adopted by this record.
+
+## Public Full SDK 0.6.0 serial 2 with a CLI candidate (P2-03, 2026-12-29)
+
+Exercised on Linux x64/arm64, macOS arm64 and Windows x64/arm64: the CLI
+candidate built from `1da44fd3c902779d9c728f3dd70c01d4f34d1632`
+([CI 52470418407](https://github.com/webos21/crt-cli/actions/runs/52470418407)) with the signed public Full SDK from CRT
+`9259232b0783b936bc982ab31d8fc36ec3a1a00f`. Release tags, SDK content digests
+and portable toolchain contract digests per host are in
+[`full-sdk-pins.json`](../.github/ci/full-sdk-pins.json); results and limits
+are in [acceptance](acceptance/sdk_install_acceptance.md#public-full-sdk-060-serial-2-on-five-native-hosts-p2-03).
+This adds no Full support to the published CLI 0.6.0.
+
