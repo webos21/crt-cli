@@ -242,6 +242,30 @@ test receipts are in `out/wayland-app-run-linux-x64/results/`; editor
 receipts are in the editor checkout's
 `out/vf06-full-060-2-wayland-linux-x64/results/`.
 
+### Hosted public Full SDK replay
+
+The [Full SDK pins](../../.github/ci/full-sdk-pins.json) identify the signed
+0.6.0 serial-2 release, archive, manifest, toolchain, and installed content
+for each of the five native hosts at [CRT producer publication](https://github.com/webos21/crt/blob/fcbb95d51f0a5e5e2b24ea6d3e16eb94fd9c8a90/docs/acceptance/release_qualification.md#full-sdk-060-serial-2-public-releases).
+The replay uses per-host stage-2 executable digests from the successful
+[main CI run 52470418407](https://github.com/webos21/crt-cli/actions/runs/52470418407)
+at `1da44fd3c902779d9c728f3dd70c01d4f34d1632`.
+
+[Replay public Full SDK](../../.github/workflows/replay-full-sdk.yml) runs
+Linux arm64, macOS arm64, Windows x64 and Windows arm64. Each job verifies
+the public manifest and toolchain signatures and runs the pinned CLI's
+HTTPS acquire with the archive signature. It checks same-version Dev/Full
+selection, project Doctor, warm build and unchanged locks, then verifies
+the installed SDKs again. The UI renderer and shipped WebView smoke check
+pixels and the native Web worker path on hosted runners. The Linux x64
+desktop replay above covers visible-window presentation and editor tasks.
+
+The per-host `full-sdk-replay-<host>` artifact contains the exact input
+identities, native tool versions, CLI results and per-command logs. A local
+replay uses `python3 tools/ci_full_sdk_replay.py --host <host> --work
+<new-directory>` with `--llvm-bin` on Linux or Windows. It requires access
+to the retained CI artifact for the pinned executable.
+
 ## Linux/x86_64 isolated replay (2026-11-03)
 
 `tools/replay_sdk_install_linux.py` runs every CLI call in bubblewrap: user/ipc/uts/net namespaces (no network), read-only

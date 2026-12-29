@@ -1,0 +1,185 @@
+{
+  "version": "v0.6.0",
+  "producer_commit": "9259232b0783b936bc982ab31d8fc36ec3a1a00f",
+  "cli": {
+    "commit": "1da44fd3c902779d9c728f3dd70c01d4f34d1632",
+    "ci_run_id": 52470418407
+  },
+  "hosts": {
+    "linux-x64": {
+      "tag": "v0.6.0+full.linux.x64.2",
+      "content_sha256": "5e6b230d7347e1dfe8a8bf82cc085338baa1ac4e13be67fa4acf929cfcb4a304",
+      "cli_sha256": "aecb4f58487b0610e4637e4701cd9d62290c547688ba209fba96d5fdc139035b",
+      "manifest": {
+        "name": "release-manifest-linux-x86_64.json",
+        "size": 3293,
+        "sha256": "985f85cc7d5cfb4e383661dd644a15f33176c2dbf9cb597d4d0cfd829dca3b63",
+        "signature": {
+          "name": "release-manifest-linux-x86_64.json.sig",
+          "size": 256,
+          "sha256": "d3dd9588c0a9007a6064dc698e4d0dda875be02c5e0ebf5e11b07e3e17d0e781"
+        }
+      },
+      "archive": {
+        "name": "crt-v0.6.0-linux-x86_64-06-web.tar.xz",
+        "size": 126734612,
+        "sha256": "9584ffd318b17b26730ff63bdd42f967b087ec2890280bbfeaa884e0811ac042",
+        "signature": {
+          "name": "crt-v0.6.0-linux-x86_64-06-web.tar.xz.sig",
+          "size": 256,
+          "sha256": "247881e7641538422b092d68583b6b446d7de462204d0e88bb6c28f47132c404"
+        }
+      },
+      "contract": {
+        "name": "crt-v0.6.0-linux-x86_64-06-web-toolchain.json",
+        "size": 598310,
+        "sha256": "1e166f635d4ddfead7f3893121323fcff941425fd09595dd19bcf94f9fadbbb4",
+        "signature": {
+          "name": "crt-v0.6.0-linux-x86_64-06-web-toolchain.json.sig",
+          "size": 256,
+          "sha256": "da4b93b1bf3480a3b57f4cf4ef3c6f2a2fb2c3d63b47f471a72750a42cbce59c"
+        }
+      }
+    },
+    "linux-arm64": {
+      "tag": "v0.6.0+full.linux.arm64.2",
+      "content_sha256": "374aa498f52d29cc30f0fae70a34a88e36cfec08e38f976ab1bb00f530b0e525",
+      "cli_sha256": "8473cbdfd40d2352678fbe54cda8543f49246ba90b8f807505b1007f8fab2987",
+      "manifest": {
+        "name": "release-manifest-linux-aarch64.json",
+        "size": 3300,
+        "sha256": "70bfd2ebc21c122106bde1b6a2caf374b380d39a2205d54e37c83335309b1df9",
+        "signature": {
+          "name": "release-manifest-linux-aarch64.json.sig",
+          "size": 256,
+          "sha256": "fc4b0ff61e3c1ea9237b39abc480ba5877e078e60e4382c423e5c73e6044e336"
+        }
+      },
+      "archive": {
+        "name": "crt-v0.6.0-linux-aarch64-06-web.tar.xz",
+        "size": 121728964,
+        "sha256": "23005262e479f660758b09407da91e611cb8f0ce07be97369ce36fa3d9c469f4",
+        "signature": {
+          "name": "crt-v0.6.0-linux-aarch64-06-web.tar.xz.sig",
+          "size": 256,
+          "sha256": "a77e010f716a1ee368a4f9ac125937d29ac4f07da2f82131903c3ad6b846cd33"
+        }
+      },
+      "contract": {
+        "name": "crt-v0.6.0-linux-aarch64-06-web-toolchain.json",
+        "size": 598349,
+        "sha256": "6ed0f6d47da29426d790ade8f1bbbaeec2c9426f5fe649b2b7725a0d903a794e",
+        "signature": {
+          "name": "crt-v0.6.0-linux-aarch64-06-web-toolchain.json.sig",
+          "size": 256,
+          "sha256": "ad583b7e8a1187629b0b221e83d877f73ee9374af87dfeb108dc05b0677392a2"
+        }
+      }
+    },
+    "macos-arm64": {
+      "tag": "v0.6.0+full.macos.arm64.2",
+      "content_sha256": "11157cc67de510f7e353d196d9cd6ca0a77938f60819ef5ce74c37f0d411f12b",
+      "cli_sha256": "1ece35df0ba07094d8b19e0304a8a7d72f227873b72d7e5a1ceaca7f9d91df25",
+      "manifest": {
+        "name": "release-manifest-macos-aarch64.json",
+        "size": 3300,
+        "sha256": "dc3369b8ae966898a3c24274ff0f334821f2afc1bbba4232f79125f4a9334b79",
+        "signature": {
+          "name": "release-manifest-macos-aarch64.json.sig",
+          "size": 256,
+          "sha256": "43aba72f5babd279da2c4480ad97c1110774bff087adc8e9336aa411158d2e60"
+        }
+      },
+      "archive": {
+        "name": "crt-v0.6.0-macos-aarch64-06-web.tar.xz",
+        "size": 115957824,
+        "sha256": "bbfaab2c95f48e887f2a24d464ab94e07e1d8d4b0ffee65994ca4f38c1d3c876",
+        "signature": {
+          "name": "crt-v0.6.0-macos-aarch64-06-web.tar.xz.sig",
+          "size": 256,
+          "sha256": "23f48e056dedb48678d494310da064036744250378f8a0017a18b0be64dbf8bf"
+        }
+      },
+      "contract": {
+        "name": "crt-v0.6.0-macos-aarch64-06-web-toolchain.json",
+        "size": 593992,
+        "sha256": "319823582ab4c076862b4b71dc8409a569b80679ea782610db783ce6cc5dd18b",
+        "signature": {
+          "name": "crt-v0.6.0-macos-aarch64-06-web-toolchain.json.sig",
+          "size": 256,
+          "sha256": "0df4bc2e60bc527e511355e608a0fc5f9161e3f0323d3755bec248ded0a20fcc"
+        }
+      }
+    },
+    "win-x64": {
+      "tag": "v0.6.0+full.windows.x64.2",
+      "content_sha256": "fac090110384b405c493f84b53d68e55220eaa5565c9c862df6d9c6444f052eb",
+      "cli_sha256": "0283834299119aeed2500a95b322c993ee0e7a6f5f7764f2f7c731114cd8a6f9",
+      "manifest": {
+        "name": "release-manifest-windows-x86_64.json",
+        "size": 3311,
+        "sha256": "de3d473a89b68836ce03807286976cb98cbbdff3b50ca91594265fab9abf9df3",
+        "signature": {
+          "name": "release-manifest-windows-x86_64.json.sig",
+          "size": 256,
+          "sha256": "caafc6fa2f127b6364bfee35acde039a6e1347cea64f20cbef5e077dc140f807"
+        }
+      },
+      "archive": {
+        "name": "crt-v0.6.0-windows-x86_64-06-web.zip",
+        "size": 400759448,
+        "sha256": "01c92493f09ae11f9c75eec8246eb447f3c490ecbdd049e67b7049401bd20f26",
+        "signature": {
+          "name": "crt-v0.6.0-windows-x86_64-06-web.zip.sig",
+          "size": 256,
+          "sha256": "b74b1a7d2c9f8ac71a43de5680888cd89ea8d6bfff77344584e7045beff5e61a"
+        }
+      },
+      "contract": {
+        "name": "crt-v0.6.0-windows-x86_64-06-web-toolchain.json",
+        "size": 936063,
+        "sha256": "bce04b2f57ff81b5719c50478626323c2b08dc33b4aaa62b772f4e96d048a3e2",
+        "signature": {
+          "name": "crt-v0.6.0-windows-x86_64-06-web-toolchain.json.sig",
+          "size": 256,
+          "sha256": "dd03c9efdc109e95c670b5c4723d520ebc71a25386bf295d22c0c23672388590"
+        }
+      }
+    },
+    "win-arm64": {
+      "tag": "v0.6.0+full.windows.arm64.2",
+      "content_sha256": "c24a61d0069c213bab5bd5f45baf9e7991fa8f645267b1009325554e0e53933a",
+      "cli_sha256": "58d63300dcb224a85b7de21e6a1e785668bd5de0a67bd61ba43bf0ef74ec7199",
+      "manifest": {
+        "name": "release-manifest-windows-aarch64.json",
+        "size": 3318,
+        "sha256": "13d1facae1fb03e557a0a0687aed9dee22b367ed5c7eade85aa22a3cb46b759b",
+        "signature": {
+          "name": "release-manifest-windows-aarch64.json.sig",
+          "size": 256,
+          "sha256": "511039d37ed03c801256c9c7edef776d6ef8d22c581235d7dda0875f419d331e"
+        }
+      },
+      "archive": {
+        "name": "crt-v0.6.0-windows-aarch64-06-web.zip",
+        "size": 389486782,
+        "sha256": "0a903ae70750a5e9977ceb511fe0c39aab6b7f075b52ecdf768eff3134400234",
+        "signature": {
+          "name": "crt-v0.6.0-windows-aarch64-06-web.zip.sig",
+          "size": 256,
+          "sha256": "b3ab1839a216c7e95f686dd4ee4af2db95b1c9f0c4cb68c7f2c60660d17c66b1"
+        }
+      },
+      "contract": {
+        "name": "crt-v0.6.0-windows-aarch64-06-web-toolchain.json",
+        "size": 936870,
+        "sha256": "edce3230565ee8433c63bfeb6772640488d9ecc18c04afa6c6dbf910866694a1",
+        "signature": {
+          "name": "crt-v0.6.0-windows-aarch64-06-web-toolchain.json.sig",
+          "size": 256,
+          "sha256": "6a619cf36376dce972177808f39b43a7aea94f784395e91e9caf0e9a183a2e97"
+        }
+      }
+    }
+  }
+}
