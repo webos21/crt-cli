@@ -228,6 +228,10 @@ def replay(ci, pins):
     if ci.host.startswith('win-'):
         # WebView builds its native AF_UNIX address from TMPDIR.
         ci.env['TMPDIR'] = str(ci.work / 'tmp')
+        # dict(os.environ) upper-cases names on Windows, while CRT getenv is case-sensitive: under 'SYSTEMROOT' the
+        # CLI does not forward SystemRoot to the application, which needs it to open sockets.
+        ci.env.pop('SYSTEMROOT', None)
+        ci.env['SystemRoot'] = os.environ['SystemRoot']
     slot = pins['hosts'][ci.host]
     ci.summary.update(os=platform.platform(), full=slot, cli=pins['cli'])
     tools = ci.tools()
