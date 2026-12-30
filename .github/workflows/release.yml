@@ -4,7 +4,7 @@ name: Release
 #   package  builds exactly the requested commit with the pinned published CLI and the pinned public SDK, assembles the
 #            notices and packs a deterministic archive (no write permission);
 #   verify   extracts that archive on a separate fresh runner and runs the packaged executable, including a real GitHub
-#            SDK acquisition and the C and C++ workflows. Production also verifies zlib on each host and Windows cancellation;
+#            SDK acquisition and the C and C++ workflows. Production also verifies zlib and the Full SDK apps on each host, and Windows cancellation;
 #   stage    waits for approval on the `release` environment, re-checks the files, and creates a verified draft only.
 #            Non-rehearsal runs issue a receipt for the separate signature-checked finalization workflow.
 # `dry_run: true` creates a rehearsal draft without a receipt; delete it by hand.
@@ -165,7 +165,7 @@ jobs:
     name: verify (${{ inputs.host }})
     needs: package
     runs-on: ${{ fromJSON('{"linux-x64":"ubuntu-26.04","linux-arm64":"ubuntu-26.04-arm","macos-arm64":"macos-15","win-x64":"windows-2022","win-arm64":"windows-11-arm"}')[inputs.host] }}
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - name: Check out the driver at the requested commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -184,7 +184,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-21 lld-21 llvm-21 binutils
+          sudo apt-get install -y --no-install-recommends clang-21 lld-21 llvm-21 binutils libwayland-dev libvulkan-dev libva-dev libdrm-dev
 
       - name: Install LLVM 22.1.8 (Windows)
         if: inputs.host == 'win-x64'
@@ -242,6 +242,17 @@ jobs:
           name: release-verify-${{ inputs.host }}-${{ inputs.date || 'production' }}-${{ inputs.serial }}
           path: ${{ runner.temp }}/verify-work/verify.json
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Full SDK replay evidence
+        if: ${{ !cancelled() && inputs.channel == 'production' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-full-replay-${{ inputs.host }}-${{ inputs.serial }}
+          path: |
+            ${{ runner.temp }}/verify-work/full/full-sdk-replay.json
+            ${{ runner.temp }}/verify-work/full/logs/
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Upload Windows cancellation and zlib replay evidence

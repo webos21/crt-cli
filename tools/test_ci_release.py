@@ -7,10 +7,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from ci_release import (ReleaseError, WINDOWS_REPLAY_CASES, WINDOWS_REPLAY_GROUPS, command_package, command_stage,
+from ci_release import (FULL_SDK_PINS, ReleaseError, WINDOWS_REPLAY_CASES, WINDOWS_REPLAY_GROUPS, command_package, command_stage,
                         command_verify, locate_executable, locate_sdk, names, parse_sums,
                         production_sdk_publisher, render_notes, require_artifact_match, require_commit, ROOT, sums_line,
-                        production_package_identity, verify_port_replay, verify_windows_replay, windows_image_identity)
+                        production_package_identity, verify_full_replay, verify_port_replay, verify_windows_replay, windows_image_identity)
 from replay_lifecycle_common import pins
 from replay_port_candidate_common import REJECTIONS, TARGETS, ZLIB_IMPORTS
 from replay_port_candidate_windows import ZLIB_DLL, parse_pe
@@ -63,6 +63,11 @@ class StageReceiptTest(unittest.TestCase):
         stage.assert_not_called()
         receipt['port'] = result
         self.args.verification.write_text(json.dumps(receipt), encoding='utf-8')
+        with self.assertRaisesRegex(ReleaseError, 'Full SDK replay'):
+            command_stage(self.args)
+        stage.assert_not_called()
+        receipt['full_sdk'] = full_result(self.args.host)
+        self.args.verification.write_text(json.dumps(receipt), encoding='utf-8')
         command_stage(self.args)
         self.assertEqual(stage.call_args.args[1], 'v0.7.0+linux.x64')
         self.assertEqual(stage.call_args.args[5], [self.archive, self.sums])
@@ -111,6 +116,7 @@ class StageReceiptTest(unittest.TestCase):
             command_stage(self.args)
         stage.assert_not_called()
         receipt['windows_port'] = result
+        receipt['full_sdk'] = full_result(self.args.host)
         self.args.verification.write_text(json.dumps(receipt), encoding='utf-8')
         command_stage(self.args)
         stage.assert_called_once()
@@ -141,6 +147,26 @@ def port_result(host):
             'consumers': {'static': {'executable_sha256': 'e' * 64, 'imports': [], 'closure': {}, 'roundtrip': True},
                           'shared': {'executable_sha256': 'f' * 64, 'imports': [import_name],
                                      'closure': {import_name: '1' * 64}, 'roundtrip': True}}}
+
+
+def full_result(host):
+    slot = json.loads(FULL_SDK_PINS.read_text(encoding='utf-8'))['hosts'][host]
+    apps = {name: {'selection': {'profile': profile, 'sdk_content_sha256': slot['content_sha256']}, 'warm': {'executed': 0}}
+            for name, profile in (('dev', 'dev'), ('ui', 'full'), ('web', 'full'))}
+    return {'result': 'pass', 'host': host, 'executable_sha256': 'a' * 64, 'full': slot, 'apps': apps}
+
+
+class FullReceiptTest(unittest.TestCase):
+    def test_rejects_incomplete_or_mismatched_full_evidence(self):
+        good = full_result('linux-x64')
+        verify_full_replay(good, 'linux-x64', 'a' * 64)
+        dev, ui, web = (good['apps'][name] for name in ('dev', 'ui', 'web'))
+        for field, value in (('result', 'fail'), ('host', 'win-x64'), ('executable_sha256', 'b' * 64),
+                             ('full', full_result('linux-arm64')['full']), ('apps', {'dev': dev, 'ui': ui}),
+                             ('apps', {**good['apps'], 'web': {**web, 'warm': {'executed': 1}}}),
+                             ('apps', {**good['apps'], 'ui': {**ui, 'selection': dev['selection']}})):
+            with self.subTest(field=field, value=value), self.assertRaisesRegex(ReleaseError, 'Full SDK'):
+                verify_full_replay({**good, field: value}, 'linux-x64', 'a' * 64)
 
 
 class PortReceiptTest(unittest.TestCase):

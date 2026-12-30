@@ -11,6 +11,15 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 [November](docs/history/HISTORY-2026-11.md) are summarized in the
 [monthly archive](docs/history/README.md), with original Git records.
 
+## 2026-12-30
+
+### Require the Full SDK replay from the packaged executable (P2-04)
+
+Production release verification now runs the Dev/UI/Web Full SDK replay with
+the extracted executable, and staging requires that evidence. Added the 0.7.0
+release notes. No package was built or published. See
+[acceptance](docs/acceptance/sdk_install_acceptance.md#packaged-executable-full-sdk-gate-p2-04).
+
 ## 2026-12-29
 
 ### Qualify the signed Full SDK 0.6.0 serial 2 with one CLI candidate (P2-03)
