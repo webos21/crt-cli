@@ -97,7 +97,8 @@ give the same reviewed candidate and editor contract to VF06 for early replay.
   The new CLI version is 0.7.0 (owner, 2026-12-29).
   Production release verification requires the
   [packaged Full SDK replay](docs/acceptance/sdk_install_acceptance.md#packaged-executable-full-sdk-gate-p2-04);
-  five-host rehearsal, signing and publication remain.
+  the five-host rehearsal passed at `7f00a3f`; staging, signing and publication
+  remain.
 
 ## Planned
 

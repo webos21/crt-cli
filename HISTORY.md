@@ -13,6 +13,13 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-30
 
+### Rehearse the CLI 0.7.0 release on five native hosts (P2-04)
+
+Commit `7f00a3f` packaged and verified on Linux x64/arm64, macOS arm64 and
+Windows x64/arm64, including the Full SDK replay from the extracted
+executable. Nothing was staged or published.
+[Runs and digests](docs/acceptance/sdk_install_acceptance.md#packaged-executable-full-sdk-gate-p2-04).
+
 ### Require the Full SDK replay from the packaged executable (P2-04)
 
 Production release verification now runs the Dev/UI/Web Full SDK replay with

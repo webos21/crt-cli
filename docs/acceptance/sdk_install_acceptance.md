@@ -3023,4 +3023,18 @@ failed, names another executable or pin set, or lacks the Dev, UI or Web
 application. On Windows this path does not respell `SystemRoot`, so it also
 exercises the CLI's own forwarding.
 
-The gate has unit tests; it has not yet run against a packaged 0.7.0 archive.
+On 2026-12-30 commit `7f00a3febe7b3c0617c0cd9f63dfba8c38fca137` passed the
+production `verify_only` rehearsal of `release.yml` on all five native hosts.
+Each `verify` job passed the zlib 1.4 port replay and this gate with the
+extracted 0.7.0 executable; no draft was created.
+
+| Host | Run | Rehearsal archive SHA-256 |
+| --- | --- | --- |
+| Linux x64 | [52743254092](https://github.com/webos21/crt-cli/actions/runs/52743254092) | `1eca8a5859b4f0839a27618d8ede07bb40db41fbeaa3e9bebeb0d27afeae736f` |
+| Linux arm64 | [52743258114](https://github.com/webos21/crt-cli/actions/runs/52743258114) | `d53f2c341ed52813a498143c0addab403685a61ab1139172aef8048ac534449a` |
+| macOS arm64 | [52743262154](https://github.com/webos21/crt-cli/actions/runs/52743262154) | `828842dd6ce0fe2de123777de8e037fa0217a8f58cddfdb2f734a19a66cb2a24` |
+| Windows x64 | [52743266316](https://github.com/webos21/crt-cli/actions/runs/52743266316) | `daa21b8a52fdebe296d0168bba0a5f2226ecd76c24b56964588b1a541335ff48` |
+| Windows arm64 | [52743270560](https://github.com/webos21/crt-cli/actions/runs/52743270560) | `277b38244c7216d73c13183ce8c475ac4f371dc9c2463e6e6769e770f3e7cb9b` |
+
+These are rehearsal archives. Staging builds its own, and its receipt is the
+identity that gets signed.
