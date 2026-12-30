@@ -1,10 +1,10 @@
 # Project Status
 
 Reviewed on **2026-12-14** against CLI `addba79`, CRT `638eacb7` and
-`crt-vscode` `8ccdf36`. CLI 0.7.0, Full SDK support and the Linux editor replay
-were reviewed on **2026-12-31** against CLI `21d77fd`, CRT `55f50c90` and
-`crt-vscode` `7318405`; other entries keep their earlier date. This snapshot summarizes recorded release, native and
-editor evidence for the exact artifacts and hosts listed below.
+`crt-vscode` `8ccdf36`. CLI 0.7.0, Full SDK support and the installed editor
+replays were reviewed on **2026-12-31** against CLI `9bac4ad`, CRT `526acbf4`
+and `crt-vscode` `9620198`; other entries keep their earlier date. This snapshot
+summarizes recorded evidence for the listed artifacts and hosts.
 [TODO](TODO.md) · [HISTORY](HISTORY.md) · [Acceptance](docs/acceptance/sdk_install_acceptance.md).
 
 ## Released: CLI 0.7.0 with Dev and Full SDK 0.6.0
@@ -15,14 +15,17 @@ editor evidence for the exact artifacts and hosts listed below.
   signed Full SDK 0.6.0 serial 2.
   [Downloads](README.md#download-crt-cli-070) ·
   [Release record](docs/compatibility.md#cli-070-public-release-with-dev-and-full-sdk-060-p2-04-2026-12-30).
-- **VS Code extension `0.5.0` with Full.** The installed VSIX passed the Full
-  workflow with CLI 0.7.0 on Linux/x86_64 only.
+- **VS Code extension `0.5.0` with Full.** The same signed VSIX passed UI/Web
+  and Run cancellation with CLI 0.7.0 on Linux/x86_64 (Wayland), macOS/arm64
+  and Windows/x64. No new VSIX was needed.
   [Editor record](docs/compatibility.md#installed-vsix-050-with-cli-070-and-full-sdk-060-linux-x64-2026-12-31).
 - **Release limits.** New projects stay `dev`; Full is opt-in. External LLVM and
   any vendor OS SDK are required, and on Linux the Full applications use the
   host's Wayland, Vulkan, VA-API and DRM libraries. Release verification runs on
   hosted machines without a desktop session, so Web launch is the `--smoke`
-  path. With `.crt/local.json` present and `crt.lock` returned to `unresolved`,
+  path. The Windows/x64 installed editor Web replay used a short temporary
+  path; forwarding `TEMP`/`TMP` remains [D5-04](TODO.md#d5---application-workflow).
+  With `.crt/local.json` present and `crt.lock` returned to `unresolved`,
   Build reports only `unsupported/unresolved project lock` and gives no recovery
   step. Trust scope is the same as for 0.6.0.
 
@@ -43,7 +46,7 @@ editor evidence for the exact artifacts and hosts listed below.
   workflows and application Run cancellation with CLI and Dev SDK 0.6.0 on
   Linux/x86_64, macOS/arm64 and Windows/x64. The published VSIX is available
   from GitHub Releases. [VSIX release](https://github.com/webos21/crt-vscode/releases/tag/v0.5.0) ·
-  [Verified editor hosts](https://github.com/webos21/crt-vscode/blob/main/STATUS.md#verified-editor-hosts).
+  [Verified editor hosts](https://github.com/webos21/crt-vscode/blob/main/STATUS.md#verified-editor-hosts-dev-sdk).
 - **Release limits.** The SDK covers native `dev` at `02-cxx` and requires
   external LLVM and any vendor OS SDK. macOS requires 15.0 or later. Published
   Linux/aarch64 qualification covers Ubuntu 26.04 with glibc 2.43. Verification
@@ -153,6 +156,10 @@ port-store publication test uses independent CLI processes, and the hosted Windo
   zlib rerun hang is a Planned watch item; signal handling between Windows child jobs is fixed.
   [Closeout](HISTORY.md#close-the-cli-060-release-and-dev-sdk-adoption) ·
   [Watch item](TODO.md#windowsarm64-zlib-rerun-hang-watch).
+- **Full SDK adoption and CLI 0.7.0 (P2), closed.** The signed release and its
+  installed editor handoff are complete for the recorded hosts. This did not
+  change the CLI bootstrap pins or expand general packaging or editor scope.
+  [Closeout](HISTORY.md#publish-cli-070-with-full-sdk-support-on-five-native-hosts-p2-04).
 - **Planned expansion.** SDK installation and selection cover the native `dev`
   (`02-cxx`) and `full` (`06-web`) profiles. Broader profiles, SQLite/libpng
   dependency resolution, SDK updates, garbage collection and self-upgrade

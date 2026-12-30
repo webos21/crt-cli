@@ -167,10 +167,12 @@ for missing SDK, LLVM and vendor SDK inputs.
 
 The released [CRT for VS Code 0.5.0](https://github.com/webos21/crt-vscode/releases/tag/v0.5.0)
 uses Editor API 1 for `capabilities --json`, `project info --json` and
-`export compile-commands`. The installed VSIX is verified with CLI and Dev
-SDK 0.6.0 on Linux/x86_64, macOS/arm64 and Windows/x64, including application
-Run cancellation from the integrated terminal and Stop Task.
-[0.6.0 editor compatibility](docs/compatibility.md#windowsx64-installed-vsix-050-with-cli-060-2026-12-14).
+`export compile-commands`. The same installed VSIX is verified on Linux/x86_64,
+macOS/arm64 and Windows/x64 with CLI 0.7.0 and Full SDK 0.6.0 serial 2,
+including UI/Web launch and Run cancellation from the integrated terminal and
+Stop Task. Windows Web launch was verified with a short temporary path.
+The earlier CLI and Dev SDK 0.6.0 replays retain their recorded scope.
+[Verified editor combinations](https://github.com/webos21/crt-vscode/blob/main/STATUS.md).
 [Public editor API](docs/reference/bootstrap_contract.md#public-editor-api-version-1) ·
 [Installed VSIX with SDK 0.5.0](docs/compatibility.md#vsix-050-identity-and-the-verified-editor-hosts-2026-12-02).
 

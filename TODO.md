@@ -48,53 +48,12 @@ under an active tranche only to make its execution order legible.
 
 - [x] [**SDK-04** Windows CLI cancellation with the signed Dev SDK replacements](HISTORY.md#verify-windows-cli-cancellation-with-the-public-sdk-replacements-sdk-04).
 
+[Completed Full SDK consumer and CLI 0.7.0 release (P2-01 through P2-04)](HISTORY.md#publish-cli-070-with-full-sdk-support-on-five-native-hosts-p2-04) ·
+[Installed editor replay (VF06)](https://github.com/webos21/crt-vscode/blob/main/STATUS.md#verified-editor-hosts-full-sdk).
+
 ## In Progress
 
-### P2 — Full SDK 0.6.0 consumer
-
-[CRT producer SDK-02](https://github.com/webos21/crt/blob/main/TODO.md#sdk-02--full-sdk-060) ·
-[SDK and CLI compatibility](docs/compatibility.md#shared-change-review) ·
-[VS Code VF06](https://github.com/webos21/crt-vscode/blob/main/TODO.md#vf06--full-sdk-060-editor-replay)
-
-The CLI owns installation, selection, locks, native build/run and its own
-release. Prove P2-01/02 on the macOS candidate before CRT publishes the SDK;
-give the same reviewed candidate and editor contract to VF06 for early replay.
-
-- [x] **P2-01** Install, list, explicitly acquire and select immutable native
-  `full`/`06-web` SDKs using the producer metadata and portable toolchain
-  contract. Pin the selected profile, target and content in the project. Dev
-  and Full of the same version must coexist without changing Dev defaults or
-  existing locks. Reject unsupported hosts, incompatible profiles, and missing,
-  mismatched or tampered release inputs. This is the Full scope of D2-01 and D5-03.
-  [macOS candidate replay](docs/acceptance/sdk_install_acceptance.md#full-sdk-installation-and-selection-macosarm64-p2-01).
-- [x] **P2-02** Prove the installed-SDK workflow: native new/configure/build/test/run,
-  Doctor, warm reuse and locked/offline rebuild, without producer sources or
-  build paths and without requiring Python, shell or CMake. Exercise the C/C++
-  and upper-runtime fixtures, including UI/Web launch and the declared runtime
-  assets and workers. Verify interrupted installation/build recovery and owned
-  process cleanup, and keep the Dev workflow passing. This is the Full release
-  scope of D5-01 through D5-03 and D6-01/02.
-  [Candidate closeout evidence](docs/acceptance/sdk_install_acceptance.md#full-sdk-native-application-and-recovery-replay-p2-02-closeout):
-  macOS app and Dev controls passed; Linux/Windows x64/arm64 passed apps
-  and forced install/build recovery. Signed-release replay remains P2-03.
-- [x] **P2-03** After CRT publishes, pin the exact signed Full SDK release and
-  verify the CLI candidate against it on Linux x64/arm64, macOS arm64 and
-  Windows x64/arm64. Record SDK, toolchain and candidate identities in
-  [compatibility](docs/compatibility.md) (Full scope of D7-02). Existing public
-  CLI 0.6.0 does not gain Full support from this pin change.
-  [Linux x64 replay](docs/acceptance/sdk_install_acceptance.md#public-full-sdk-060-serial-2-on-linux-x64-p2-03)
-  passed signed installation, selection and locks. The
-  [Wayland follow-up](docs/acceptance/sdk_install_acceptance.md#linux-wayland-app-run-follow-up)
-  passed normal UI/Web launch with the locally built CLI.
-  [Five-host replay](docs/acceptance/sdk_install_acceptance.md#public-full-sdk-060-serial-2-on-five-native-hosts-p2-03)
-  passed with one CLI candidate.
-
-- [x] **P2-04** Package, qualify, sign and publish a new Full-capable CLI on the
-  five native hosts. Verify the publicly downloaded executables against the
-  exact signed SDKs, preserve the Dev path and prior release bytes, and hand
-  the verified public combination to VF06. On Windows, forward `SystemRoot` to
-  children whatever its case in the CLI's environment (see the P2-03 replay).
-  CLI 0.7.0 is [public on five hosts](docs/compatibility.md#cli-070-public-release-with-dev-and-full-sdk-060-p2-04-2026-12-30).
+No active Full SDK 0.6.0 release work. Follow-ups are in [Planned](#planned).
 
 ## Planned
 
@@ -115,7 +74,7 @@ and
 .
 
 - [ ] **D2-01** General stage/profile/version resolution beyond the native
-  Dev/Full pair in [P2](#p2--full-sdk-060-consumer); coordinate producer metadata
+  Dev/Full pair in [P2](HISTORY.md#install-and-select-the-native-full-sdk-p2-01); coordinate producer metadata
   and size/performance limits with CRT.
 - [ ] **D2-02** Explicit SDK updates and broader installation/reference/GC policy without
   implicit project-lock migration.
@@ -166,7 +125,7 @@ as a producer baseline for workers/resources. Pair with
 [crt D5 follow-ups](https://github.com/webos21/crt/blob/main/TODO.md#tranche-6-sdk-only-application-workflow-d5)
 .
 
-The Full SDK scope moved to [P2](#p2--full-sdk-060-consumer).
+The Full SDK release scope passed under [P2](HISTORY.md#publish-cli-070-with-full-sdk-support-on-five-native-hosts-p2-04).
 
 - [ ] **D5-01** Extend native new/configure/build/test/run to general dependency
   resolution and additional stages; keep app workflows independent of Python,
@@ -175,6 +134,11 @@ The Full SDK scope moved to [P2](#p2--full-sdk-060-consumer).
   the Full release matrix, without producer-private headers or build-tree inputs.
 - [ ] **D5-03** Extend locked/offline behavior beyond the Dev/Full pair and cover
   general dependency/template parity and SDK layout evolution.
+- [ ] **D5-04** Forward `TEMP` and `TMP` to Windows `app-run` children, including
+  case-insensitive spellings. Verify that a short configured temp directory
+  still works with a long `USERPROFILE`; coordinate the long-temp transport
+  case with [CRT PAL-EXT-07](https://github.com/webos21/crt/blob/main/TODO.md#consumer-driven-crtpal-extensions).
+  [Windows editor reproducer](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#replay-the-installed-vsix-050-with-public-cli-070-and-full-sdk-on-windows-x64).
 
 ### D6 - Packaging and Automation
 
@@ -188,7 +152,7 @@ and [bounded host-environment evidence](docs/acceptance/host_environment_accepta
 See the [0.5.0 publication record (D6-04)](docs/acceptance/ci_acceptance.md#publication-2026-12-02).
 
 - [ ] **D6-01** Extend test/package/doctor beyond the bounded [Full SDK
-  workflow](#p2--full-sdk-060-consumer) and
+  workflow](docs/acceptance/sdk_install_acceptance.md#full-sdk-native-application-and-recovery-replay-p2-02-closeout) and
   implement versioned job events, broader cancellation, locked/offline behavior,
   and recovery/cleanup.
 - [ ] **D6-02** Validate general application packages that run without any
@@ -218,8 +182,8 @@ run.
   Keep CLI APIs editor-neutral; `crt-vscode` is the first editor consumer, and
   standalone Studio remains a later frontend with its own S0-S5 acceptance.
 - [ ] **D7-02** Record future SDK/CLI/editor combinations and immutable pins in
-  [compatibility](docs/compatibility.md) beyond the active
-  [Full SDK release matrix](#p2--full-sdk-060-consumer).
+  [compatibility](docs/compatibility.md) beyond the verified
+  [Full SDK release matrix](docs/compatibility.md#cli-070-public-release-with-dev-and-full-sdk-060-p2-04-2026-12-30).
   Debug combinations need separate native evidence. On Windows this
   includes the CRT ABI (DWARF exceptions, emutls and the CRT runtime).
   SDK-only Studio PoCs can proceed independently.

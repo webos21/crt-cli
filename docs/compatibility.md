@@ -1967,9 +1967,9 @@ Full SDK 0.6.0 serial 2. SDK identities are in
 | Windows arm64 | [`v0.7.0+windows.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.7.0%2Bwindows.arm64) | [52748169238](https://github.com/webos21/crt-cli/actions/runs/52748169238) / [52775396202](https://github.com/webos21/crt-cli/actions/runs/52775396202) | `17f8078a30a9e73ec4e60011389c5f6f03b387ec3b82f65d1b64d2e4ffcb5062` | `1a57add18d6dc75e74979983b9123b00ed51e3e238f50c64303ffe9f05db4c18` |
 
 This is the combination handed to
-[VF06](https://github.com/webos21/crt-vscode/blob/main/TODO.md#vf06--full-sdk-060-editor-replay):
-CLI 0.7.0 with Full SDK 0.6.0 serial 2. The editor replay itself remains open
-there. The hosted runners have no desktop session, so Web launch is the
+[VF06](https://github.com/webos21/crt-vscode/blob/main/STATUS.md#verified-editor-hosts-full-sdk):
+CLI 0.7.0 with Full SDK 0.6.0 serial 2. The hosted release runners have no
+desktop session, so Web launch there is the
 `--smoke` path. CLI 0.6.0 releases are unchanged and remain Dev only.
 
 ## Installed VSIX 0.5.0 with CLI 0.7.0 and Full SDK 0.6.0 (Linux x64, 2026-12-31)
@@ -1981,5 +1981,12 @@ CLI 0.7.0 Linux x64 executable
 signed Full SDK 0.6.0 serial 2 passed the Full editor workflow on Ubuntu 26.04.1
 Wayland with VS Code 1.151.1 and clangd 21.1.8, beside a Dev SDK control.
 [Editor evidence and limits](https://github.com/webos21/crt-vscode/blob/7318405/HISTORY.md#replay-the-installed-vsix-050-with-public-cli-070-and-full-sdk-on-linux-x64).
-This is the only host where the Full editor workflow is recorded; the others
-remain under [VF06-03](https://github.com/webos21/crt-vscode/blob/main/TODO.md#vf06--full-sdk-060-editor-replay).
+
+The same signed VSIX also passed on
+[macOS/arm64](https://github.com/webos21/crt-vscode/blob/9620198/HISTORY.md#replay-the-installed-vsix-050-with-public-cli-070-and-full-sdk-on-macos-arm64)
+and
+[Windows/x64](https://github.com/webos21/crt-vscode/blob/9620198/HISTORY.md#replay-the-installed-vsix-050-with-public-cli-070-and-full-sdk-on-windows-x64)
+with their corresponding public CLI 0.7.0 and Full SDK serial 2 assets.
+Windows Web launch used a short temporary path. The replay records own the
+exact tool and artifact identities. No installed VSIX claim is made for
+Linux/aarch64 or Windows/arm64.
