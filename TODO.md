@@ -94,6 +94,7 @@ give the same reviewed candidate and editor contract to VF06 for early replay.
   exact signed SDKs, preserve the Dev path and prior release bytes, and hand
   the verified public combination to VF06. On Windows, forward `SystemRoot` to
   children whatever its case in the CLI's environment (see the P2-03 replay).
+  The new CLI version is 0.7.0 (owner, 2026-12-29).
 
 ## Planned
 

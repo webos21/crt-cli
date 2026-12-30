@@ -129,7 +129,7 @@ def run(args):
             raise ValueError(f'{label}: CLI did not report success')
         return result['data']
 
-    if call('version', '--version').strip() != b'crt-cli 0.6.0':
+    if call('version', '--version').strip() != b'crt-cli 0.7.0':
         raise ValueError('unexpected candidate version')
     source = write_sdk_source(work / 'sdk-source.json', write_system_roots(work / 'roots.pem'), sdk, publisher=publisher)
     acquired = cli('sdk-acquire', 'sdk', 'acquire', '--source', source)

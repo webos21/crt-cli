@@ -5,6 +5,9 @@ struct ChildEnvironment {
     std::vector<std::string> values;
     Json fixed, inherited_names;
 };
+// Value of `name` in a NULL-terminated "NAME=value" list, or nullptr. Windows names ignore case, while CRT getenv does
+// not: a parent may hand the CLI `SYSTEMROOT`.
+const char* find_environment(const char* const* entries, const char* name, bool ignore_case);
 // Diagnostic output exposes computed values and inherited names only, never inherited values.
 ChildEnvironment child_environment(bool host_tool = false, const std::vector<std::string>& runtime_path = {});
 ChildEnvironment app_run_environment(const std::vector<std::string>& runtime_path);
