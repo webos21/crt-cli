@@ -1,7 +1,7 @@
-# crt-cli 0.6.0
+# crt-cli 0.7.0
 
 This release contains the standalone CRT CLI for the host named in
-`{{TAG}}`, built from commit `{{COMMIT}}`. It reports `crt-cli 0.6.0`
+`{{TAG}}`, built from commit `{{COMMIT}}`. It reports `crt-cli 0.7.0`
 and provides [Editor API 1](https://github.com/webos21/crt-cli/blob/main/docs/reference/bootstrap_contract.md#public-editor-api-version-1).
 
 The attached archive is {{ARCHIVE_BYTES}} bytes with SHA-256
@@ -10,17 +10,33 @@ manifest and the applicable license and provenance notices. Verify the
 archive and checksum file with their separate detached signatures and
 the [pinned publisher key](https://github.com/webos21/crt/blob/main/docs/security/publisher_signing.md).
 
-Install the host's [Development SDK](https://github.com/webos21/crt/releases)
+Install the host's [Development or Full SDK](https://github.com/webos21/crt/releases)
 and declare the LLVM tools needed to build applications. HTTPS SDK
 acquisition uses the caller's pinned source and CA bundle.
 See the [compatibility ledger](https://github.com/webos21/crt-cli/blob/main/docs/compatibility.md)
 for the exercised SDK, Host Tools, compiler and OS versions.
 
+## Changes since 0.6.0
+
+- Installs, verifies and selects the native Full SDK (`full`, stage `06-web`)
+  from a pinned release manifest and toolchain contract. New projects stay
+  `dev`; opt in with `crt-cli new <project> --sdk-profile full`.
+- Linux application runs receive the present `XDG_RUNTIME_DIR` and
+  `WAYLAND_DISPLAY` values.
+- On Windows, inherited variables such as `SystemRoot` are forwarded to child
+  processes whatever their case in the CLI's environment.
+
 ## Verified scope and limits
 
 - **SDK setup.** SDK installation and selection cover the native `dev`
-  profile at stage `02-cxx`. Broader profiles, Full SDK installation, SDK
+  (`02-cxx`) and `full` (`06-web`) profiles, which can share one store. SDK
   updates, store garbage collection and CLI self-upgrade are not included.
+- **Full SDK.** The release verifier acquires the signed public Full SDK 0.6.0
+  serial 2 and the Dev SDK 0.6.0 with the extracted CLI, then builds, tests and
+  runs a Dev application, a UI application and a Web application. It runs on
+  hosted machines without a desktop session: the Web application takes its
+  `--smoke` path, so visible windows are not part of this check. On Linux the
+  Full applications use the host's Wayland, Vulkan, VA-API and DRM libraries.
 - **Cancellation on Linux and macOS.** While the CLI owns a child process,
   SIGINT, SIGTERM, SIGHUP and SIGQUIT are forwarded to the owned process
   group; the CLI then exits with status 128 + signal and writes no final JSON

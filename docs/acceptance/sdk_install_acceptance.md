@@ -3010,3 +3010,17 @@ parent that hands it `SYSTEMROOT` still gets the same failure (P2-04).
 Not covered: these are hosted runners without a desktop session, so Web launch
 is the `--smoke` path; interrupted install/build recovery was not repeated
 (P2-02 covers it); no new CLI was packaged or published.
+
+## Packaged executable Full SDK gate (P2-04)
+
+A production release is staged and finalized only with evidence that the
+executable extracted from its archive passed the Full SDK replay above.
+`ci_release.py verify`, used before the draft and again on the public download,
+runs it from an empty store against
+[`full-sdk-pins.json`](../../.github/ci/full-sdk-pins.json) and records
+`full_sdk` in `verify.json`. Staging refuses a receipt whose replay is missing,
+failed, names another executable or pin set, or lacks the Dev, UI or Web
+application. On Windows this path does not respell `SystemRoot`, so it also
+exercises the CLI's own forwarding.
+
+The gate has unit tests; it has not yet run against a packaged 0.7.0 archive.

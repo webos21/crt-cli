@@ -2,7 +2,8 @@
 """Release CI driver for crt-cli; a build-host orchestrator, never a CLI runtime dependency.
 
   package  pinned published CLI + pinned public SDK -> build the commit -> bootstrap resources -> deterministic archive
-  verify   extract the archive on a fresh runner, check inventory, run the packaged executable and a real SDK acquisition
+  verify   extract the archive on a fresh runner, check inventory, run the packaged executable and a real SDK acquisition;
+           production also replays zlib and the signed Full SDK's Dev/UI/Web applications with that executable
   stage    re-check the verified artifact digests and stage a GitHub draft; never make it public
 
 CI success is not publication authority. A separate approval-gated workflow
@@ -45,6 +46,8 @@ WINDOWS_MACHINES = {
     'win-arm64': ('IMAGE_FILE_MACHINE_ARM64 (0xAA64)', '0xAA64', 'ARM64'),
 }
 PREVIEW_VERSION = '0.1.0-dev'
+FULL_SDK_PINS = ROOT / '.github/ci/full-sdk-pins.json'
+FULL_APPS = {'dev': 'dev', 'ui': 'full', 'web': 'full'}
 PRODUCTION_VERSION = '0.7.0'
 WINDOWS_REPLAY_GROUPS = ['shell', 'run', 'build', 'port', 'unsupported', 'console']
 WINDOWS_REPLAY_CASES = 42
@@ -318,6 +321,31 @@ def verify_port_replay(result, host, executable_sha256, sdk_content):
             raise ReleaseError(f'the verification receipt lacks the {host} {linkage} round trip')
 
 
+def verify_full_replay(result, host, executable_sha256):
+    """The packaged executable must have built and run the Dev, UI and Web applications against the pinned signed SDKs."""
+    pins = json.loads(FULL_SDK_PINS.read_text(encoding='utf-8'))
+    slot = pins['hosts'][host]
+    apps = result.get('apps', {})
+    if (result.get('result') != 'pass' or result.get('host') != host
+            or result.get('executable_sha256') != executable_sha256 or result.get('full') != slot
+            or set(apps) != set(FULL_APPS)):
+        raise ReleaseError('the verification receipt lacks the packaged executable\'s Full SDK replay')
+    for name, profile in FULL_APPS.items():
+        selection = apps[name].get('selection', {})
+        if (selection.get('profile') != profile or apps[name].get('warm', {}).get('executed') != 0
+                or (profile == 'full' and selection.get('sdk_content_sha256') != slot['content_sha256'])):
+            raise ReleaseError('the Full SDK replay did not complete the %s application' % name)
+
+
+def replay_full_package(host, exe, work, llvm_bin, executable_sha256):
+    from ci_full_sdk_replay import replay_package
+
+    result = replay_package(host, exe, work, llvm_bin)
+    verify_full_replay(result, host, executable_sha256)
+    log('Full SDK Dev/UI/Web package replay passed for %s' % host)
+    return result
+
+
 def release_port_inputs(host, sdk_content, directory):
     from replay_lifecycle_common import ReplayError, pins, prepare_port_inputs, spki_sha256
 
@@ -492,6 +520,9 @@ def command_verify(args, *, package_metadata=None, expected_manifest=None):
                                      inputs, env, work / 'port', inspect_consumer)
         verify_port_replay(replay['port'], args.host, executable_sha256, pins['content_sha256'])
         log(f'zlib 1.4 package port replay passed for {args.host}, build key {replay["port"]["build_key"]}')
+    if package_replay:
+        llvm_bin = None if args.host == 'macos-arm64' else llvm
+        replay['full_sdk'] = replay_full_package(args.host, exe, work / 'full', llvm_bin, executable_sha256)
     log('archive %s verified: sha256=%s manifest=%s' % (n['archive'], digest, pin))
     (work / 'verify.json').write_text(json.dumps({'host': args.host, 'tag': n['tag'], 'archive_sha256': digest,
                                                   'sums_sha256': release_signing.sha256(sums),
@@ -531,6 +562,7 @@ def verify_production_receipt(verified, *, host, n, commit, archive, sums, diges
                     or not re.fullmatch(r'[0-9a-f]{64}', str(replay.get('results_sha256')))):
         raise ReleaseError('the Windows replay does not identify the staged executable and result')
     verify_port_replay(verified.get('windows_port' if windows else 'port', {}), host, expected, sdk['content_sha256'])
+    verify_full_replay(verified.get('full_sdk', {}), host, expected)
     return package
 
 

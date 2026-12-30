@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay signed Full SDK releases with the pinned native CLI candidate."""
+"""Replay signed Full SDK releases with the pinned native CLI candidate, or with a packaged release executable."""
 
 import argparse
 import json
@@ -222,18 +222,44 @@ def exercise(ci, cli, root, tools, profile, content, contract, *, web_sdk=None):
 
 def replay(ci, pins):
     cli = candidate(ci, pins)
-    # The Actions token is used only to retrieve the pinned CLI artifact.
+    if ci.host.startswith('win-'):
+        # dict(os.environ) upper-cases names on Windows, and the pinned 0.6.0 candidate matches them case-sensitively:
+        # under 'SYSTEMROOT' it does not forward SystemRoot to the application, which needs it to open sockets.
+        ci.env.pop('SYSTEMROOT', None)
+        ci.env['SystemRoot'] = os.environ['SystemRoot']
+    ci.summary['cli'] = pins['cli']
+    replay_public(ci, pins, cli)
+
+
+def replay_package(host, executable, work, llvm_bin):
+    """Run the public Full SDK workflows with the executable extracted from a release archive; returns the evidence.
+
+    No SystemRoot spelling workaround here: the packaged CLI must forward the variable as Windows hands it over.
+    """
+    ci = Ci(argparse.Namespace(host=host, pins=ROOT / '.github/ci/pins.json', work=work, llvm_bin=llvm_bin, os_sdk=None))
+    ci.summary['executable_sha256'] = sha256_file(executable)
+    try:
+        replay_public(ci, read(PINS), executable)
+        require(sha256_file(executable) == ci.summary['executable_sha256'], 'the executable changed during the replay')
+        ci.summary['result'] = 'pass'
+    except (CiError, publisher_signature.SignatureError, OSError, ValueError, KeyError, TypeError,
+            subprocess.SubprocessError) as error:
+        ci.summary.update(result='fail', error=str(error))
+        raise
+    finally:
+        write(ci.work / 'full-sdk-replay.json', ci.summary)
+    return ci.summary
+
+
+def replay_public(ci, pins, cli):
+    # An Actions token is used only to retrieve CI artifacts, never by the CLI or the applications.
     for name in ('GH_TOKEN', 'GITHUB_TOKEN'):
         ci.env.pop(name, None)
     if ci.host.startswith('win-'):
         # WebView builds its native AF_UNIX address from TMPDIR.
         ci.env['TMPDIR'] = str(ci.work / 'tmp')
-        # dict(os.environ) upper-cases names on Windows, while CRT getenv is case-sensitive: under 'SYSTEMROOT' the
-        # CLI does not forward SystemRoot to the application, which needs it to open sockets.
-        ci.env.pop('SYSTEMROOT', None)
-        ci.env['SystemRoot'] = os.environ['SystemRoot']
     slot = pins['hosts'][ci.host]
-    ci.summary.update(os=platform.platform(), full=slot, cli=pins['cli'])
+    ci.summary.update(os=platform.platform(), full=slot)
     tools = ci.tools()
     ci.record_versions()
     ci.summary['native_tools'] = dict(zip(tools[::2], tools[1::2]))
