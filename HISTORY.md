@@ -11,6 +11,23 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 [November](docs/history/HISTORY-2026-11.md) are summarized in the
 [monthly archive](docs/history/README.md), with original Git records.
 
+## 2026-12-31
+
+### Pass the temporary directory to Windows applications
+
+Windows `app-run` now inherits `TEMP` and `TMP`, which `run` and `test` use.
+CLI 0.7.0 passed neither, so an application's temporary directory became
+`USERPROFILE`; with a 76-character profile the Full SDK Web test failed with
+`load=FAIL`, because CRT could not create its AF_UNIX socket there. With the
+same profile, store and project, the fixed CLI passed. Control and build
+children are unchanged.
+
+Verified on Windows x64 only, from a copy of the sources on base `9bac4ad` plus
+this change, built by the public CLI 0.7.0 against Dev SDK 0.6.0: the CLI's own
+test passed (1129 native checks and the other suites; port suites skipped
+without their inputs). Other hosts and a release are not covered. CRT's own
+handling of a long temporary directory is unchanged.
+
 ## 2026-12-30
 
 ### Publish CLI 0.7.0 with Full SDK support on five native hosts (P2-04)

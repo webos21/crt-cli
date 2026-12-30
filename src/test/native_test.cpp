@@ -309,7 +309,7 @@ int main(int argc, char** argv) {
         // Compare the actual spawned environment with the shared builder while the parent carries hostile inputs.
         std::map<std::string, Json> saved;
         for (const auto& name : {"CRT_CLI_TEST_SECRET", "CPATH", "LIBRARY_PATH", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH",
-                                 "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY"}) {
+                                 "XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "TEMP", "TMP"}) {
             const char* old = std::getenv(name);
             saved[name] = old ? Json(old) : Json(nullptr);
             const auto value = std::string("ambient-value-for-") + name;
@@ -362,8 +362,15 @@ int main(int argc, char** argv) {
             if (linux_host) check(app_values.at(name) == std::getenv(name), "application receives the original Wayland session value");
             unsetenv(name);
         }
+        for (const auto& name : {"TEMP", "TMP"}) {
+            check(app_values.contains(name) == windows_host &&
+                  (std::find(app.inherited_names.begin(), app.inherited_names.end(), name) != app.inherited_names.end()) == windows_host,
+                  "only Windows application children inherit the temporary directory names");
+            if (windows_host) check(app_values.at(name) == std::getenv(name), "application receives the original temporary directory");
+            unsetenv(name);
+        }
         check(app_run_environment({}).inherited_names == child_environment().inherited_names,
-              "application environment does not supply absent Wayland variables");
+              "application environment does not supply absent session or temporary variables");
         for (const auto& entry : saved) {
             if (entry.second.is_null()) unsetenv(entry.first.c_str());
             else setenv(entry.first.c_str(), entry.second.get<std::string>().c_str(), 1);
