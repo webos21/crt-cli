@@ -1971,3 +1971,15 @@ This is the combination handed to
 CLI 0.7.0 with Full SDK 0.6.0 serial 2. The editor replay itself remains open
 there. The hosted runners have no desktop session, so Web launch is the
 `--smoke` path. CLI 0.6.0 releases are unchanged and remain Dev only.
+
+## Installed VSIX 0.5.0 with CLI 0.7.0 and Full SDK 0.6.0 (Linux x64, 2026-12-31)
+
+The signed public VSIX 0.5.0
+(`5eeaeab448fd305e1d4279a392726635dd4bafaac14055c6737017e91c971fea`), the public
+CLI 0.7.0 Linux x64 executable
+(`ec777a947fc9220ed83c0122eb3e05e7a6f48d277874abaa802aa4185e4ffc9d`) and the
+signed Full SDK 0.6.0 serial 2 passed the Full editor workflow on Ubuntu 26.04.1
+Wayland with VS Code 1.151.1 and clangd 21.1.8, beside a Dev SDK control.
+[Editor evidence and limits](https://github.com/webos21/crt-vscode/blob/7318405/HISTORY.md#replay-the-installed-vsix-050-with-public-cli-070-and-full-sdk-on-linux-x64).
+This is the only host where the Full editor workflow is recorded; the others
+remain under [VF06-03](https://github.com/webos21/crt-vscode/blob/main/TODO.md#vf06--full-sdk-060-editor-replay).
