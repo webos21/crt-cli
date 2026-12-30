@@ -89,16 +89,12 @@ give the same reviewed candidate and editor contract to VF06 for early replay.
   [Five-host replay](docs/acceptance/sdk_install_acceptance.md#public-full-sdk-060-serial-2-on-five-native-hosts-p2-03)
   passed with one CLI candidate.
 
-- [ ] **P2-04** Package, qualify, sign and publish a new Full-capable CLI on the
+- [x] **P2-04** Package, qualify, sign and publish a new Full-capable CLI on the
   five native hosts. Verify the publicly downloaded executables against the
   exact signed SDKs, preserve the Dev path and prior release bytes, and hand
   the verified public combination to VF06. On Windows, forward `SystemRoot` to
   children whatever its case in the CLI's environment (see the P2-03 replay).
-  The new CLI version is 0.7.0 (owner, 2026-12-29).
-  Production release verification requires the
-  [packaged Full SDK replay](docs/acceptance/sdk_install_acceptance.md#packaged-executable-full-sdk-gate-p2-04);
-  the five-host rehearsal passed at `7f00a3f`; staging, signing and publication
-  remain.
+  CLI 0.7.0 is [public on five hosts](docs/compatibility.md#cli-070-public-release-with-dev-and-full-sdk-060-p2-04-2026-12-30).
 
 ## Planned
 

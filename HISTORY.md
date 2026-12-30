@@ -13,6 +13,13 @@ detailed entries. [October](docs/history/HISTORY-2026-10.md) and
 
 ## 2026-12-30
 
+### Publish CLI 0.7.0 with Full SDK support on five native hosts (P2-04)
+
+The owner signed the five staged packages; finalization published them and the
+public-download replay passed on every host, including Dev/UI/Web with the
+signed Full SDK 0.6.0 serial 2. CLI 0.6.0 releases are unchanged.
+[Tags, runs, digests and the VF06 handoff](docs/compatibility.md#cli-070-public-release-with-dev-and-full-sdk-060-p2-04-2026-12-30).
+
 ### Rehearse the CLI 0.7.0 release on five native hosts (P2-04)
 
 Commit `7f00a3f` packaged and verified on Linux x64/arm64, macOS arm64 and

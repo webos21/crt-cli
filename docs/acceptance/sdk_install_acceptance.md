@@ -3038,3 +3038,7 @@ extracted 0.7.0 executable; no draft was created.
 
 These are rehearsal archives. Staging builds its own, and its receipt is the
 identity that gets signed.
+
+Signed publication followed from staging runs of the same commit. All five
+public downloads passed this gate in their finalize runs, on 2026-12-30.
+[Public identities](../compatibility.md#cli-070-public-release-with-dev-and-full-sdk-060-p2-04-2026-12-30).

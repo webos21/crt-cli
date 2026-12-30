@@ -8,7 +8,7 @@ and staged SDKs easier to use: select an SDK, create a project, add libraries,
 and build/run/package an application without manually assembling startup
 objects, sysroots, special compiler flags, or runtime search paths.
 
-**CRT-CLI 0.6.0 is the current public CLI.** [Download the signed CLI and Dev SDK 0.6.0](#download-crt-cli-060)
+**CRT-CLI 0.7.0 is the current public CLI.** [Download the signed CLI and SDK](#download-crt-cli-070)
 for your host, then [build your first project](#try-the-local-workflow).
 
 ## What Works Today
@@ -28,13 +28,13 @@ compiler contract. The released CLI passed the C/C++ workflow with the signed
 Dev SDK 0.6.0 on all five native host pairs. See [STATUS](STATUS.md) for scope and
 [SDK installation acceptance](docs/acceptance/sdk_install_acceptance.md) for evidence.
 
-The released CLI 0.6.0 supports the native `dev` profile. A newer source-built
-candidate also installs and selects `full` / `06-web` from a pinned installable
-Full release manifest. New projects remain Dev by default; opt in with
-`crt-cli new <project> --sdk-profile full`. See the
-[macOS candidate evidence](docs/acceptance/sdk_install_acceptance.md#full-sdk-installation-and-selection-macosarm64-p2-01).
-Unpublished candidates link Full components and run the packaged
-[WebView and other upper-runtime app smokes on all five native targets](docs/acceptance/sdk_install_acceptance.md#full-sdk-native-application-and-recovery-replay-p2-02-closeout).
+The released CLI 0.7.0 supports the native `dev` profile and also installs and
+selects `full` / `06-web` from a pinned installable Full release manifest. New
+projects remain Dev by default; opt in with
+`crt-cli new <project> --sdk-profile full`. All five public executables built,
+tested and ran Dev, UI and Web applications with the signed Full SDK 0.6.0
+serial 2 on hosted runners without a desktop session.
+[Release record](docs/compatibility.md#cli-070-public-release-with-dev-and-full-sdk-060-p2-04-2026-12-30).
 The original standalone Full archives are not CLI input.
 A fresh unresolved project can bind to an installed SDK on its first `build`
 using declared LLVM paths, then use plain build/test/run. This increment has
@@ -42,8 +42,8 @@ using declared LLVM paths, then use plain build/test/run. This increment has
 and [macOS/arm64 replay](docs/acceptance/sdk_install_acceptance.md#selection-first-build-and-pinned-https-replay-macosarm64-2026-11-06);
 [Windows/x64](docs/acceptance/sdk_install_acceptance.md#selection-first-build-and-pinned-https-replay-windowsx64-2026-11-06) and
 [Windows/arm64](docs/acceptance/sdk_install_acceptance.md#selection-first-build-and-pinned-https-replay-windowsarm64-2026-11-06)
-also have identified replay baselines. Signed Full SDK/CLI qualification,
-multi-port dependency management and self-upgrade remain planned.
+also have identified replay baselines. Multi-port dependency management and
+self-upgrade remain planned.
 [Explicit pinned HTTPS SDK acquisition](docs/reference/bootstrap_contract.md#explicit-pinned-https-sdk-source-experimental-format-0)
 is implemented with Linux, macOS and Windows replay evidence: `sdk acquire --source <file>` or first
 `build --sdk-source <file>` verifies a caller-pinned source and reuses an exact
@@ -71,25 +71,30 @@ Other recipes and general dependency resolution remain planned.
 <a name="download-the-previews"></a>
 
 <a name="download-crt-cli-050"></a>
+<a name="download-crt-cli-060"></a>
 
-## Download CRT-CLI 0.6.0
+<a name="download-crt-cli-070"></a>
+
+## Download CRT-CLI 0.7.0
 
 The five regular GitHub releases each contain one native CLI executable,
-its file inventory and license notices. Use the host's signed CLI 0.6.0 and
-Dev SDK 0.6.0 (`dev`, `02-cxx`). The CLI archive runs without an installed SDK;
-building projects requires the native SDK and external tools. On Windows use the
-`.2` SDK releases: with them, console Ctrl-C cancels a running job.
+its file inventory and license notices. Use the host's signed CLI 0.7.0 with
+its Dev SDK 0.6.0 (`dev`, `02-cxx`) or Full SDK 0.6.0 serial 2 (`full`,
+`06-web`). The CLI archive runs without an installed SDK; building projects
+requires the native SDK and external tools. On Linux the Full applications also
+use the host's Wayland, Vulkan, VA-API and DRM libraries.
 
-| Host | Signed CRT-CLI 0.6.0 | Signed Dev SDK 0.6.0 |
-| --- | --- | --- |
-| Linux/x86_64 | [`v0.6.0+linux.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.6.0%2Blinux.x64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Blinux.x64) |
-| Linux/aarch64 | [`v0.6.0+linux.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.6.0%2Blinux.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Blinux.arm64) |
-| macOS/arm64 (15.0 or later) | [`v0.6.0+macos.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.6.0%2Bmacos.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bmacos.arm64) |
-| Windows/x64 | [`v0.6.0+windows.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.6.0%2Bwindows.x64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bwindows.x64.2) |
-| Windows/arm64 | [`v0.6.0+windows.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.6.0%2Bwindows.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bwindows.arm64.2) |
+| Host | Signed CRT-CLI 0.7.0 | Signed Dev SDK 0.6.0 | Signed Full SDK 0.6.0 |
+| --- | --- | --- | --- |
+| Linux/x86_64 | [`v0.7.0+linux.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.7.0%2Blinux.x64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Blinux.x64) | [Full SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bfull.linux.x64.2) |
+| Linux/aarch64 | [`v0.7.0+linux.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.7.0%2Blinux.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Blinux.arm64) | [Full SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bfull.linux.arm64.2) |
+| macOS/arm64 (15.0 or later) | [`v0.7.0+macos.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.7.0%2Bmacos.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bmacos.arm64) | [Full SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bfull.macos.arm64.2) |
+| Windows/x64 | [`v0.7.0+windows.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.7.0%2Bwindows.x64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bwindows.x64.2) | [Full SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bfull.windows.x64.2) |
+| Windows/arm64 | [`v0.7.0+windows.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.7.0%2Bwindows.arm64) | [Dev SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bwindows.arm64.2) | [Full SDK](https://github.com/webos21/crt/releases/tag/v0.6.0%2Bfull.windows.arm64.2) |
 
 **Windows/arm64 known limitation.** `port build zlib` has intermittently hung
-when rerun after cancellation. The same public archive passed a second replay.
+when rerun after cancellation. This was observed with CLI 0.6.0; the same public
+archive passed a second replay.
 [Public replay](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13) ·
 [Planned watch item](TODO.md#windowsarm64-zlib-rerun-hang-watch).
 
@@ -98,7 +103,7 @@ signatures and the independently trusted
 [publisher key](https://github.com/webos21/crt/blob/main/docs/security/publisher_signing.md).
 For the SDK, also verify the manifest and toolchain contract you use against
 their exact signed release assets. See the [CLI release digests and
-combinations](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13).
+combinations](docs/compatibility.md#cli-070-public-release-with-dev-and-full-sdk-060-p2-04-2026-12-30).
 Linux/aarch64
 was qualified on Ubuntu 26.04 with glibc 2.43. Older loaders and Raspberry Pi
 remain outside that release scope. Earlier Previews and their original CI
@@ -106,7 +111,7 @@ pins remain in [release history](docs/acceptance/preview_acceptance.md).
 
 ## Try the Local Workflow
 
-Extract the [published CLI](#download-crt-cli-060) for your host. Keep the
+Extract the [published CLI](#download-crt-cli-070) for your host. Keep the
 verified SDK archive, release manifest and named toolchain contract together.
 Get the full manifest SHA-256 for your host from the
 [SDK qualification record](https://github.com/webos21/crt/blob/main/docs/acceptance/release_qualification.md#dev-sdk-060-public-releases-r06-03-r06-04-2026-12-10).

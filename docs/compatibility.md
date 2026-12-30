@@ -1947,3 +1947,27 @@ and portable toolchain contract digests per host are in
 are in [acceptance](acceptance/sdk_install_acceptance.md#public-full-sdk-060-serial-2-on-five-native-hosts-p2-03).
 This adds no Full support to the published CLI 0.6.0.
 
+
+## CLI 0.7.0 public release with Dev and Full SDK 0.6.0 (P2-04, 2026-12-30)
+
+CLI 0.7.0, built from `7f00a3febe7b3c0617c0cd9f63dfba8c38fca137`, is public on
+five native hosts and supports the `dev` and `full` profiles. Each publicly
+downloaded executable passed signature verification, the Dev SDK 0.6.0 C/C++
+workflows, the zlib 1.4 port replay and Dev/UI/Web applications with the signed
+Full SDK 0.6.0 serial 2. SDK identities are in
+[`pins.json`](../.github/ci/pins.json) and
+[`full-sdk-pins.json`](../.github/ci/full-sdk-pins.json). Editor API stays 1.
+
+| Host | Public tag | Stage / finalize | Archive SHA-256 | Inventory manifest SHA-256 |
+| --- | --- | --- | --- | --- |
+| Linux x64 | [`v0.7.0+linux.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.7.0%2Blinux.x64) | [52748099400](https://github.com/webos21/crt-cli/actions/runs/52748099400) / [52772652585](https://github.com/webos21/crt-cli/actions/runs/52772652585) | `1eca8a5859b4f0839a27618d8ede07bb40db41fbeaa3e9bebeb0d27afeae736f` | `7720d359ffae772d1c78c16bee967e451d2be4ab493a35ab48957dae7ab8b211` |
+| Linux arm64 | [`v0.7.0+linux.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.7.0%2Blinux.arm64) | [52748116987](https://github.com/webos21/crt-cli/actions/runs/52748116987) / [52773431568](https://github.com/webos21/crt-cli/actions/runs/52773431568) | `d53f2c341ed52813a498143c0addab403685a61ab1139172aef8048ac534449a` | `a29889f004b9f5385eed80930c381ab372c259b4bf132b88cad88a2a71e2094d` |
+| macOS arm64 | [`v0.7.0+macos.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.7.0%2Bmacos.arm64) | [52748133887](https://github.com/webos21/crt-cli/actions/runs/52748133887) / [52774194983](https://github.com/webos21/crt-cli/actions/runs/52774194983) | `1e0b5a68aa02c51ea191c1b372a0c45f90918597b62eb01443ed3eadd253f687` | `424660c982dd0d191fdafc2fb6967bd1f6c1316ac0b34bf5b7f1b8229d044e03` |
+| Windows x64 | [`v0.7.0+windows.x64`](https://github.com/webos21/crt-cli/releases/tag/v0.7.0%2Bwindows.x64) | [52748151587](https://github.com/webos21/crt-cli/actions/runs/52748151587) / [52775177212](https://github.com/webos21/crt-cli/actions/runs/52775177212) | `04672dceba2840a089787b0f9040017cb12a84e0a201e84665b4dd99191fa404` | `ffc005969c1c27953ecfae5698a61a7382ea1d34151cbc04228a228e45dc5065` |
+| Windows arm64 | [`v0.7.0+windows.arm64`](https://github.com/webos21/crt-cli/releases/tag/v0.7.0%2Bwindows.arm64) | [52748169238](https://github.com/webos21/crt-cli/actions/runs/52748169238) / [52775396202](https://github.com/webos21/crt-cli/actions/runs/52775396202) | `17f8078a30a9e73ec4e60011389c5f6f03b387ec3b82f65d1b64d2e4ffcb5062` | `1a57add18d6dc75e74979983b9123b00ed51e3e238f50c64303ffe9f05db4c18` |
+
+This is the combination handed to
+[VF06](https://github.com/webos21/crt-vscode/blob/main/TODO.md#vf06--full-sdk-060-editor-replay):
+CLI 0.7.0 with Full SDK 0.6.0 serial 2. The editor replay itself remains open
+there. The hosted runners have no desktop session, so Web launch is the
+`--smoke` path. CLI 0.6.0 releases are unchanged and remain Dev only.
