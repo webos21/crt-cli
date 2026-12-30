@@ -1,9 +1,30 @@
 # Project Status
 
 Reviewed on **2026-12-14** against CLI `addba79`, CRT `638eacb7` and
-`crt-vscode` `8ccdf36`. This snapshot summarizes recorded release, native and
+`crt-vscode` `8ccdf36`. CLI 0.7.0, Full SDK support and the Linux editor replay
+were reviewed on **2026-12-31** against CLI `21d77fd`, CRT `55f50c90` and
+`crt-vscode` `7318405`; other entries keep their earlier date. This snapshot summarizes recorded release, native and
 editor evidence for the exact artifacts and hosts listed below.
 [TODO](TODO.md) · [HISTORY](HISTORY.md) · [Acceptance](docs/acceptance/sdk_install_acceptance.md).
+
+## Released: CLI 0.7.0 with Dev and Full SDK 0.6.0
+
+- **CLI `0.7.0`.** Five signed archives were published on 2026-12-30 from
+  `7f00a3fe`. Each public download passed signature verification, the Dev C/C++
+  workflows, the zlib 1.4 port replay and Dev, UI and Web applications with the
+  signed Full SDK 0.6.0 serial 2.
+  [Downloads](README.md#download-crt-cli-070) ·
+  [Release record](docs/compatibility.md#cli-070-public-release-with-dev-and-full-sdk-060-p2-04-2026-12-30).
+- **VS Code extension `0.5.0` with Full.** The installed VSIX passed the Full
+  workflow with CLI 0.7.0 on Linux/x86_64 only.
+  [Editor record](docs/compatibility.md#installed-vsix-050-with-cli-070-and-full-sdk-060-linux-x64-2026-12-31).
+- **Release limits.** New projects stay `dev`; Full is opt-in. External LLVM and
+  any vendor OS SDK are required, and on Linux the Full applications use the
+  host's Wayland, Vulkan, VA-API and DRM libraries. Release verification runs on
+  hosted machines without a desktop session, so Web launch is the `--smoke`
+  path. With `.crt/local.json` present and `crt.lock` returned to `unresolved`,
+  Build reports only `unsupported/unresolved project lock` and gives no recovery
+  step. Trust scope is the same as for 0.6.0.
 
 ## Released: Dev SDK and CLI 0.6.0, VS Code extension 0.5.0
 
@@ -28,7 +49,7 @@ editor evidence for the exact artifacts and hosts listed below.
   Linux/aarch64 qualification covers Ubuntu 26.04 with glibc 2.43. Verification
   uses per-file publisher signatures and caller-pinned trust. Platform code
   signing, notarization and built-in default trust remain outside this scope.
-  [Release notes](.github/release/production-notes.md#verified-scope-and-limits).
+  [Release notes](https://github.com/webos21/crt-cli/blob/1da44fd3c902779d9c728f3dd70c01d4f34d1632/.github/release/production-notes.md#verified-scope-and-limits).
 
 The earlier CLI 0.5.0 public-archive isolation and diagnostics replays retain
 their original inputs and limits. [0.5.0 artifact ledger](docs/compatibility.md#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02) ·
@@ -40,7 +61,7 @@ their original inputs and limits. [0.5.0 artifact ledger](docs/compatibility.md#
 | --- | --- |
 | Native CLI/project builder | CRT-native C++17, crt.json -> direct LLVM argv; C/C++ source-only new, first build/configure/build/test/run; external LLVM/OS SDKs required |
 | Command JSON | Global `--json` emits one final `crt-cli.bootstrap-result` envelope, format 1. It covers `build`, `sdk list`, `port list` and the Editor API 1 commands `capabilities`, `project info` and `export compile-commands`. [Implemented contract](docs/reference/bootstrap_contract.md#commands-and-results) · [Editor API hosted acceptance](docs/acceptance/editor_api_acceptance.md#hosted-p0-acceptance-2026-11-25). |
-| SDK install/receipts/selection | Immutable native Dev store, exact contracts, explicit repair/recovery and format-1 project pins; five-pair records retain their original baselines |
+| SDK install/receipts/selection | Immutable native Dev and Full store, exact contracts, explicit repair/recovery and format-1 project pins; five-pair records retain their original baselines |
 | First-build/HTTPS acquisition | Explicit pinned SDK source, CA/size/digest checks, installed-identity reuse and lock-preserving failure; Linux/macOS/Windows records are [per-host](docs/acceptance/sdk_install_acceptance.md) |
 | Independent host tools | Pinned CRT shell/make/applets for port workflows; control/app paths need no host Python, shell or CMake; [host environment](docs/acceptance/host_environment_acceptance.md) owns loader/OS limits |
 | D3 zlib source port | Published CLI 0.6.0 passed zlib 1.4 static/shared builds and independent consumers with signed Dev SDK and Host Tools on all five hosts. Windows/arm64 has an intermittent rerun hang after cancellation. [Public replay](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13). |
@@ -132,8 +153,8 @@ port-store publication test uses independent CLI processes, and the hosted Windo
   zlib rerun hang is a Planned watch item; signal handling between Windows child jobs is fixed.
   [Closeout](HISTORY.md#close-the-cli-060-release-and-dev-sdk-adoption) ·
   [Watch item](TODO.md#windowsarm64-zlib-rerun-hang-watch).
-- **Planned expansion.** SDK installation and selection currently cover native
-  `dev` at `02-cxx`. Broader profiles, Full SDK installation, SQLite/libpng
+- **Planned expansion.** SDK installation and selection cover the native `dev`
+  (`02-cxx`) and `full` (`06-web`) profiles. Broader profiles, SQLite/libpng
   dependency resolution, SDK updates, garbage collection and self-upgrade
   remain planned. Each project keeps its own exact `crt.lock` pins. The
   repository lock is `unresolved` so its source builds on multiple hosts.
