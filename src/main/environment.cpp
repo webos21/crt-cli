@@ -46,7 +46,14 @@ ChildEnvironment child_environment(bool host_tool, const std::vector<std::string
 
 ChildEnvironment app_run_environment(const std::vector<std::string>& runtime_path) {
     auto result = child_environment(false, runtime_path);
-    if (std::string(crt_get_platform_info()->os) == "linux") {
+    const std::string os = crt_get_platform_info()->os;
+    if (os == "windows") {
+        // Without these, Windows resolves the application's temporary directory to USERPROFILE, where a long
+        // path leaves no room for CRT's AF_UNIX socket files.
+        inherit(result, "TEMP");
+        inherit(result, "TMP");
+    }
+    if (os == "linux") {
         inherit(result, "XDG_RUNTIME_DIR");
         inherit(result, "WAYLAND_DISPLAY");
     }

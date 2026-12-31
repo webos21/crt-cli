@@ -642,7 +642,7 @@ Human output is the diagnostic JSON, not a shell script to evaluate.
 | --- | --- | --- |
 | `control` | None; `--project` is rejected | Fixed PATH `/nonexistent`, locale `C`, bounded inheritance |
 | `app-build` | Configured local project, verified SDK/provider/tools | Control values plus `CRT_SPAWN_NATIVE_WINDOWS=1` for Windows vendor tools; compiler roles use absolute executable paths |
-| `app-run` | Same verified project binding | Control values, Linux Wayland session variables when present, and the selected SDK's runtime lookup policy |
+| `app-run` | Same verified project binding | Control values, Windows `TEMP`/`TMP` or Linux Wayland session variables when present, and the selected SDK's runtime lookup policy |
 
 `env --profile app-run --target <name>` selects the environment of one
 executable (default: the first application). `run -- <args>` forwards
@@ -662,7 +662,9 @@ the application loader. The packaged browser sample sets its worker PATH
 from the installed host location. No global library search path is changed.
 
 `fixed` contains computed variable values. `inherited_names` lists present
-names from `HOME`, `USERPROFILE`, `TMPDIR`, and `SystemRoot`. Linux `app-run`
+names from `HOME`, `USERPROFILE`, `TMPDIR`, and `SystemRoot`. Windows `app-run` also inherits
+`TEMP` and `TMP` when present, so applications keep the caller's temporary
+directory instead of falling back to the user profile. Linux `app-run`
 also inherits `XDG_RUNTIME_DIR` and `WAYLAND_DISPLAY` when present, for both
 `run` and executed test targets. These two variables let the application
 connect to the caller's Wayland session. Diagnostics display inherited names
