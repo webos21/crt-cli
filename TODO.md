@@ -40,16 +40,19 @@ under an active tranche only to make its execution order legible.
 [P0 editor API](https://github.com/webos21/crt-cli/blob/f5e466c6327fd666cee9d2e2ddb55ba794a6886b/HISTORY.md#L199-L212) ·
 [P1 first-user workflow](https://github.com/webos21/crt-cli/blob/f5e466c6327fd666cee9d2e2ddb55ba794a6886b/HISTORY.md#L185-L198).
 
-[Completed standalone CLI 0.5.0 release](HISTORY.md#close-the-standalone-cli-050-release-queue).
+[Completed standalone CLI 0.5.0 release](https://github.com/webos21/crt-cli/blob/1faadd956fff80689e8c26e8670c25ff3c4005ad/HISTORY.md#L324-L340).
 
-[Completed standalone CLI 0.6.0 release and Dev SDK 0.6.0 adoption](HISTORY.md#close-the-cli-060-release-and-dev-sdk-adoption).
+[Completed standalone CLI 0.6.0 release and Dev SDK 0.6.0 adoption](https://github.com/webos21/crt-cli/blob/1faadd956fff80689e8c26e8670c25ff3c4005ad/HISTORY.md#L123-L137).
 
 <a name="dev-sdk-060-adoption"></a>
 
-- [x] [**SDK-04** Windows CLI cancellation with the signed Dev SDK replacements](HISTORY.md#verify-windows-cli-cancellation-with-the-public-sdk-replacements-sdk-04).
+- [x] [**SDK-04** Windows CLI cancellation with the signed Dev SDK replacements](https://github.com/webos21/crt-cli/blob/1faadd956fff80689e8c26e8670c25ff3c4005ad/HISTORY.md#L138-L148).
 
-[Completed Full SDK consumer and CLI 0.7.0 release (P2-01 through P2-04)](HISTORY.md#publish-cli-070-with-full-sdk-support-on-five-native-hosts-p2-04) ·
+[Completed Full SDK consumer and CLI 0.7.0 release (P2-01 through P2-04)](https://github.com/webos21/crt-cli/blob/1faadd956fff80689e8c26e8670c25ff3c4005ad/HISTORY.md#L33-L39) ·
 [Installed editor replay (VF06)](https://github.com/webos21/crt-vscode/blob/main/STATUS.md#verified-editor-hosts-full-sdk).
+
+[Windows `app-run` inherits `TEMP`/`TMP` (D5-04)](docs/history/HISTORY-2026-12.md#windows-application-temporary-directory).
+Public replay uses [CRT TMP-03](https://github.com/webos21/crt/blob/main/TODO.md#windows-long-temp-public-replay).
 
 ## In Progress
 
@@ -57,7 +60,7 @@ No active Full SDK 0.6.0 release work. Follow-ups are in [Planned](#planned).
 
 ## Planned
 
-The [0.5.0 release closeout](HISTORY.md#close-the-standalone-cli-050-release-queue)
+The [0.5.0 release closeout](https://github.com/webos21/crt-cli/blob/1faadd956fff80689e8c26e8670c25ff3c4005ad/HISTORY.md#L324-L340)
 and [recorded RC checks](https://github.com/webos21/crt-cli/blob/f5e466c6327fd666cee9d2e2ddb55ba794a6886b/HISTORY.md#L124-L157)
 supply the bounded baseline for the D5, D6 and D7 follow-ups below.
 
@@ -74,7 +77,7 @@ and
 .
 
 - [ ] **D2-01** General stage/profile/version resolution beyond the native
-  Dev/Full pair in [P2](HISTORY.md#install-and-select-the-native-full-sdk-p2-01); coordinate producer metadata
+  Dev/Full pair in [P2](https://github.com/webos21/crt-cli/blob/1faadd956fff80689e8c26e8670c25ff3c4005ad/HISTORY.md#L94-L103); coordinate producer metadata
   and size/performance limits with CRT.
 - [ ] **D2-02** Explicit SDK updates and broader installation/reference/GC policy without
   implicit project-lock migration.
@@ -125,7 +128,7 @@ as a producer baseline for workers/resources. Pair with
 [crt D5 follow-ups](https://github.com/webos21/crt/blob/main/TODO.md#tranche-6-sdk-only-application-workflow-d5)
 .
 
-The Full SDK release scope passed under [P2](HISTORY.md#publish-cli-070-with-full-sdk-support-on-five-native-hosts-p2-04).
+The Full SDK release scope passed under [P2](https://github.com/webos21/crt-cli/blob/1faadd956fff80689e8c26e8670c25ff3c4005ad/HISTORY.md#L33-L39).
 
 - [ ] **D5-01** Extend native new/configure/build/test/run to general dependency
   resolution and additional stages; keep app workflows independent of Python,
@@ -134,11 +137,6 @@ The Full SDK release scope passed under [P2](HISTORY.md#publish-cli-070-with-ful
   the Full release matrix, without producer-private headers or build-tree inputs.
 - [ ] **D5-03** Extend locked/offline behavior beyond the Dev/Full pair and cover
   general dependency/template parity and SDK layout evolution.
-- [ ] **D5-04** Forward `TEMP` and `TMP` to Windows `app-run` children, including
-  case-insensitive spellings. Verify that a short configured temp directory
-  still works with a long `USERPROFILE`; coordinate the long-temp transport
-  case with [CRT PAL-EXT-07](https://github.com/webos21/crt/blob/main/TODO.md#consumer-driven-crtpal-extensions).
-  [Windows editor reproducer](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#replay-the-installed-vsix-050-with-public-cli-070-and-full-sdk-on-windows-x64).
 
 ### D6 - Packaging and Automation
 
@@ -170,7 +168,7 @@ Acceptance and adoption:
 ,
 [crt-vscode V1-10](https://github.com/webos21/crt-vscode/blob/fd9eb308f70f6ef9a01857e0dc3a37279b7194ff/HISTORY.md#L295-L327)
 ,
-[crt-vscode installed VSIX verification](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#close-v4-02)
+[crt-vscode installed VSIX verification](https://github.com/webos21/crt-vscode/blob/1c5ddaa163d90dff8388cce0d04e255e070b5929/HISTORY.md#L390-L402)
 and
 [crt-vscode V3-01 through V3-03](https://github.com/webos21/crt-vscode/blob/main/TODO.md#v3---debugging)
 . Record the exact installed combinations after the respective editor or native debug

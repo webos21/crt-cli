@@ -3,7 +3,8 @@
 Reviewed on **2026-12-14** against CLI `addba79`, CRT `638eacb7` and
 `crt-vscode` `8ccdf36`. CLI 0.7.0, Full SDK support and the installed editor
 replays were reviewed on **2026-12-31** against CLI `9bac4ad`, CRT `526acbf4`
-and `crt-vscode` `9620198`; other entries keep their earlier date. This snapshot
+and `crt-vscode` `9620198`. The Windows application environment follow-up was
+reviewed on **2027-01-02** at CLI `1faadd9` and CRT `317d49bc`. This snapshot
 summarizes recorded evidence for the listed artifacts and hosts.
 [TODO](TODO.md) · [HISTORY](HISTORY.md) · [Acceptance](docs/acceptance/sdk_install_acceptance.md).
 
@@ -24,10 +25,16 @@ summarizes recorded evidence for the listed artifacts and hosts.
   host's Wayland, Vulkan, VA-API and DRM libraries. Release verification runs on
   hosted machines without a desktop session, so Web launch is the `--smoke`
   path. The Windows/x64 installed editor Web replay used a short temporary
-  path; forwarding `TEMP`/`TMP` remains [D5-04](TODO.md#d5---application-workflow).
+  path; the published CLI 0.7.0 does not inherit `TEMP`/`TMP` for application
+  processes.
   With `.crt/local.json` present and `crt.lock` returned to `unresolved`,
   Build reports only `unsupported/unresolved project lock` and gives no recovery
   step. Trust scope is the same as for 0.6.0.
+- **Post-release fix (D5-04).** `app-run` now forwards `TEMP` and `TMP` on
+  Windows for Run and Test. A Windows x64 source replay passed with a short
+  configured temp directory and long user profile. This is not a new CLI
+  release or an ARM64 public replay.
+  [Evidence](docs/history/HISTORY-2026-12.md#windows-application-temporary-directory).
 
 ## Released: Dev SDK and CLI 0.6.0, VS Code extension 0.5.0
 
@@ -68,7 +75,7 @@ their original inputs and limits. [0.5.0 artifact ledger](docs/compatibility.md#
 | First-build/HTTPS acquisition | Explicit pinned SDK source, CA/size/digest checks, installed-identity reuse and lock-preserving failure; Linux/macOS/Windows records are [per-host](docs/acceptance/sdk_install_acceptance.md) |
 | Independent host tools | Pinned CRT shell/make/applets for port workflows; control/app paths need no host Python, shell or CMake; [host environment](docs/acceptance/host_environment_acceptance.md) owns loader/OS limits |
 | D3 zlib source port | Published CLI 0.6.0 passed zlib 1.4 static/shared builds and independent consumers with signed Dev SDK and Host Tools on all five hosts. Windows/arm64 has an intermittent rerun hang after cancellation. [Public replay](docs/compatibility.md#cli-060-release-artifacts-with-the-public-dev-sdk-060-on-five-hosts-2026-12-13). |
-| Windows CLI cancellation | CLI 0.6.0 with the `.2` SDKs cancels running owned jobs on console Ctrl-C on x64 and arm64. Public replay verified process cleanup, and signal delivery between child jobs is fixed, and the intermittent Windows/arm64 zlib rerun hang is a Planned watch item. [SDK-04 closeout](HISTORY.md#verify-windows-cli-cancellation-with-the-public-sdk-replacements-sdk-04) · [Watch item](TODO.md#windowsarm64-zlib-rerun-hang-watch). |
+| Windows CLI cancellation | CLI 0.6.0 with the `.2` SDKs cancels running owned jobs on console Ctrl-C on x64 and arm64. Public replay verified process cleanup, and signal delivery between child jobs is fixed, and the intermittent Windows/arm64 zlib rerun hang is a Planned watch item. [SDK-04 closeout](https://github.com/webos21/crt-cli/blob/1faadd956fff80689e8c26e8670c25ff3c4005ad/HISTORY.md#L138-L148) · [Watch item](TODO.md#windowsarm64-zlib-rerun-hang-watch). |
 | Restricted HTTPS redirects | `fetch` and `sdk acquire` require `github-release` or an explicit authority policy to follow redirects. All five frozen 0.6.0 integration rows passed 54/54 against pinned public SDK inputs. [Hosted integration](docs/acceptance/ci_acceptance.md#cli-060-frozen-candidate-and-production-rehearsals-cli06-04-2026-12-13). |
 | Publisher signatures | The owner signs offline and attaches `<asset>.sig`; `sdk acquire`, `sdk install`, `sdk repair` and `fetch` verify it with the pinned key and report `signature_verified`, otherwise `not_verified`. CLI release drafts are staged by `release.yml` and published by `finalize-release.yml` only when both pinned-key signatures verify. Native refusal and acceptance replays (37 test-key and 10 real-key cases) are recorded on macOS/arm64, Windows/x64, Windows/arm64, Linux/x86_64 and, on 2026-11-19, Linux/arm64 ([record](docs/acceptance/ci_acceptance.md#linuxarm64-sdk-publisher-signature-replay-2026-11-19)). |
 
@@ -154,12 +161,12 @@ port-store publication test uses independent CLI processes, and the hosted Windo
 - **0.6.0 release queue, closed.** Publication, consumer pin promotion, SDK-04
   and installed VSIX replays are complete for their recorded scope. The Windows/arm64
   zlib rerun hang is a Planned watch item; signal handling between Windows child jobs is fixed.
-  [Closeout](HISTORY.md#close-the-cli-060-release-and-dev-sdk-adoption) ·
+  [Closeout](https://github.com/webos21/crt-cli/blob/1faadd956fff80689e8c26e8670c25ff3c4005ad/HISTORY.md#L123-L137) ·
   [Watch item](TODO.md#windowsarm64-zlib-rerun-hang-watch).
 - **Full SDK adoption and CLI 0.7.0 (P2), closed.** The signed release and its
   installed editor handoff are complete for the recorded hosts. This did not
   change the CLI bootstrap pins or expand general packaging or editor scope.
-  [Closeout](HISTORY.md#publish-cli-070-with-full-sdk-support-on-five-native-hosts-p2-04).
+  [Closeout](https://github.com/webos21/crt-cli/blob/1faadd956fff80689e8c26e8670c25ff3c4005ad/HISTORY.md#L33-L39).
 - **Planned expansion.** SDK installation and selection cover the native `dev`
   (`02-cxx`) and `full` (`06-web`) profiles. Broader profiles, SQLite/libpng
   dependency resolution, SDK updates, garbage collection and self-upgrade

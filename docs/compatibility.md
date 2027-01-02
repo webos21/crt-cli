@@ -78,10 +78,10 @@ source) and was rerun from a fresh profile; its logs are kept in `out/acceptance
 CLI executable, with the same signed SDK in a fresh private store. All six cases passed: two rounds of integrated Bash
 terminal Ctrl-C (130), CRT Run task terminal Ctrl-C (130), and Stop Task (ended task, no numeric exit code). The CLI, app
 and forked child were alive before each action and gone afterward; an unrelated control survived, the lock was unchanged,
-and the next Run exited 0. [Editor evidence](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#replay-installed-vsix-run-cancellation-on-macos-arm64).
+and the next Run exited 0. [Editor evidence](https://github.com/webos21/crt-vscode/blob/1c5ddaa163d90dff8388cce0d04e255e070b5929/HISTORY.md#L273-L305).
 This does not qualify cancellation of build, test or port commands in the editor.
 
-Linux/x86_64 also passed the [installed workflow and Run cancellation](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#replay-the-public-vsix-050-with-cli-and-dev-sdk-060-on-linux-x64).
+Linux/x86_64 also passed the [installed workflow and Run cancellation](https://github.com/webos21/crt-vscode/blob/1c5ddaa163d90dff8388cce0d04e255e070b5929/HISTORY.md#L308-L352).
 
 ### Windows/x64 installed VSIX 0.5.0 with CLI 0.6.0 (2026-12-14)
 
@@ -256,7 +256,7 @@ This is the identity the extension's release record (R05-06) publishes and the e
 | Windows/x64 | 1.147.0 (Windows 11 build 26100) | CLI `319c50d9...9414`, SDK content `e7c941e9...c774` | 22.1.8 | 52 | [row](#windowsx64-installed-vsix-050-candidate-2026-12-02) |
 
 **Advertise only these three hosts as replayed.** The file itself is architecture-independent, so this limits what was *tested*, not where it installs: Linux/aarch64 and Windows/arm64 were not editor hosts of this replay (Linux/aarch64 ran typecheck and the protocol tests only), and nothing there was installed or exercised. Cursor, VSCodium, remote and web editors, Windows debugging and the first-build SDK download inside the editor were not exercised. The hosted CI gate (typecheck, three protocol tests, packaging on the three hosts) is not part of any row; it is the extension's own
-[V4-02 record](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#close-v4-02). The published CLI and SDK on which the rows rest are in [CLI 0.5.0 release artifacts](#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02); both are public and signed.
+[V4-02 record](https://github.com/webos21/crt-vscode/blob/1c5ddaa163d90dff8388cce0d04e255e070b5929/HISTORY.md#L390-L402). The published CLI and SDK on which the rows rest are in [CLI 0.5.0 release artifacts](#cli-050-release-artifacts-with-the-public-dev-sdk-050-on-five-hosts-2026-12-02); both are public and signed.
 **Published:** GitHub release [`v0.5.0` of crt-vscode](https://github.com/webos21/crt-vscode/releases/tag/v0.5.0) (tag at `6531d29`) carries this exact file with detached signatures for it and for `SHA256SUMS`, both verified against the pinned publisher key before and after publication.
 This section does not approve a Marketplace or Open VSX listing.
 
@@ -276,7 +276,7 @@ Run/Doctor, warm reuse with preserved locks, compilation database and clangd
 completion, definitions and diagnostics. The driver installs the signed SDK
 explicitly in the private home. The editor does not acquire it. The VSIX
 was retained and reused for the other two host replays and publication.
-[V4-02 closeout](https://github.com/webos21/crt-vscode/blob/main/HISTORY.md#close-v4-02) ·
+[V4-02 closeout](https://github.com/webos21/crt-vscode/blob/1c5ddaa163d90dff8388cce0d04e255e070b5929/HISTORY.md#L390-L402) ·
 [Public CLI/SDK replay](acceptance/lifecycle_acceptance.md#macos-arm64-public-050-archive-replay-2026-12-02).
 
 ### Linux/x86_64 installed VSIX 0.5.0 candidate (2026-12-02)
@@ -1990,3 +1990,15 @@ with their corresponding public CLI 0.7.0 and Full SDK serial 2 assets.
 Windows Web launch used a short temporary path. The replay records own the
 exact tool and artifact identities. No installed VSIX claim is made for
 Linux/aarch64 or Windows/arm64.
+
+### Windows application environment after CLI 0.7.0
+
+CRT-CLI [PR #104](https://github.com/webos21/crt-cli/pull/104), merged as
+`1faadd9`, forwards `TEMP`/`TMP` to Windows application processes.
+A source-built CLI on Windows x64 passed the same Web test with the public
+Full SDK serial 2 and a long `USERPROFILE` when a shorter temporary directory
+was configured. This tests CLI environment forwarding, not a long temporary
+directory in the released SDK's transport. The signed CLI 0.7.0 archives,
+CI bootstrap pins and editor replay identities are unchanged.
+[Source replay](../docs/history/HISTORY-2026-12.md#windows-application-temporary-directory) ·
+[CRT public replay gate](https://github.com/webos21/crt/blob/main/TODO.md#windows-long-temp-public-replay).

@@ -171,8 +171,13 @@ uses Editor API 1 for `capabilities --json`, `project info --json` and
 macOS/arm64 and Windows/x64 with CLI 0.7.0 and Full SDK 0.6.0 serial 2,
 including UI/Web launch and Run cancellation from the integrated terminal and
 Stop Task. Windows Web launch was verified with a short temporary path.
+The Windows `TEMP`/`TMP` forwarding fix is on `main`, not in the signed
+CLI 0.7.0 downloads. See [current status](STATUS.md#released-cli-070-with-dev-and-full-sdk-060).
 The earlier CLI and Dev SDK 0.6.0 replays retain their recorded scope.
 [Verified editor combinations](https://github.com/webos21/crt-vscode/blob/main/STATUS.md).
+
+[CRT Examples](https://github.com/webos21/crt-examples) provides independent
+projects and a Showcase that use the released CLI and SDKs.
 [Public editor API](docs/reference/bootstrap_contract.md#public-editor-api-version-1) ·
 [Installed VSIX with SDK 0.5.0](docs/compatibility.md#vsix-050-identity-and-the-verified-editor-hosts-2026-12-02).
 
